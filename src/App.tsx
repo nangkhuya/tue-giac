@@ -23,6 +23,10 @@ import { GuideView } from "./components/GuideView";
 import { GlossaryView } from "./components/GlossaryView";
 import { ReviewHubView } from "./components/ReviewHubView";
 import { JournalView } from "./components/JournalView";
+import { GlobalSearchModal } from "./components/GlobalSearchModal";
+import { OfflineIndicator } from "./components/OfflineIndicator";
+import { PodcastPlayerBar } from "./components/PodcastPlayerBar";
+import { QuickCalmModal } from "./components/QuickCalmModal";
 import {
   auth,
   db,
@@ -34,12 +38,16 @@ import {
 } from "./firebase";
 import {
   ActiveTab,
+  CustomFlashcard,
+  GuideSession,
+  GuideSessionMessage,
   JournalEntry,
   LessonMarginNote,
   QuizAttempt,
   StudyLevel,
   SuttaLesson,
   ThemeId,
+  ThemeMode,
   UserProgress,
 } from "./types/dharma";
 import { loadProgress, saveProgress } from "./utils/storage";
@@ -51,6 +59,12 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [libraryTheme, setLibraryTheme] = useState<ThemeId | "all">("all");
   const [guidePrefill, setGuidePrefill] = useState<string>("");
+  const [showSearch, setShowSearch] = useState(false);
+  const [showQuickCalm, setShowQuickCalm] = useState(false);
+  const [podcastQueue, setPodcastQueue] = useState<{
+    playlist: SuttaLesson[];
+    startIndex: number;
+  } | null>(null);
 
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -73,15 +87,28 @@ export default function App() {
     saveProgress(progress);
   }, [progress]);
 
-  // Apply light / dark theme class cleanly
+  // Apply light / sepia / dark theme class cleanly
   useEffect(() => {
     const root = document.documentElement;
+    root.classList.remove("dark", "sepia");
     if (progress.themeMode === "dark") {
       root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
+    } else if (progress.themeMode === "sepia") {
+      root.classList.add("sepia");
     }
   }, [progress.themeMode]);
+
+  // Global quick search shortcut (Cmd/Ctrl + K)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setShowSearch((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // Auth Readiness Gate
   useEffect(() => {
@@ -110,11 +137,15 @@ export default function App() {
     const journalPath = `users/${uid}/journal`;
     const lessonNotesPath = `users/${uid}/lessonNotes`;
     const attemptsPath = `users/${uid}/quizAttempts`;
+    const guideSessionsPath = `users/${uid}/guideSessions`;
+    const customCardsPath = `users/${uid}/customCards`;
 
     let unsubPref: (() => void) | undefined;
     let unsubJournal: (() => void) | undefined;
     let unsubLessonNotes: (() => void) | undefined;
     let unsubAttempts: (() => void) | undefined;
+    let unsubGuideSessions: (() => void) | undefined;
+    let unsubCustomCards: (() => void) | undefined;
 
     const bootstrapAndListen = async () => {
       try {
@@ -152,7 +183,10 @@ export default function App() {
                   ? d.selectedLevel
                   : "beginner",
               fontSize: d.fontSize === "large" ? "large" : "normal",
-              themeMode: d.themeMode === "dark" ? "dark" : "light",
+              themeMode:
+                d.themeMode === "dark" || d.themeMode === "sepia"
+                  ? d.themeMode
+                  : "light",
               completedSuttaIds: Array.isArray(d.completedSuttaIds)
                 ? d.completedSuttaIds
                 : prev.completedSuttaIds,
@@ -277,6 +311,83 @@ export default function App() {
             handleFirestoreError(error, OperationType.LIST, attemptsPath);
           }
         );
+
+        const guideSessionsQuery = query(
+          collection(db, guideSessionsPath),
+          where("ownerId", "==", uid),
+          orderBy("createdAt", "desc"),
+          limit(30)
+        );
+        unsubGuideSessions = onSnapshot(
+          guideSessionsQuery,
+          (snapshot) => {
+            const items: GuideSession[] = snapshot.docs.map((docSnap) => {
+              const d = docSnap.data();
+              let messages: GuideSessionMessage[] = [];
+              if (typeof d.messagesJson === "string") {
+                try {
+                  const parsed = JSON.parse(d.messagesJson);
+                  if (Array.isArray(parsed)) {
+                    messages = parsed.filter(
+                      (m): m is GuideSessionMessage =>
+                        Boolean(m) &&
+                        typeof m.id === "string" &&
+                        (m.role === "user" || m.role === "assistant") &&
+                        typeof m.content === "string"
+                    );
+                  }
+                } catch {
+                  messages = [];
+                }
+              }
+              return {
+                id: docSnap.id,
+                title:
+                  typeof d.title === "string" && d.title
+                    ? d.title
+                    : "Cuộc trò chuyện cùng Thầy",
+                mode: d.mode === "situation" ? "situation" : "teacher",
+                messages,
+                updatedAt:
+                  typeof d.updatedAt === "string"
+                    ? d.updatedAt
+                    : new Date().toISOString(),
+              };
+            });
+            setProgress((prev) => ({ ...prev, guideSessions: items }));
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, guideSessionsPath);
+          }
+        );
+
+        const customCardsQuery = query(
+          collection(db, customCardsPath),
+          where("ownerId", "==", uid),
+          orderBy("createdAt", "desc"),
+          limit(80)
+        );
+        unsubCustomCards = onSnapshot(
+          customCardsQuery,
+          (snapshot) => {
+            const items: CustomFlashcard[] = snapshot.docs.map((docSnap) => {
+              const d = docSnap.data();
+              return {
+                id: docSnap.id,
+                front: typeof d.front === "string" ? d.front : "",
+                back: typeof d.back === "string" ? d.back : "",
+                hint:
+                  typeof d.hint === "string" && d.hint ? d.hint : undefined,
+                date:
+                  typeof d.date === "string" ? d.date : new Date().toISOString(),
+              };
+            });
+            setProgress((prev) => ({ ...prev, customCards: items }));
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, customCardsPath);
+          }
+        );
       } catch (error) {
         if (!cancelled) {
           setSyncStatus("error");
@@ -296,6 +407,8 @@ export default function App() {
       unsubJournal?.();
       unsubLessonNotes?.();
       unsubAttempts?.();
+      unsubGuideSessions?.();
+      unsubCustomCards?.();
     };
   }, [authReady, uid]);
 
@@ -389,8 +502,10 @@ export default function App() {
     void pushPrefsUpdate({ selectedLevel: level });
   };
 
-  const handleToggleTheme = () => {
-    const next = progress.themeMode === "dark" ? "light" : "dark";
+  const handleCycleTheme = () => {
+    const order: ThemeMode[] = ["light", "sepia", "dark"];
+    const idx = order.indexOf(progress.themeMode);
+    const next = order[(idx + 1) % order.length];
     setProgress((prev) => ({ ...prev, themeMode: next }));
     void pushPrefsUpdate({ themeMode: next });
   };
@@ -654,6 +769,155 @@ export default function App() {
     }
   };
 
+  const handleSaveGuideSession = async (session: GuideSession) => {
+    const cleanMessages: GuideSessionMessage[] = session.messages.map((m) => ({
+      id: m.id,
+      role: m.role,
+      content: m.content.slice(0, 4000),
+      mode: m.mode,
+      ...(m.passage ? { passage: m.passage.slice(0, 1200) } : {}),
+    }));
+
+    const sanitized: GuideSession = {
+      id: session.id,
+      title: (session.title || "Cuộc trò chuyện cùng Thầy").slice(0, 160),
+      mode: session.mode,
+      messages: cleanMessages,
+      updatedAt: (session.updatedAt || new Date().toISOString()).slice(0, 40),
+    };
+
+    setProgress((prev) => {
+      const rest = prev.guideSessions.filter((s) => s.id !== sanitized.id);
+      return {
+        ...prev,
+        guideSessions: [sanitized, ...rest].slice(0, 20),
+      };
+    });
+
+    if (uid && cloudInitializedRef.current) {
+      const safeId = sanitized.id.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 120);
+      const path = `users/${uid}/guideSessions`;
+      const ref = doc(db, path, safeId);
+
+      // Keep messagesJson safely under Firestore 24,000-character limit
+      let kept = cleanMessages.slice(-20);
+      let messagesJson = JSON.stringify(kept);
+      while (messagesJson.length > 23500 && kept.length > 1) {
+        kept = kept.slice(1);
+        messagesJson = JSON.stringify(kept);
+      }
+      if (messagesJson.length > 23500) {
+        messagesJson = JSON.stringify([
+          { ...kept[0], content: kept[0].content.slice(0, 8000) },
+        ]);
+      }
+
+      try {
+        const existing = await getDoc(ref);
+        if (existing.exists()) {
+          await updateDoc(ref, {
+            title: sanitized.title,
+            mode: sanitized.mode,
+            messagesJson,
+            updatedAt: sanitized.updatedAt,
+          });
+        } else {
+          await setDoc(ref, {
+            ownerId: uid,
+            title: sanitized.title,
+            mode: sanitized.mode,
+            messagesJson,
+            updatedAt: sanitized.updatedAt,
+            createdAt: serverTimestamp(),
+          });
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `${path}/${safeId}`);
+      }
+    }
+  };
+
+  const handleDeleteGuideSession = async (sessionId: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      guideSessions: prev.guideSessions.filter((s) => s.id !== sessionId),
+    }));
+    if (uid && cloudInitializedRef.current) {
+      const safeId = sessionId.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 120);
+      const path = `users/${uid}/guideSessions/${safeId}`;
+      try {
+        await deleteDoc(doc(db, "users", uid, "guideSessions", safeId));
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      }
+    }
+  };
+
+  const handleCreateCustomCard = async (card: CustomFlashcard) => {
+    const sanitized: CustomFlashcard = {
+      id: card.id,
+      front: card.front.trim().slice(0, 200),
+      back: card.back.trim().slice(0, 1200),
+      hint: card.hint?.trim() ? card.hint.trim().slice(0, 200) : undefined,
+      date: (card.date || new Date().toISOString()).slice(0, 40),
+    };
+    if (!sanitized.front || !sanitized.back) return;
+
+    setProgress((prev) => ({
+      ...prev,
+      customCards: [sanitized, ...prev.customCards].slice(0, 80),
+    }));
+
+    if (uid && cloudInitializedRef.current) {
+      const safeId = sanitized.id.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 120);
+      const path = `users/${uid}/customCards`;
+      const payload: Record<string, unknown> = {
+        ownerId: uid,
+        front: sanitized.front,
+        back: sanitized.back,
+        date: sanitized.date,
+        createdAt: serverTimestamp(),
+      };
+      if (sanitized.hint) payload.hint = sanitized.hint;
+      try {
+        await setDoc(doc(db, path, safeId), payload);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, `${path}/${safeId}`);
+      }
+    }
+  };
+
+  const handleDeleteCustomCard = async (cardId: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      customCards: prev.customCards.filter((c) => c.id !== cardId),
+    }));
+    if (uid && cloudInitializedRef.current) {
+      const safeId = cardId.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 120);
+      const path = `users/${uid}/customCards/${safeId}`;
+      try {
+        await deleteDoc(doc(db, "users", uid, "customCards", safeId));
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      }
+    }
+  };
+
+  const handleLogQuickCalm = () => {
+    const newEntry: JournalEntry = {
+      id: `calm-${Date.now()}`,
+      date: new Date().toISOString(),
+      type: "quick",
+      title: "Thở chậm 3 phút (4 · 4 · 6)",
+      content: "Dành 3 phút dừng lại, theo dõi hơi thở chậm để hạ nhiệt cảm xúc.",
+    };
+    setProgress((prev) => ({
+      ...prev,
+      journalEntries: [newEntry, ...prev.journalEntries],
+    }));
+    void pushJournalCreate(newEntry);
+  };
+
   const handleImportProgress = (incoming: Partial<UserProgress>) => {
     const prev = progressRef.current;
     const mergedCompleted = Array.from(
@@ -712,7 +976,11 @@ export default function App() {
   const hideChrome = Boolean(activeLesson && focusMode);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1]">
+    <div
+      className={`min-h-screen flex flex-col bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] ${
+        podcastQueue ? "pb-24" : ""
+      }`}
+    >
       {!hideChrome && (
         <Header activeTab={activeTab} onNavigate={handleNavigate} />
       )}
@@ -756,6 +1024,8 @@ export default function App() {
             onSelectLevel={handleSelectLevel}
             onOpenLesson={handleOpenLesson}
             onSaveQuickPractice={handleSaveQuickPractice}
+            onOpenQuickCalm={() => setShowQuickCalm(true)}
+            onOpenSearch={() => setShowSearch(true)}
             onNavigate={handleNavigate}
             onOpenTheme={handleOpenTheme}
           />
@@ -764,13 +1034,20 @@ export default function App() {
             completedIds={progress.completedSuttaIds}
             initialTheme={libraryTheme}
             onOpenLesson={handleOpenLesson}
+            onStartPodcast={(playlist, startIndex) =>
+              setPodcastQueue({ playlist, startIndex })
+            }
           />
         ) : activeTab === "guide" ? (
           <GuideView
             defaultLevel={progress.selectedLevel}
             prefillPrompt={guidePrefill}
+            sessions={progress.guideSessions}
             onConsumePrefill={() => setGuidePrefill("")}
             onSaveToJournal={handleSaveGuideReply}
+            onSaveSession={(s) => void handleSaveGuideSession(s)}
+            onDeleteSession={(id) => void handleDeleteGuideSession(id)}
+            onCreateCustomCard={(c) => void handleCreateCustomCard(c)}
           />
         ) : activeTab === "glossary" ? (
           <GlossaryView
@@ -783,9 +1060,11 @@ export default function App() {
             completedSuttaIds={progress.completedSuttaIds}
             savedTermIds={progress.savedTermIds}
             flashcardMasteredIds={progress.flashcardMasteredIds}
+            customCards={progress.customCards}
             attempts={progress.quizAttempts}
             onRecordAttempt={(a) => void handleRecordQuizAttempt(a)}
             onToggleMastered={handleToggleMastered}
+            onDeleteCustomCard={(id) => void handleDeleteCustomCard(id)}
             onOpenLesson={handleOpenLesson}
             onOpenGlossary={() => handleNavigate("glossary")}
           />
@@ -812,11 +1091,39 @@ export default function App() {
         <Footer
           themeMode={progress.themeMode}
           fontSize={progress.fontSize}
-          onToggleTheme={handleToggleTheme}
+          onCycleTheme={handleCycleTheme}
           onToggleFontSize={handleToggleFontSize}
+          onOpenSearch={() => setShowSearch(true)}
           onNavigate={handleNavigate}
         />
       )}
+
+      {showSearch && (
+        <GlobalSearchModal
+          journalEntries={progress.journalEntries}
+          onClose={() => setShowSearch(false)}
+          onOpenLesson={handleOpenLesson}
+          onNavigate={handleNavigate}
+        />
+      )}
+
+      {showQuickCalm && (
+        <QuickCalmModal
+          onClose={() => setShowQuickCalm(false)}
+          onLogDone={handleLogQuickCalm}
+        />
+      )}
+
+      {podcastQueue && (
+        <PodcastPlayerBar
+          playlist={podcastQueue.playlist}
+          startIndex={podcastQueue.startIndex}
+          onClose={() => setPodcastQueue(null)}
+          onOpenLesson={handleOpenLesson}
+        />
+      )}
+
+      <OfflineIndicator />
     </div>
   );
 }

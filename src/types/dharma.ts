@@ -124,6 +124,51 @@ export interface QuizAttempt {
   reviewedTopics: string[];
 }
 
+export type ThemeMode = "light" | "sepia" | "dark";
+
+export interface PaliNote {
+  term: string;
+  plainVi: string;
+  nuance: string;
+}
+
+export interface FamilyStory {
+  id: string;
+  title: string;
+  ageHint: string;
+  themeName: string;
+  sourceNote: string;
+  readMinutes: number;
+  paragraphs: string[];
+  lesson: string;
+  familyPrompt: string;
+  relatedSuttaId?: string;
+}
+
+export interface CustomFlashcard {
+  id: string;
+  front: string;
+  back: string;
+  hint?: string;
+  date: string;
+}
+
+export interface GuideSessionMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  mode: "teacher" | "situation";
+  passage?: string;
+}
+
+export interface GuideSession {
+  id: string;
+  title: string;
+  mode: "teacher" | "situation";
+  messages: GuideSessionMessage[];
+  updatedAt: string;
+}
+
 export interface UserProgress {
   selectedLevel: StudyLevel;
   completedSuttaIds: string[];
@@ -132,8 +177,10 @@ export interface UserProgress {
   lessonNotes: Record<string, LessonMarginNote>;
   journalEntries: JournalEntry[];
   quizAttempts: QuizAttempt[];
+  customCards: CustomFlashcard[];
+  guideSessions: GuideSession[];
   fontSize: "normal" | "large";
-  themeMode: "light" | "dark";
+  themeMode: ThemeMode;
 }
 
 export interface FocusPath {
@@ -165,5 +212,13 @@ export interface GroupPost {
   title: string;
   content: string;
   refCode?: string;
+  date: string;
+}
+
+export interface GroupReply {
+  id: string;
+  authorId: string;
+  authorLabel: string;
+  content: string;
   date: string;
 }

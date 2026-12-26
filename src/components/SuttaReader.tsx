@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
+import { PALI_COMPARISON_NOTES } from "../data/paliNotes";
 import { SUTTA_LESSONS } from "../data/suttas";
 import { GlossaryTerm, LessonMarginNote, SuttaLesson } from "../types/dharma";
 
@@ -125,6 +126,36 @@ export function SuttaReader({
       audioCacheRef.current.clear();
     };
   }, []);
+
+  // Laptop reading keyboard shortcuts: F toggles focus mode, Esc exits modal/focus mode
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (isTyping) return;
+      if (e.key === "Escape") {
+        if (activeTerm) {
+          setActiveTerm(null);
+        } else if (focusMode) {
+          onToggleFocusMode();
+        }
+      } else if (
+        (e.key === "f" || e.key === "F") &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey
+      ) {
+        onToggleFocusMode();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeTerm, focusMode, onToggleFocusMode]);
 
   const playSection = async (section: AudioSection) => {
     if (playingSection === section) {
@@ -512,6 +543,34 @@ export function SuttaReader({
               <p className="text-xs sm:text-[13px] font-serif text-[#5c5952] dark:text-[#9c9890] leading-relaxed max-w-[65ch]">
                 Nguyên văn Pāli trích yếu: <em>{lesson.excerptPali}</em>
               </p>
+            )}
+            {PALI_COMPARISON_NOTES[lesson.id] && (
+              <div className="pt-3 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] space-y-2.5">
+                <p className="text-[11px] tracking-[0.1em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
+                  Đối chiếu bản dịch giản dị & thuật ngữ gốc Pāli
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {PALI_COMPARISON_NOTES[lesson.id].map((item) => (
+                    <div
+                      key={item.term}
+                      className="p-3.5 rounded-lg bg-[#f2efe9]/70 dark:bg-[#1f2320] space-y-1 text-xs leading-relaxed"
+                    >
+                      <p className="text-[#1e1d1a] dark:text-[#ece8e1]">
+                        <span className="font-serif italic font-semibold">
+                          {item.term}
+                        </span>{" "}
+                        <span aria-hidden="true">→</span>{" "}
+                        <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                          {item.plainVi}
+                        </span>
+                      </p>
+                      <p className="text-[#5c5952] dark:text-[#a8a49c]">
+                        {item.nuance}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </section>
 

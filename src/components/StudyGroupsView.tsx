@@ -9,19 +9,24 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  updateDoc,
   writeBatch,
 } from "firebase/firestore";
 import {
+  BookOpen,
   Check,
   Cloud,
   Copy,
   LogOut,
+  Pin,
   Plus,
   Send,
   Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
+import { SUTTA_LESSONS } from "../data/suttas";
+import { GroupPostReplies } from "./GroupPostReplies";
 import {
   db,
   handleFirestoreError,
@@ -31,6 +36,7 @@ import {
   GroupMember,
   GroupPost,
   JournalEntry,
+  SuttaLesson,
   UserGroupMembership,
 } from "../types/dharma";
 import { formatViTime } from "../utils/storage";
@@ -40,6 +46,7 @@ interface StudyGroupsViewProps {
   displayName: string | null;
   journalEntries: JournalEntry[];
   onSignIn: () => void;
+  onOpenLesson: (lesson: SuttaLesson) => void;
 }
 
 function generateInviteCode(): string {
@@ -63,6 +70,7 @@ export function StudyGroupsView({
   displayName,
   journalEntries,
   onSignIn,
+  onOpenLesson,
 }: StudyGroupsViewProps) {
   const [memberships, setMemberships] = useState<UserGroupMembership[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
@@ -73,6 +81,7 @@ export function StudyGroupsView({
     name: string;
     description: string;
     themeFocus?: string;
+    pinnedLessonId?: string;
     inviteCode: string;
     ownerId: string;
   } | null>(null);
@@ -189,6 +198,10 @@ export function StudyGroupsView({
           themeFocus:
             typeof d.themeFocus === "string" && d.themeFocus
               ? d.themeFocus
+              : undefined,
+          pinnedLessonId:
+            typeof d.pinnedLessonId === "string" && d.pinnedLessonId
+              ? d.pinnedLessonId
               : undefined,
           inviteCode: typeof d.inviteCode === "string" ? d.inviteCode : "",
           ownerId: typeof d.ownerId === "string" ? d.ownerId : "",
@@ -510,6 +523,24 @@ export function StudyGroupsView({
     }
   };
 
+  const handlePinLesson = async (lessonId: string) => {
+    if (!selectedGroupId || !groupInfo || groupInfo.ownerId !== uid) return;
+    try {
+      await updateDoc(doc(db, "studyGroups", selectedGroupId), {
+        pinnedLessonId: lessonId,
+        updatedAt: serverTimestamp(),
+      });
+      showTempFeedback("Đã cập nhật bài kinh gợi ý của tuần.");
+    } catch (err) {
+      setErrorMsg("Chưa ghim được bài kinh gợi ý.");
+      handleFirestoreError(
+        err,
+        OperationType.UPDATE,
+        `studyGroups/${selectedGroupId}`
+      );
+    }
+  };
+
   if (!uid) {
     return (
       <section className="p-8 sm:p-12 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-center space-y-5">
@@ -787,6 +818,65 @@ export function StudyGroupsView({
                   </div>
                 </div>
 
+                {/* Pinned weekly suggested reading */}
+                <div className="p-4 sm:p-5 rounded-xl border border-[#1f4a3c]/20 dark:border-[#78ad98]/30 bg-[#f4f7f5] dark:bg-[#1a221e] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                      <Pin className="w-3.5 h-3.5" />
+                      <span>Bài kinh gợi ý cùng đọc tuần này</span>
+                    </p>
+                    {groupInfo.ownerId === uid && (
+                      <select
+                        aria-label="Chọn bài kinh ghim cho tuần"
+                        value={groupInfo.pinnedLessonId || ""}
+                        onChange={(e) => void handlePinLesson(e.target.value)}
+                        className="text-xs px-2 py-1 rounded border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] max-w-[220px]"
+                      >
+                        <option value="">Chọn bài để ghim...</option>
+                        {SUTTA_LESSONS.map((l) => (
+                          <option key={l.id} value={l.id}>
+                            {l.refCode} · {l.title}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                  {(() => {
+                    const pinned = groupInfo.pinnedLessonId
+                      ? SUTTA_LESSONS.find(
+                          (l) => l.id === groupInfo.pinnedLessonId
+                        )
+                      : undefined;
+                    return pinned ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-0.5">
+                          <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                            {pinned.title}
+                          </p>
+                          <p className="text-xs text-[#5c5952] dark:text-[#a8a49c]">
+                            <span className="font-mono">{pinned.refCode}</span> ·{" "}
+                            {pinned.durationMinutes} phút đọc
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onOpenLesson(pinned)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+                        >
+                          <BookOpen className="w-3.5 h-3.5" />
+                          <span>Đọc cùng nhóm</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-[#5c5952] dark:text-[#a8a49c]">
+                        {groupInfo.ownerId === uid
+                          ? "Hãy chọn một bài kinh ngắn phía trên để cả nhóm cùng đọc thong thả tuần này."
+                          : "Người lập nhóm chưa ghim bài đọc gợi ý cho tuần này."}
+                      </p>
+                    );
+                  })()}
+                </div>
+
                 {/* Gentle post composer */}
                 <form
                   onSubmit={handlePublishPost}
@@ -954,6 +1044,16 @@ export function StudyGroupsView({
                           >
                             {post.kind === "quote" ? `“${post.content}”` : post.content}
                           </p>
+
+                          {selectedGroupId && (
+                            <GroupPostReplies
+                              groupId={selectedGroupId}
+                              postId={post.id}
+                              uid={uid}
+                              groupOwnerId={groupInfo.ownerId}
+                              authorLabel={myAuthorLabel}
+                            />
+                          )}
                         </article>
                       );
                     })

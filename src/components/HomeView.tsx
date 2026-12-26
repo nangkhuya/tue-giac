@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Check, Clock, BookOpen, Cloud } from "lucide-react";
+import { ArrowRight, Check, Clock, BookOpen, Cloud, Search, Wind } from "lucide-react";
 import { FOCUS_PATHS } from "../data/focusPaths";
 import { STUDY_LEVELS, SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
 import {
@@ -19,6 +19,8 @@ interface HomeViewProps {
   onSelectLevel: (level: StudyLevel) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
   onSaveQuickPractice: (lesson: SuttaLesson) => void;
+  onOpenQuickCalm: () => void;
+  onOpenSearch: () => void;
   onNavigate: (tab: ActiveTab) => void;
   onOpenTheme: (themeId: ThemeId) => void;
 }
@@ -51,6 +53,8 @@ export function HomeView({
   onSelectLevel,
   onOpenLesson,
   onSaveQuickPractice,
+  onOpenQuickCalm,
+  onOpenSearch,
   onNavigate,
   onOpenTheme,
 }: HomeViewProps) {
@@ -113,7 +117,7 @@ export function HomeView({
               Góc nhìn thực tế, dễ tiếp cận cho mọi lứa tuổi — lộ trình từng bậc, nghe đọc tiếng Việt, flashcards, sơ đồ giáo lý, đồng bộ Laptop & iPad và Thầy đồng hành 1:1.
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-5">
+            <div className="pt-2 flex flex-wrap items-center gap-4">
               <button
                 type="button"
                 onClick={() => onOpenLesson(nextLesson)}
@@ -129,10 +133,20 @@ export function HomeView({
 
               <button
                 type="button"
-                onClick={() => onNavigate("guide")}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer py-2"
+                onClick={onOpenQuickCalm}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <span>Hỏi đáp 1:1 cùng Thầy</span>
+                <Wind className="w-4 h-4 text-[#1f4a3c] dark:text-[#89bda8]" />
+                <span>Thở chậm 3 phút</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] whitespace-nowrap shrink-0 cursor-pointer py-2"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Tìm nhanh (⌘K)</span>
               </button>
             </div>
 

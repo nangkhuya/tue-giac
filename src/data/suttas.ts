@@ -620,4 +620,312 @@ export const SUTTA_LESSONS: SuttaLesson[] = [
     },
     termIds: ["paticcasamuppada", "anatta", "anicca", "kamma", "panna"],
   },
+  {
+    id: "dhp-223",
+    order: 10,
+    level: "beginner",
+    levelLabel: "Bậc 1 · Sơ tâm",
+    themeId: "compassion",
+    themeName: "Tình thương & Quan hệ",
+    title: "Thắng giận bằng không giận",
+    paliTitle: "Kodhavagga — Akkodhena jine kodhaṃ",
+    refCode: "Dhp 223",
+    collection: "Kinh Pháp Cú (Dhammapada), Phẩm Phẫn Nộ",
+    traditionNote:
+      "Câu kệ ngắn gọn nổi tiếng thuộc truyền thống Pāli, thường được chia sẻ rộng rãi trong gia đình và giáo dục cảm xúc.",
+    sourceNote:
+      "Dựa trên nguyên văn Pāli Dhp 223; phần ví dụ ứng dụng đời sống là diễn giải biên soạn mới.",
+    durationMinutes: 9,
+    wordDensity: "Ngắn gọn",
+    summary:
+      "Cơn giận không bao giờ dịu đi nếu ta trả đũa bằng một cơn giận lớn hơn. Hãy lấy tâm bình tĩnh hóa giải nóng nảy, lấy điều thiện hóa giải điều chưa thiện, lấy sự sẻ chia hóa giải ích kỷ và lấy sự thật hóa giải lời gian dối.",
+    excerptPali:
+      "Akkodhena jine kodhaṃ, asādhuṃ sādhunā jine; jine kadariyaṃ dānena, saccena alikavādinaṃ.",
+    excerptVi:
+      "Không giận thắng phẫn nộ, thiện thắng điều bất thiện, bố thí thắng xan tham, chân thật thắng hư ngụy.",
+    excerptLabel: "Trích yếu Dhp 223 (Kinh Pháp Cú)",
+    teacherExplanation: [
+      "Khi ai đó nói một câu khó nghe, phản xạ quen thuộc của mình là 'nói lại cho hả dạ'. Thế nhưng bạn để ý xem, sau cuộc cãi vã 'chiến thắng', lòng mình có thực sự nhẹ hơn không? Thường là cả hai cùng mệt mỏi suốt cả buổi tối.",
+      "Đức Phật gợi ra một lối đi rất khác: đổi chất liệu bên trong thay vì cố áp đảo bên ngoài. Dùng sự mát dịu (không giận) để làm hạ nhiệt ngọn lửa; dùng sự rõ ràng và chân thành để tháo gỡ hiểu lầm.",
+      "Cũng cần nhớ kỹ: 'không giận' không phải là im lặng chịu đựng bất công. Bạn vẫn có thể góp ý thẳng thắn và đặt ranh giới rõ ràng — chỉ là nói với giọng điềm tĩnh thay vì để cơn nóng làm chủ.",
+    ],
+    keyTakeaways: [
+      "Dùng cơn giận đối đầu cơn giận chỉ làm lửa cháy lớn hơn.",
+      "Sự bình tĩnh và chân thật bền vững hơn việc thắng thua bằng lời nói.",
+      "Nói lời điềm tĩnh vẫn giữ được ranh giới và sự tự tôn lành mạnh.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Thắng giận bằng không giận nghĩa là ai bắt nạt gì cũng phải nín nhịn cho xong.",
+        wrongPractice: "Dồn nén uất ức lâu ngày rồi bùng nổ mạnh hơn hoặc rơi vào mệt mỏi.",
+        rightUnderstanding:
+          "Ta chọn bình tĩnh để xử lý vấn đề sáng suốt hơn, chứ không phủ nhận cảm xúc hay chấp nhận tổn hại.",
+      },
+    ],
+    dailyPractice: {
+      title: "Hạ nhiệt 10 giây trong một tình huống bất đồng",
+      duration: "5 phút",
+      steps: [
+        "Khi nghe một lời khiến bạn hơi nóng mặt, hít vào 4 nhịp và thở ra chậm 6 nhịp trước khi đáp.",
+        "Thử dùng giọng nói chậm và nhỏ hơn một chút so với phản xạ thường ngày.",
+        "Buổi tối ghi lại 1 câu ngắn cảm giác của mình sau khi chọn cách nói mềm hơn.",
+      ],
+      reflectionPrompt: "Hôm nay mình có giữ được sự dịu giọng trong lúc chưa đồng ý với ai đó không?",
+    },
+    termIds: ["metta", "sila", "citta", "upekha"],
+  },
+  {
+    id: "an-4-95",
+    order: 11,
+    level: "beginner",
+    levelLabel: "Bậc 1 · Sơ tâm",
+    themeId: "ethics",
+    themeName: "Đạo đức & Lối sống",
+    title: "Bốn hạng người & Tự soi lại mình",
+    paliTitle: "Chavalāta Sutta",
+    refCode: "AN 4.95",
+    collection: "Tăng Chi Bộ (Aṅguttara Nikāya), Chương Bốn Pháp",
+    traditionNote:
+      "Bài kinh thực tiễn về sự cân bằng giữa việc chăm sóc bản thân và giúp ích người xung quanh.",
+    sourceNote:
+      "Tóm lược từ nguyên tác Pāli AN 4.95 (Chavalāta Sutta).",
+    durationMinutes: 11,
+    wordDensity: "Ngắn gọn",
+    summary:
+      "Kinh nêu bốn cách sống: (1) không lo cho mình lẫn người; (2) chỉ biết giúp người mà bỏ bê chính mình; (3) chỉ chăm lo cho mình mà không quan tâm ai; và (4) cao đẹp nhất: tự nuôi dưỡng tâm lành cho mình đồng thời nâng đỡ người khác.",
+    excerptVi:
+      "Trong bốn hạng người ấy, người thực hành vì lợi ích cho cả mình và cho người khác là bậc cao đẹp nhất, thù thắng nhất — như ngọn đèn vừa sáng bên trong vừa soi đường cho xung quanh.",
+    excerptLabel: "Diễn ý trích yếu AN 4.95 (Chavalāta Sutta)",
+    teacherExplanation: [
+      "Nhiều người tốt rất hay rơi vào hạng thứ hai: lúc nào cũng lo lắng cho gia đình, đồng nghiệp, bạn bè nhưng lại quên nghỉ ngơi, quên chăm sóc cảm xúc chính mình. Rồi một ngày cơ thể và tâm trí kiệt sức, họ lại trở nên dễ cáu với chính người mình thương.",
+      "Đức Phật không dạy ích kỷ, cũng không dạy hy sinh đến cạn kiệt. Ngài khuyên ta giữ sự cân bằng ấm áp: mình có bình an, khỏe mạnh và trung thực với bản thân thì sự giúp đỡ dành cho người khác mới bền lâu được.",
+    ],
+    keyTakeaways: [
+      "Tự chăm sóc bản thân đúng cách là nền tảng để yêu thương người khác bền vững.",
+      "Học cách cân bằng giữa 'chăm mình' và 'giúp người' mỗi ngày.",
+      "Bốn hạng người là chiếc gương để tự soi nhẹ, không phải thước đo để phán xét ai.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Dành thời gian nghỉ ngơi hay học cho bản thân là ích kỷ.",
+        wrongPractice: "Luôn nhận thêm trách nhiệm dù đang quá tải và bất an.",
+        rightUnderstanding:
+          "Chăm sóc nội tâm vững chãi giúp bạn có mặt trọn vẹn và hiền hòa hơn bên người thân.",
+      },
+    ],
+    dailyPractice: {
+      title: "Hai việc nhỏ: một cho mình, một cho người",
+      duration: "5 phút",
+      steps: [
+        "Buổi sáng chọn 1 việc tử tế nhỏ cho chính mình (uống đủ nước, nghỉ mắt 10 phút, đi bộ ngắn).",
+        "Chọn 1 việc nhỏ nâng đỡ người xung quanh (một tin nhắn hỏi thăm, một lời cảm ơn rõ ràng).",
+      ],
+      reflectionPrompt: "Gần đây mình đang nghiêng về 'bỏ quên bản thân' hay 'ít để ý tới người quanh mình'?",
+    },
+    termIds: ["kusala", "karuna", "metta", "sila"],
+  },
+  {
+    id: "mn-20",
+    order: 12,
+    level: "intermediate",
+    levelLabel: "Bậc 2 · Tiến tu",
+    themeId: "mind-peace",
+    themeName: "Bình an & Tâm thức",
+    title: "Năm cách làm lắng suy nghĩ rối bời",
+    paliTitle: "Vitakkasaṇṭhāna Sutta",
+    refCode: "MN 20",
+    collection: "Trung Bộ Kinh (Majjhima Nikāya)",
+    traditionNote:
+      "Bài kinh thực hành tâm lý rất thực tế trong Trung Bộ Kinh, được ứng dụng rộng rãi khi đối diện suy nghĩ lo âu lặp đi lặp lại.",
+    sourceNote:
+      "Tóm tắt đúng trình tự 5 phương pháp của nguyên bản MN 20 (Vitakkasaṇṭhāna Sutta).",
+    durationMinutes: 16,
+    wordDensity: "Vừa phải",
+    summary:
+      "Khi những suy nghĩ lo âu, bực bội hay so sánh cứ quay vòng không dứt, kinh dạy 5 bước từ nhẹ đến mạnh: (1) đổi sang một ý nghĩ lành mạnh khác; (2) nhìn rõ hậu quả mệt mỏi của suy nghĩ ấy; (3) tạm buông sự chú ý khỏi nó; (4) thư giãn nguyên nhân kích hoạt; (5) giữ vững quyết tâm dừng lại.",
+    excerptVi:
+      "Ví như người thợ mộc khéo tay dùng một cái chốt nhỏ đẩy bật cái chốt thô ra ngoài — khi suy nghĩ bất thiện khởi lên, hãy hướng tâm sang một đề tài khác lành mạnh hơn.",
+    excerptLabel: "Tóm ý hình ảnh ẩn dụ trong MN 20",
+    teacherExplanation: [
+      "Nếu bạn từng nằm trằn trọc cả tiếng chỉ vì một câu nói thoáng qua lúc chiều, bài kinh MN 20 giống như hộp dụng cụ nhỏ gọn đặt ngay đầu giường.",
+      "Điểm rất nhân văn của bài kinh là không bắt bạn phải 'dập tắt suy nghĩ' bằng bạo lực ngay lập tức. Bước nhẹ nhất luôn là thay đổi điểm tựa: thay vì cứ nhai lại chuyện bực mình, chuyển sự chú ý sang hơi thở, một việc làm tay chân cụ thể, hoặc một điều đáng biết ơn. Nếu nó vẫn quay lại, ta mới nhìn thẳng: 'Nghĩ tiếp chuyện này 10 phút nữa có giúp gì không, hay chỉ làm tim mình mệt thêm?'",
+      "Hiểu 5 bước này, bạn sẽ thấy việc chăm sóc tâm trí hoàn toàn có phương pháp rõ ràng và dịu dàng.",
+    ],
+    keyTakeaways: [
+      "Đừng đánh nhau với suy nghĩ rối bời — hãy nhẹ nhàng chuyển hướng chú ý trước.",
+      "Nhìn rõ hệ quả mệt mỏi giúp tâm tự bớt muốn bám vào vòng lặp suy diễn.",
+      "Khi cơ thể được thả lỏng, dòng suy nghĩ căng thẳng cũng chậm lại theo.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Chỉ cần ép mình ngừng nghĩ là được.",
+        wrongPractice: "Càng gồng mình chống lại, suy nghĩ lo âu càng bật lại mạnh hơn.",
+        rightUnderstanding:
+          "Kinh đặt bước 'thay thế / buông chú ý / thư giãn' trước bước 'kiên quyết', luôn đi từ nhẹ nhàng đến vững vàng.",
+      },
+    ],
+    dailyPractice: {
+      title: "Thử 1 bước trong 5 bước khi tâm bị quay vòng",
+      duration: "5 phút khi cần",
+      steps: [
+        "Khi thấy mình đang nghĩ lặp đi lặp lại một chuyện buồn hoặc lo, đặt nhẹ tay lên bụng.",
+        "Thử bước 1: đổi sang cảm nhận 5 hơi thở hoặc đi uống một ly nước ấm.",
+        "Nếu vẫn còn vương, thử bước 2: hỏi nhẹ 'Suy nghĩ này đang giúp mình tìm giải pháp hay chỉ làm mình mỏi mệt?'",
+      ],
+      reflectionPrompt: "Trong 5 bước của MN 20, bước nào hợp với tính cách của mình nhất?",
+    },
+    termIds: ["sati", "citta", "samadhi", "vedana"],
+  },
+  {
+    id: "sn-35-85",
+    order: 13,
+    level: "intermediate",
+    levelLabel: "Bậc 2 · Tiến tu",
+    themeId: "impermanence",
+    themeName: "Vô thường & Buông xả",
+    title: "Nhìn lại sáu giác quan & Tánh không",
+    paliTitle: "Suññata Sutta",
+    refCode: "SN 35.85",
+    collection: "Tương Ưng Bộ (Saṃyutta Nikāya), Tương Ưng Sáu Xứ",
+    traditionNote:
+      "Bài kinh ngắn nền tảng về nghĩa 'trống rỗng' (suññata) trong Phật giáo sơ kỳ — không phải hư vô, mà là không có một 'cái tôi' cố định bất biến.",
+    sourceNote:
+      "Dựa trên ý gốc Pāli SN 35.85 (Suññata Sutta).",
+    durationMinutes: 15,
+    wordDensity: "Vừa phải",
+    summary:
+      "Khi Tôn giả Ānanda hỏi vì sao nói 'thế gian trống rỗng', Đức Phật giải thích giản dị: mắt, tai, mũi, lưỡi, thân, ý — cùng những hình ảnh, âm thanh, cảm xúc tiếp xúc qua chúng — đều trống rỗng một cái ngã vĩnh cửu, cố định không đổi.",
+    excerptVi:
+      "Này Ānanda, vì nó trống rỗng đối với 'tự ngã' và những gì thuộc về 'tự ngã', nên mới nói thế gian là trống rỗng.",
+    excerptLabel: "Trích yếu SN 35.85 (Suññata Sutta)",
+    teacherExplanation: [
+      "Từ 'không' hay 'trống rỗng' rất dễ gây hiểu lầm thành 'đời chẳng có nghĩa lý gì'. Nhưng SN 35.85 giải thích lại cực kỳ thực tế: mọi trải nghiệm qua mắt, tai, mũi, lưỡi, thân và ý đều luôn biến động, không có phần nào đứng yên mãi để ta gắn nhãn 'cái này mãi mãi là tôi' hay 'chuyện này mãi mãi là của tôi'.",
+      "Nhờ hiểu như vậy, khi nghe một lời khen ta đỡ kiêu ngạo, và khi gặp một lời chê ta cũng đỡ sụp đổ — vì âm thanh đó thoáng qua tai, khơi một cảm giác nhất thời rồi lại tan đi.",
+    ],
+    keyTakeaways: [
+      "Trong kinh gốc, 'trống rỗng' nghĩa là không có cái tôi cứng nhắc bất biến — không phải hư vô.",
+      "Sáu giác quan luôn tiếp xúc và đổi thay từng giây.",
+      "Nhận ra tính thoáng qua giúp ta nhẹ gánh trước khen–chê.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Thế gian trống rỗng nghĩa là mọi thứ đều giả tạo, chẳng cần yêu thương hay cố gắng.",
+        wrongPractice: "Thờ ơ với cuộc sống và người thân.",
+        rightUnderstanding:
+          "Chính vì không có gì đóng băng cố định, mọi cuộc gặp gỡ hiện tại càng trở nên đáng trân quý và có thể chuyển hóa.",
+      },
+    ],
+    dailyPractice: {
+      title: "Chạm nhẹ 1 phút vào âm thanh và ánh sáng",
+      duration: "5 phút",
+      steps: [
+        "Ngồi yên 1 phút, lắng nghe một âm thanh từ xa xuất hiện rồi lặng dần.",
+        "Ghi nhận: 'Âm thanh đến rồi đi — mình nghe mà không cần nắm giữ hay xua đuổi.'",
+      ],
+      reflectionPrompt: "Hôm nay có cảm giác hay ý kiến nào từng khiến mình nghĩ nó 'chắc chắn mãi mãi' nhưng thật ra đã đổi rồi?",
+    },
+    termIds: ["anatta", "anicca", "khandha", "panna"],
+  },
+  {
+    id: "sn-46-55",
+    order: 14,
+    level: "advanced",
+    levelLabel: "Bậc 3 · Quán chiếu",
+    themeId: "mind-peace",
+    themeName: "Bình an & Tâm thức",
+    title: "Năm chướng ngại như mặt nước",
+    paliTitle: "Saṅgārava Sutta",
+    refCode: "SN 46.55",
+    collection: "Tương Ưng Bộ (Saṃyutta Nikāya), Tương Ưng Giác Chi",
+    traditionNote:
+      "Ví dụ hình ảnh nổi tiếng về 5 chướng ngại (triền cái) làm tâm khó soi rõ chính mình, rất trực quan cho mọi lứa tuổi.",
+    sourceNote:
+      "Bám sát 5 ẩn dụ mặt nước trong SN 46.55 (Saṅgārava Sutta).",
+    durationMinutes: 20,
+    wordDensity: "Chuyên sâu",
+    summary:
+      "Vì sao có lúc ta đọc sách rất nhiều mà vẫn không hiểu được lòng mình? Đức Phật ví tâm bị 5 chướng ngại như chậu nước: pha màu sặc sỡ (ham muốn), đang đun sôi (sân giận), phủ rong rêu (lười mỏi), gió thổi gợn sóng (lo âu xao động), và đặt trong bóng tối (nghi ngờ mịt mù).",
+    excerptVi:
+      "Cũng vậy, khi tâm bị ham muốn, sân giận, hôn trầm lười biếng, trạo cử lo âu hay nghi ngờ che mờ — con người khó lòng thấy rõ lợi ích đích thực cho mình và cho người khác.",
+    excerptLabel: "Tóm ý hình ảnh chậu nước trong SN 46.55",
+    teacherExplanation: [
+      "Nếu bạn từng thử nhìn mặt mình soi vào chậu nước đang sôi hay bị gió thổi mạnh, bạn biết ngay là không thể thấy rõ được. Tâm trí chúng ta cũng y hệt như vậy.",
+      "Điều tuyệt vời của ẩn dụ này là nó xóa tan mặc cảm tội lỗi: lúc bạn đang nóng giận hay lo lắng, bạn không phải là 'người xấu', chỉ là mặt nước trong lòng đang có sóng. Nhiệm vụ của ta không phải đập vỡ chậu nước, mà chỉ tạm dừng lại một chút để bụi lắng xuống và nước yên trở lại.",
+    ],
+    keyTakeaways: [
+      "Không thấy rõ đường đi thường vì 5 trạng thái tạm thời đang khuấy động mặt nước tâm.",
+      "Tránh đưa ra quyết định lớn ngay khi nước lòng đang sôi (giận) hoặc quá nhiều sóng (lo).",
+      "Chờ tâm lắng lại rồi hãy nhìn lại câu hỏi cũ — câu trả lời sẽ sáng rõ hơn hẳn.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Thấy tâm mình hay xao động là dấu hiệu không thể tu tập hay thay đổi.",
+        wrongPractice: "Tự chán nản và bỏ dở thực hành.",
+        rightUnderstanding:
+          "Nhận ra mặt nước đang có sóng chính là giây phút đầu tiên của sự tỉnh táo.",
+      },
+    ],
+    dailyPractice: {
+      title: "Gọi tên 'trạng thái mặt nước' trước quyết định quan trọng",
+      duration: "5 phút",
+      steps: [
+        "Trước khi chốt một việc hoặc trả lời một câu khó, thử tự hỏi: 'Mặt nước tâm mình lúc này đang phẳng, đang có sóng lo, hay đang nóng?'",
+        "Nếu chưa phẳng, xin phép tạm nghỉ 15 phút hoặc để sang sáng mai.",
+      ],
+      reflectionPrompt: "Trong 5 trạng thái (ham muốn, nóng giận, mệt mỏi, lo âu, nghi ngờ), 'mặt nước' nào hay ghé thăm mình nhất?",
+    },
+    termIds: ["samadhi", "sati", "citta", "panna"],
+  },
+  {
+    id: "mn-118",
+    order: 15,
+    level: "advanced",
+    levelLabel: "Bậc 3 · Quán chiếu",
+    themeId: "mindfulness",
+    themeName: "Sống chánh niệm",
+    title: "Chánh niệm theo hơi thở vào–ra",
+    paliTitle: "Ānāpānasati Sutta",
+    refCode: "MN 118",
+    collection: "Trung Bộ Kinh (Majjhima Nikāya)",
+    traditionNote:
+      "Bài kinh nền tảng xuyên suốt các truyền thống Theravāda và Thiền Đại thừa về thực hành nuôi dưỡng bình an và sáng suốt từ chính hơi thở.",
+    sourceNote:
+      "Tóm lược đúng cấu trúc 4 nhóm (Thân – Thọ – Tâm – Pháp) của MN 118.",
+    durationMinutes: 25,
+    wordDensity: "Chuyên sâu",
+    summary:
+      "Hơi thở luôn đi cùng ta suốt cuộc đời. Kinh Ānāpānasati trình bày 16 bước thực tập chia thành 4 nhóm rõ ràng: theo dõi hơi thở & thả lỏng thân; nhận biết niềm vui an ổn và cảm giác; lắng dịu & làm sáng tâm; và quán chiếu sự thay đổi, buông xả nhẹ nhàng.",
+    excerptPali:
+      "Dīghaṃ vā assasanto ‘dīghaṃ assasāmī’ti pajānāti, dīghaṃ vā passasanto ‘dīghaṃ passasāmī’ti pajānāti.",
+    excerptVi:
+      "Thở vào dài, vị ấy biết rõ mình đang thở vào dài. Thở ra dài, vị ấy biết rõ mình đang thở ra dài. Thở vào ngắn hay thở ra ngắn, vị ấy cũng đều biết rõ như vậy.",
+    excerptLabel: "Trích yếu bước đầu của MN 118",
+    teacherExplanation: [
+      "Nếu phải chọn một bài thực tập bạn có thể mang theo tới bất cứ đâu — đang ngồi ở bàn làm việc, trên xe buýt, hay trước lúc đi ngủ — đó chính là hơi thở.",
+      "MN 118 không yêu cầu bạn phải cố hít sâu đến chóng mặt. Bước đầu giản dị vô cùng: thở thế nào biết đúng thế ấy. Sau khi đã quen với hơi thở dài ngắn tự nhiên, bạn mới nhẹ nhàng thả lỏng vùng vai, hàm và cả cơ thể. Chính sự thư giãn đó mở ra cảm giác dễ chịu bình dị ngay hiện tại mà không cần tìm kiếm đâu xa.",
+    ],
+    keyTakeaways: [
+      "Không cần ép hơi thở phải thật sâu hay hoàn hảo — chỉ cần nhận biết trung thực.",
+      "Hơi thở là chiếc neo dịu dàng nối thân và tâm trở về hiện tại.",
+      "Thực hành 5–10 phút mỗi ngày nhẹ nhàng vẫn hiệu quả hơn ép mình ngồi đau hàng giờ.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Thở đúng nghĩa là phải nín thở thật lâu hoặc đếm nhịp thật căng thẳng.",
+        wrongPractice: "Gồng ngực, thở gấp rồi thấy chóng mặt khó chịu.",
+        rightUnderstanding:
+          "Hơi thở trong chánh niệm luôn tự nhiên, êm ái và đem lại cảm giác thư thái nơi thân.",
+      },
+    ],
+    dailyPractice: {
+      title: "6 hơi thở thả lỏng thân trước khi nghỉ",
+      duration: "5 phút buổi tối",
+      steps: [
+        "Ngồi hoặc nằm thoải mái. Thở vào biết mình đang thở vào, thở ra thả lỏng đôi vai và chân mày.",
+        "Lặp lại 6 hơi thở chậm tự nhiên, không cố điều khiển nhịp thở.",
+      ],
+      reflectionPrompt: "Hôm nay lúc để ý tới hơi thở, mình nhận ra vai hay hàm mình có đang gồng căng mà không biết không?",
+    },
+    termIds: ["sati", "samadhi", "vedana", "anicca", "upekha"],
+  },
 ];

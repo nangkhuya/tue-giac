@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { QuizAttempt, SuttaLesson } from "../types/dharma";
+import { CustomFlashcard, QuizAttempt, SuttaLesson } from "../types/dharma";
 import { QuizView } from "./QuizView";
 import { FlashcardsView } from "./FlashcardsView";
 import { ConceptMapView } from "./ConceptMapView";
@@ -10,9 +10,11 @@ interface ReviewHubViewProps {
   completedSuttaIds: string[];
   savedTermIds: string[];
   flashcardMasteredIds: string[];
+  customCards: CustomFlashcard[];
   attempts: QuizAttempt[];
   onRecordAttempt: (attempt: QuizAttempt) => void;
   onToggleMastered: (cardId: string, mastered: boolean) => void;
+  onDeleteCustomCard: (cardId: string) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
   onOpenGlossary: () => void;
 }
@@ -21,9 +23,11 @@ export function ReviewHubView({
   completedSuttaIds,
   savedTermIds,
   flashcardMasteredIds,
+  customCards,
   attempts,
   onRecordAttempt,
   onToggleMastered,
+  onDeleteCustomCard,
   onOpenLesson,
   onOpenGlossary,
 }: ReviewHubViewProps) {
@@ -82,7 +86,9 @@ export function ReviewHubView({
         <FlashcardsView
           savedTermIds={savedTermIds}
           masteredIds={flashcardMasteredIds}
+          customCards={customCards}
           onToggleMastered={onToggleMastered}
+          onDeleteCustomCard={onDeleteCustomCard}
         />
       ) : (
         <ConceptMapView

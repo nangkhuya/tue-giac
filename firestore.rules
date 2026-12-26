@@ -58,7 +58,7 @@ service cloud.firestore {
         && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
         && data.selectedLevel in ['beginner', 'intermediate', 'advanced']
         && data.fontSize in ['normal', 'large']
-        && data.themeMode in ['light', 'dark']
+        && data.themeMode in ['light', 'sepia', 'dark']
         && isValidStringArray(data.completedSuttaIds, 100)
         && isValidStringArray(data.savedTermIds, 200)
         && isValidStringArray(data.flashcardMasteredIds, 200)
@@ -125,11 +125,12 @@ service cloud.firestore {
 
     function isValidStudyGroup(data) {
       return data.keys().hasAll(['ownerId', 'name', 'description', 'inviteCode', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'name', 'description', 'themeFocus', 'inviteCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'description', 'themeFocus', 'pinnedLessonId', 'inviteCode', 'createdAt', 'updatedAt'])
         && data.ownerId is string && data.ownerId == request.auth.uid
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
         && data.description is string && data.description.size() <= 400
         && (!('themeFocus' in data) || (data.themeFocus is string && data.themeFocus.size() <= 80))
+        && (!('pinnedLessonId' in data) || (data.pinnedLessonId is string && data.pinnedLessonId.size() <= 64))
         && isValidInviteCode(data.inviteCode)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -162,6 +163,38 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.content is string && data.content.size() >= 1 && data.content.size() <= 2000
         && (!('refCode' in data) || (data.refCode is string && data.refCode.size() <= 40))
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGroupReply(data) {
+      return data.keys().hasAll(['authorId', 'authorLabel', 'content', 'date', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'authorLabel', 'content', 'date', 'createdAt'])
+        && data.authorId is string && data.authorId == request.auth.uid
+        && data.authorLabel is string && data.authorLabel.size() >= 1 && data.authorLabel.size() <= 60
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 800
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGuideSession(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'mode', 'messagesJson', 'updatedAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'mode', 'messagesJson', 'updatedAt', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.mode in ['teacher', 'situation']
+        && data.messagesJson is string && data.messagesJson.size() >= 2 && data.messagesJson.size() <= 24000
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomCard(data, userId) {
+      return data.keys().hasAll(['ownerId', 'front', 'back', 'date', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'front', 'back', 'hint', 'date', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.front is string && data.front.size() >= 1 && data.front.size() <= 200
+        && data.back is string && data.back.size() >= 1 && data.back.size() <= 1200
+        && (!('hint' in data) || (data.hint is string && data.hint.size() <= 200))
         && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
         && data.createdAt is timestamp;
     }
@@ -269,6 +302,44 @@ service cloud.firestore {
 
         allow delete: if isValidId(userId) && isValidId(groupId) && isOwner(userId);
       }
+
+      match /guideSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidGuideSession(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidGuideSession(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'mode', 'messagesJson', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      match /customCards/{cardId} {
+        allow get: if isValidId(userId) && isValidId(cardId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && isValidCustomCard(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId) && isValidId(cardId) && isOwner(userId);
+      }
     }
 
     // ---- Invite Code Lookup (exact get only, no scraping) ----
@@ -303,7 +374,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().inviteCode == existing().inviteCode
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'themeFocus', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'themeFocus', 'pinnedLessonId', 'updatedAt']);
 
       allow delete: if isValidId(groupId) && isVerified() && existing().ownerId == request.auth.uid;
 
@@ -349,6 +420,27 @@ service cloud.firestore {
           && isVerified()
           && (existing().authorId == request.auth.uid
             || get(/databases/$(database)/documents/studyGroups/$(groupId)).data.ownerId == request.auth.uid);
+
+        match /replies/{replyId} {
+          allow get: if isValidId(groupId) && isValidId(postId) && isValidId(replyId) && isGroupMember(groupId);
+          allow list: if isGroupMember(groupId);
+
+          allow create: if isValidId(groupId)
+            && isValidId(postId)
+            && isValidId(replyId)
+            && isGroupMember(groupId)
+            && isValidGroupReply(incoming())
+            && incoming().createdAt == request.time;
+
+          allow update: if false;
+
+          allow delete: if isValidId(groupId)
+            && isValidId(postId)
+            && isValidId(replyId)
+            && isVerified()
+            && (existing().authorId == request.auth.uid
+              || get(/databases/$(database)/documents/studyGroups/$(groupId)).data.ownerId == request.auth.uid);
+        }
       }
     }
   }

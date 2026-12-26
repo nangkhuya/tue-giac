@@ -237,6 +237,7 @@ export function JournalView({
           displayName={userDisplayName}
           journalEntries={progress.journalEntries}
           onSignIn={onSignIn}
+          onOpenLesson={onOpenLesson}
         />
       ) : (
         <div className="space-y-10">

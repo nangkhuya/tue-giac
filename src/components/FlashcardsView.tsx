@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
-import { Check, RotateCcw, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { SUTTA_LESSONS } from "../data/suttas";
+import { CustomFlashcard } from "../types/dharma";
 
 interface FlashcardItem {
   id: string;
@@ -10,26 +11,43 @@ interface FlashcardItem {
   frontHint?: string;
   backMain: string;
   backSub: string;
+  isCustom?: boolean;
 }
 
 interface FlashcardsViewProps {
   savedTermIds: string[];
   masteredIds: string[];
+  customCards: CustomFlashcard[];
   onToggleMastered: (cardId: string, mastered: boolean) => void;
+  onDeleteCustomCard: (cardId: string) => void;
 }
 
-type DeckMode = "saved" | "terms" | "suttas";
+type DeckMode = "saved" | "terms" | "suttas" | "custom";
 
 export function FlashcardsView({
   savedTermIds,
   masteredIds,
+  customCards,
   onToggleMastered,
+  onDeleteCustomCard,
 }: FlashcardsViewProps) {
   const [deckMode, setDeckMode] = useState<DeckMode>("terms");
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
   const cards: FlashcardItem[] = useMemo(() => {
+    if (deckMode === "custom") {
+      return customCards.map((c) => ({
+        id: c.id,
+        kicker: "Thẻ tạo từ Phòng học 1:1",
+        frontTitle: c.front,
+        frontHint: c.hint,
+        backMain: c.back,
+        backSub: "Lời chia sẻ riêng bạn đã lưu để ôn nhẹ nhàng.",
+        isCustom: true,
+      }));
+    }
+
     if (deckMode === "suttas") {
       return SUTTA_LESSONS.map((s) => ({
         id: `sutta-${s.id}`,
@@ -54,7 +72,7 @@ export function FlashcardsView({
       backMain: t.shortDef,
       backSub: `Ví dụ: ${t.dailyExample}`,
     }));
-  }, [deckMode, savedTermIds]);
+  }, [deckMode, savedTermIds, customCards]);
 
   const safeIndex = cards.length > 0 ? index % cards.length : 0;
   const currentCard = cards[safeIndex];
@@ -67,11 +85,38 @@ export function FlashcardsView({
   };
 
   const handleMark = (mastered: boolean) => {
-    if (!currentCard) return;
+    if (!currentCard || cards.length === 0) return;
     onToggleMastered(currentCard.id, mastered);
     setFlipped(false);
     setIndex((prev) => (prev + 1) % cards.length);
   };
+
+  // Laptop keyboard shortcuts: Space/Enter flips, Left = review again, Right = mastered
+  useEffect(() => {
+    if (cards.length === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (isTyping) return;
+      if (e.key === " " || e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        setFlipped((f) => !f);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        handleMark(false);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        handleMark(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <div className="space-y-8">
@@ -83,6 +128,7 @@ export function FlashcardsView({
               ["terms", `Thuật ngữ (${GLOSSARY_TERMS.length})`],
               ["saved", `Đã lưu (${savedTermIds.length})`],
               ["suttas", `Ý chính kinh (${SUTTA_LESSONS.length})`],
+              ["custom", `Từ Thầy 1:1 (${customCards.length})`],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -106,66 +152,81 @@ export function FlashcardsView({
       </div>
 
       {cards.length === 0 ? (
-        <div className="py-16 text-center rounded-xl border border-dashed border-[#d8d1c5] dark:border-[#323833] space-y-2">
+        <div className="py-16 text-center rounded-xl border border-dashed border-[#d8d1c5] dark:border-[#323833] space-y-2 px-4">
           <p className="font-serif text-lg text-[#1e1d1a] dark:text-[#ece8e1]">
             Bộ thẻ này hiện còn trống
           </p>
           <p className="text-sm text-[#5c5952] dark:text-[#a8a49c]">
-            Hãy bấm biểu tượng lưu ở mục Từ điển hoặc chuyển sang bộ “Thuật ngữ”.
+            {deckMode === "custom"
+              ? "Trong phòng Học 1:1, bạn có thể bấm “Tạo thẻ Flashcard” dưới mỗi lời giảng của Thầy."
+              : "Hãy bấm biểu tượng lưu ở mục Từ điển hoặc chuyển sang bộ “Thuật ngữ”."}
           </p>
         </div>
       ) : (
         <div className="max-w-[600px] mx-auto space-y-6">
           {/* Interactive Flip Card */}
-          <button
-            type="button"
-            onClick={() => setFlipped((f) => !f)}
-            aria-label={flipped ? "Xem mặt trước thẻ" : "Lật xem giải nghĩa"}
-            className="w-full min-h-[290px] sm:min-h-[320px] p-8 sm:p-10 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#b8b1a4] dark:hover:border-[#424943] transition-colors flex flex-col justify-between text-left cursor-pointer"
-          >
-            <div className="w-full flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890]">
-              <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e]">
-                {currentCard.kicker}
-              </span>
-              <span className="font-mono tabular-nums">
-                {safeIndex + 1} / {cards.length}
-              </span>
-            </div>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setFlipped((f) => !f)}
+              aria-label={flipped ? "Xem mặt trước thẻ" : "Lật xem giải nghĩa"}
+              className="w-full min-h-[290px] sm:min-h-[320px] p-8 sm:p-10 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#b8b1a4] dark:hover:border-[#424943] transition-colors flex flex-col justify-between text-left cursor-pointer"
+            >
+              <div className="w-full flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890] pr-8">
+                <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                  {currentCard.kicker}
+                </span>
+                <span className="font-mono tabular-nums">
+                  {safeIndex + 1} / {cards.length}
+                </span>
+              </div>
 
-            {!flipped ? (
-              <div className="py-8 text-center space-y-3 w-full">
-                <h3 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                  {currentCard.frontTitle}
-                </h3>
-                {currentCard.frontHint && (
-                  <p className="text-sm italic text-[#5c5952] dark:text-[#9c9890]">
-                    {currentCard.frontHint}
+              {!flipped ? (
+                <div className="py-8 text-center space-y-3 w-full">
+                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                    {currentCard.frontTitle}
+                  </h3>
+                  {currentCard.frontHint && (
+                    <p className="text-sm italic text-[#5c5952] dark:text-[#9c9890]">
+                      {currentCard.frontHint}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="py-4 space-y-4 w-full">
+                  <p className="font-serif text-base sm:text-lg leading-relaxed text-[#1e1d1a] dark:text-[#ece8e1] whitespace-pre-wrap">
+                    {currentCard.backMain}
                   </p>
-                )}
-              </div>
-            ) : (
-              <div className="py-4 space-y-4 w-full">
-                <p className="font-serif text-lg sm:text-xl leading-relaxed text-[#1e1d1a] dark:text-[#ece8e1]">
-                  {currentCard.backMain}
-                </p>
-                <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#b4b0a8] pt-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b]">
-                  {currentCard.backSub}
-                </p>
-              </div>
-            )}
+                  <p className="text-xs sm:text-sm leading-relaxed text-[#5c5952] dark:text-[#b4b0a8] pt-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b]">
+                    {currentCard.backSub}
+                  </p>
+                </div>
+              )}
 
-            <div className="w-full flex items-center justify-between text-xs text-[#868178]">
-              <span>
-                {masteredIds.includes(currentCard.id)
-                  ? "Đã đánh dấu nhớ rõ"
-                  : "Chạm vào thẻ để lật"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[#1f4a3c] dark:text-[#89bda8] font-medium">
-                <RefreshCw className="w-3.5 h-3.5" />
-                {flipped ? "Mặt trước" : "Xem giải nghĩa"}
-              </span>
-            </div>
-          </button>
+              <div className="w-full flex items-center justify-between text-xs text-[#868178]">
+                <span>
+                  {masteredIds.includes(currentCard.id)
+                    ? "Đã đánh dấu nhớ rõ"
+                    : "Chạm thẻ hoặc nhấn Space để lật"}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[#1f4a3c] dark:text-[#89bda8] font-medium">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  {flipped ? "Mặt trước" : "Xem giải nghĩa"}
+                </span>
+              </div>
+            </button>
+
+            {currentCard.isCustom && (
+              <button
+                type="button"
+                onClick={() => onDeleteCustomCard(currentCard.id)}
+                aria-label="Xóa thẻ tự tạo"
+                className="absolute top-6 right-5 p-1.5 rounded-lg text-[#868178] hover:text-[#8b4531] cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
 
           {/* Gentle Recall Actions */}
           <div className="flex flex-wrap items-center justify-center gap-4">
@@ -175,7 +236,7 @@ export function FlashcardsView({
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>Cần xem lại</span>
+              <span>Cần xem lại (←)</span>
             </button>
             <button
               type="button"
@@ -183,9 +244,12 @@ export function FlashcardsView({
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              <span>Đã nhớ rõ</span>
+              <span>Đã nhớ rõ (→)</span>
             </button>
           </div>
+          <p className="text-center text-[11px] text-[#868178] hidden sm:block">
+            Phím tắt trên Laptop: Space để lật thẻ · Mũi tên trái/phải để chuyển thẻ
+          </p>
         </div>
       )}
     </div>

@@ -1,8 +1,11 @@
 import {
+  CustomFlashcard,
+  GuideSession,
   JournalEntry,
   LessonMarginNote,
   QuizAttempt,
   StudyLevel,
+  ThemeMode,
   UserProgress,
 } from "../types/dharma";
 
@@ -16,6 +19,8 @@ export const DEFAULT_PROGRESS: UserProgress = {
   lessonNotes: {},
   journalEntries: [],
   quizAttempts: [],
+  customCards: [],
+  guideSessions: [],
   fontSize: "normal",
   themeMode: "light",
 };
@@ -29,6 +34,11 @@ export function loadProgress(): UserProgress {
       parsed.selectedLevel === "intermediate" || parsed.selectedLevel === "advanced"
         ? parsed.selectedLevel
         : "beginner";
+
+    const safeTheme: ThemeMode =
+      parsed.themeMode === "dark" || parsed.themeMode === "sepia"
+        ? parsed.themeMode
+        : "light";
 
     const safeLessonNotes: Record<string, LessonMarginNote> = {};
     if (parsed.lessonNotes && typeof parsed.lessonNotes === "object") {
@@ -48,6 +58,20 @@ export function loadProgress(): UserProgress {
       });
     }
 
+    const safeCustomCards: CustomFlashcard[] = Array.isArray(parsed.customCards)
+      ? parsed.customCards.filter(
+          (c): c is CustomFlashcard =>
+            Boolean(c && typeof c === "object" && typeof c.id === "string" && typeof c.front === "string" && typeof c.back === "string")
+        )
+      : [];
+
+    const safeGuideSessions: GuideSession[] = Array.isArray(parsed.guideSessions)
+      ? parsed.guideSessions.filter(
+          (s): s is GuideSession =>
+            Boolean(s && typeof s === "object" && typeof s.id === "string" && Array.isArray(s.messages))
+        )
+      : [];
+
     return {
       selectedLevel: level,
       completedSuttaIds: Array.isArray(parsed.completedSuttaIds)
@@ -66,8 +90,10 @@ export function loadProgress(): UserProgress {
       quizAttempts: Array.isArray(parsed.quizAttempts)
         ? parsed.quizAttempts.filter(isValidQuizAttempt)
         : [],
+      customCards: safeCustomCards,
+      guideSessions: safeGuideSessions,
       fontSize: parsed.fontSize === "large" ? "large" : "normal",
-      themeMode: parsed.themeMode === "dark" ? "dark" : "light",
+      themeMode: safeTheme,
     };
   } catch {
     return DEFAULT_PROGRESS;

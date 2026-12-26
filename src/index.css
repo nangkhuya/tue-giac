@@ -37,6 +37,53 @@
     color: #ece8e1;
   }
 
+  .sepia body {
+    background-color: #f3e8d2;
+    color: #3a2f22;
+  }
+
+  /* Warm sepia surface softening for iPad evening reading */
+  .sepia .bg-\[\#faf8f4\],
+  .sepia .bg-\[\#faf8f4\]\/95 {
+    background-color: #f3e8d2;
+  }
+
+  .sepia .bg-white {
+    background-color: #f9f1e1;
+  }
+
+  .sepia .bg-\[\#f2efe9\] {
+    background-color: #e9dcc2;
+  }
+
+  .sepia .bg-\[\#f4f7f5\] {
+    background-color: #e8e2ce;
+  }
+
+  .sepia .bg-\[\#f8f3e3\] {
+    background-color: #ebd9b0;
+  }
+
+  .sepia .border-\[\#e4dfd6\] {
+    border-color: #d6c6a8;
+  }
+
+  .sepia .border-\[\#d6ded8\] {
+    border-color: #c9bca0;
+  }
+
+  .sepia .text-\[\#1e1d1a\] {
+    color: #3a2f22;
+  }
+
+  .sepia .text-\[\#2b2926\] {
+    color: #443728;
+  }
+
+  .sepia .text-\[\#5c5952\] {
+    color: #6b5b47;
+  }
+
   h1,
   h2,
   h3 {
