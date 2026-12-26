@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
+  ChevronDown,
   Cloud,
   Download,
   Feather,
@@ -105,6 +106,7 @@ export function JournalView({
   const [showLetter, setShowLetter] = useState(false);
   const [showPrint, setShowPrint] = useState(false);
   const [showFreeWrite, setShowFreeWrite] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [gratitudeText, setGratitudeText] = useState("");
   const [gratitudeSaved, setGratitudeSaved] = useState(false);
   const [tagFilter, setTagFilter] = useState<string>("all");
@@ -113,6 +115,25 @@ export function JournalView({
   );
   const importRef = useRef<HTMLInputElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const toolsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) {
+        setToolsOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setToolsOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [toolsOpen]);
 
   const completedLessons = SUTTA_LESSONS.filter((s) =>
     progress.completedSuttaIds.includes(s.id)
@@ -237,13 +258,10 @@ export function JournalView({
   return (
     <div className="space-y-10 pt-8 pb-20">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-3 max-w-[64ch]">
+        <div className="max-w-[64ch]">
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-            Sổ tay học Pháp hằng ngày
+            Sổ tay học Pháp
           </h1>
-          <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
-            Lưu giữ riêng tư các bài kinh đã học, câu kinh tô sáng, ghi chép cá nhân và sinh hoạt nhẹ nhàng trong nhóm học chung.
-          </p>
         </div>
 
         {/* Segmented tab switcher */}
@@ -304,7 +322,7 @@ export function JournalView({
               </span>
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="relative" ref={toolsRef}>
               <input
                 ref={importRef}
                 type="file"
@@ -315,44 +333,84 @@ export function JournalView({
               />
               <button
                 type="button"
-                onClick={() => setShowLetter(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f8f3e3] dark:bg-[#272318] text-xs font-medium text-[#3a2f22] dark:text-[#ece8e1] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                aria-haspopup="menu"
+                aria-expanded={toolsOpen}
+                onClick={() => setToolsOpen((o) => !o)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Mail className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
-                <span>Thư cuối tháng</span>
+                <FileText className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
+                <span>Công cụ</span>
+                <ChevronDown className="w-3.5 h-3.5" />
               </button>
-              <button
-                type="button"
-                onClick={() => setShowPrint(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>In / Lưu PDF</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => exportJournalMarkdown(progress)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Xuất Markdown</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => importRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Nhập sao lưu</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => exportProgressJson(progress)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Sao lưu .json</span>
-              </button>
+
+              {toolsOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-52 rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] shadow-lg py-1.5 z-30"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      setShowLetter(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
+                    <span>Thư cuối tháng</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      setShowPrint(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#5c5952] dark:text-[#a5a097]" />
+                    <span>In / Lưu PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      exportJournalMarkdown(progress);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-[#5c5952] dark:text-[#a5a097]" />
+                    <span>Xuất Markdown (.md)</span>
+                  </button>
+                  <div className="my-1 border-t border-[#e4dfd6] dark:border-[#343934]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      importRef.current?.click();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-[#5c5952] dark:text-[#a5a097]" />
+                    <span>Nhập sao lưu (.json)</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      exportProgressJson(progress);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#5c5952] dark:text-[#a5a097]" />
+                    <span>Sao lưu dữ liệu (.json)</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -543,9 +601,6 @@ export function JournalView({
                   </p>
                 </div>
               </div>
-              <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-                Không chấm điểm hay đếm chuỗi ngày. Học đều hay học chậm một chút đều quý như nhau.
-              </p>
             </section>
 
             <section className="lg:col-span-5 p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f2efe9] dark:bg-[#1f2320] flex flex-col justify-between space-y-4">

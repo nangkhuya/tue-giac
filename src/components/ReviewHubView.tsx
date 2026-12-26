@@ -37,13 +37,10 @@ export function ReviewHubView({
   return (
     <div className="pt-8 pb-20 space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-6">
-        <div className="space-y-2.5 max-w-[58ch]">
+        <div className="max-w-[58ch]">
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
             Ôn tập & Kết nối giáo lý
           </h1>
-          <p className="text-[15px] text-[#5c5952] dark:text-[#a8a49c] leading-relaxed">
-            Củng cố nhẹ nhàng qua bài trắc nghiệm tuần/tháng, thẻ ghi nhớ flashcards và sơ đồ trực quan nối các giáo lý cốt lõi.
-          </p>
         </div>
 
         <div
@@ -98,7 +95,10 @@ export function ReviewHubView({
           onOpenGlossary={onOpenGlossary}
         />
       ) : (
-        <TimelineView onOpenLesson={onOpenLesson} />
+        <TimelineView
+          onOpenLesson={onOpenLesson}
+          onOpenGlossary={onOpenGlossary}
+        />
       )}
     </div>
   );

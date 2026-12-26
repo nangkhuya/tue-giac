@@ -942,6 +942,35 @@ export default function App() {
     void pushJournalCreate(newEntry);
   };
 
+  const handleSaveGuideQuote = (title: string, content: string) => {
+    const trimmed = content.trim();
+    if (!trimmed) return;
+    const newEntry: JournalEntry = {
+      id: `quote-guide-${Date.now()}`,
+      date: new Date().toISOString(),
+      type: "quote",
+      title: title.slice(0, 200),
+      content: trimmed.slice(0, 8000),
+      tag: "Học 1:1",
+    };
+    setProgress((prev) => ({
+      ...prev,
+      journalEntries: [newEntry, ...prev.journalEntries],
+    }));
+    void pushJournalCreate(newEntry);
+  };
+
+  const handleToggleFavoritePodcast = (lessonId: string) => {
+    setProgress((prev) => {
+      const cur = prev.favoritePodcastIds || [];
+      const exists = cur.includes(lessonId);
+      const next = exists
+        ? cur.filter((id) => id !== lessonId)
+        : [lessonId, ...cur].slice(0, 50);
+      return { ...prev, favoritePodcastIds: next };
+    });
+  };
+
   const handleDeleteEntry = async (id: string) => {
     setProgress((prev) => ({
       ...prev,
@@ -1252,11 +1281,13 @@ export default function App() {
         ) : activeTab === "library" ? (
           <LibraryView
             completedIds={progress.completedSuttaIds}
+            favoritePodcastIds={progress.favoritePodcastIds}
             initialTheme={libraryTheme}
             onOpenLesson={handleOpenLesson}
             onStartPodcast={(playlist, startIndex) =>
               setPodcastQueue({ playlist, startIndex })
             }
+            onToggleFavoritePodcast={handleToggleFavoritePodcast}
             onSaveFamilyNote={handleSaveFamilyNote}
           />
         ) : activeTab === "guide" ? (
@@ -1266,6 +1297,7 @@ export default function App() {
             sessions={progress.guideSessions}
             onConsumePrefill={() => setGuidePrefill("")}
             onSaveToJournal={handleSaveGuideReply}
+            onSaveQuote={handleSaveGuideQuote}
             onSaveSession={(s) => void handleSaveGuideSession(s)}
             onDeleteSession={(id) => void handleDeleteGuideSession(id)}
             onCreateCustomCard={(c) => void handleCreateCustomCard(c)}
@@ -1358,6 +1390,8 @@ export default function App() {
         <PodcastPlayerBar
           playlist={podcastQueue.playlist}
           startIndex={podcastQueue.startIndex}
+          favoriteIds={progress.favoritePodcastIds}
+          onToggleFavorite={handleToggleFavoritePodcast}
           onClose={() => setPodcastQueue(null)}
           onOpenLesson={handleOpenLesson}
         />

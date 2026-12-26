@@ -1229,4 +1229,281 @@ export const SUTTA_LESSONS: SuttaLesson[] = [
     },
     termIds: ["dhamma", "metta", "karuna", "sati"],
   },
+  {
+    id: "sn-45-8",
+    order: 22,
+    level: "beginner",
+    levelLabel: "Bậc 1 · Sơ tâm",
+    themeId: "wisdom",
+    themeName: "Trí tuệ & Tự kiểm chứng",
+    title: "Bát Chánh Đạo — Tám nhánh thực hành cân bằng",
+    paliTitle: "Magga-vibhaṅga Sutta",
+    refCode: "SN 45.8",
+    collection: "Tương Ưng Bộ (Saṃyutta Nikāya)",
+    traditionNote: "Hệ thống Nikāya / Pāli (tương ứng các bản A-hàm về Đạo đế).",
+    sourceNote: "Tóm lược ý nghĩa tám chi phần dựa trên SN 45.8 (SuttaCentral / PTS S v 8–10).",
+    durationMinutes: 14,
+    wordDensity: "Ngắn gọn",
+    summary:
+      "Bát Chánh Đạo không phải tám bước nối tiếp cứng nhắc mà là tám mặt hỗ trợ nhau như tám nan hoa của một bánh xe: hiểu đúng, sống lành, và rèn tâm tỉnh táo.",
+    excerptPali:
+      "Katamo ca, bhikkhave, ariyo aṭṭhaṅgiko maggo? Seyyathidaṃ—sammādiṭṭhi, sammāsaṅkappo, sammāvācā, sammākammanto, sammāājīvo, sammāvāyāmo, sammāsati, sammāsamādhi.",
+    excerptVi:
+      "Này các vị, thế nào là con đường Thánh tám nhánh? Đó là: thấy biết đúng đắn, tư duy đúng hướng, lời nói chân thật dịu dàng, hành động không gây hại, nghề nghiệp chân chánh, tinh tấn bền bỉ, chánh niệm nhận biết, và chánh định vững vàng.",
+    excerptLabel: "Dịch nghĩa gọn từ Magga-vibhaṅga Sutta (SN 45.8)",
+    teacherExplanation: [
+      "Nhiều người mới nghe tên “Bát Chánh Đạo” dễ nghĩ phải hoàn thành nhánh 1 rồi mới tới nhánh 2. Thực ra tám chi phần này chia làm ba nhóm lớn — **Giới** (lời nói, hành động, nghề nghiệp), **Định** (nỗ lực, chánh niệm, định tĩnh), và **Tuệ** (hiểu đúng, nghĩ lành) — luôn nuôi dưỡng lẫn nhau trong cùng một ngày.",
+      "Chẳng hạn, khi bạn nói một lời thật và êm dịu (Chánh ngữ), tâm bạn ít ân hận nên tối ngủ yên và dễ tập trung hơn (Chánh định). Nhờ tâm yên, bạn lại nhìn sự việc sáng rõ hơn (Chánh kiến).",
+    ],
+    keyTakeaways: [
+      "Tám nhánh nâng đỡ nhau thành ba trụ cột: Giới · Định · Tuệ.",
+      "Mỗi người có thể bắt đầu từ nhánh gần gũi nhất trong đời sống hằng ngày.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Phải sống hoàn hảo cả 8 điều mới gọi là thực hành Phật pháp.",
+        wrongPractice: "Tự trách mình nặng nề mỗi khi lỡ nói vội hoặc mất tập trung.",
+        rightUnderstanding: "Đây là kim chỉ nam để quay về điều chỉnh nhẹ nhàng từng chút mỗi ngày.",
+      },
+    ],
+    dailyPractice: {
+      title: "Chọn 1 nhánh để chăm chút hôm nay",
+      duration: "5 phút",
+      steps: [
+        "Buổi sáng, chọn riêng một nhánh dễ thực hành (ví dụ: Chánh ngữ hoặc Chánh niệm).",
+        "Tối về ghi một câu ngắn về điều bạn nhận ra khi thực tập nhánh đó.",
+      ],
+      reflectionPrompt: "Trong 8 nhánh, nhánh nào đang dễ làm nhất và nhánh nào cần mình kiên nhẫn hơn?",
+    },
+    termIds: ["sila", "sati", "samadhi", "panna"],
+  },
+  {
+    id: "dn-22-satipatthana",
+    order: 23,
+    level: "intermediate",
+    levelLabel: "Bậc 2 · Tiến tu",
+    themeId: "mindfulness",
+    themeName: "Chánh niệm & Hơi thở",
+    title: "Quán thọ & tâm — Nhận diện cảm xúc khi mới chớm",
+    paliTitle: "Mahāsatipaṭṭhāna Sutta (phần Thọ & Tâm)",
+    refCode: "DN 22",
+    collection: "Trường Bộ (Dīgha Nikāya)",
+    traditionNote: "Hệ thống Nikāya / Pāli; tương ứng mật thiết với Trung Bộ 10 (MN 10) và các bản Trung A-hàm.",
+    sourceNote: "Trình bày trọng tâm hai phần Quán Thọ và Quán Tâm dựa trên DN 22 (SuttaCentral).",
+    durationMinutes: 16,
+    wordDensity: "Vừa phải",
+    summary:
+      "Thay vì bị cảm xúc cuốn đi hoặc cố đè nén nó, kinh hướng dẫn nhận biết đơn thuần: cảm giác đang dễ chịu, khó chịu hay trung tính; tâm đang vội, giận hay bình lặng.",
+    excerptVi:
+      "Khi cảm giác dễ chịu có mặt, người thực tập biết rõ ‘mình đang có cảm giác dễ chịu’. Khi cảm giác khó chịu có mặt, biết rõ ‘đang có cảm giác khó chịu’. Khi tâm đang bực bội, nhận biết ‘tâm có sân’; khi tâm lắng xuống, nhận biết ‘tâm không sân’.",
+    excerptLabel: "Ý cốt lõi phần Quán Thọ & Quán Tâm (DN 22, diễn dịch ngắn gọn)",
+    teacherExplanation: [
+      "Điểm rất nhẹ nhàng trong Tứ Niệm Xứ là kinh **không** bảo ta phải ép mình hết buồn hay hết giận ngay lập tức. Việc đầu tiên chỉ là **nhận biết trung thực** như người mở cửa nhìn xem trời đang nắng hay mưa.",
+      "Khoảnh khắc bạn gọi tên được “đây là cảm giác khó chịu”, giữa bạn và cơn giận đã có một khoảng hở quý giá. Khoảng hở đó giúp ta chọn cách phản hồi tỉnh táo hơn thay vì làm điều khiến mình hối tiếc.",
+    ],
+    keyTakeaways: [
+      "Gọi tên cảm thọ (dễ chịu, khó chịu, trung tính) giúp bớt phản ứng tự động.",
+      "Nhận biết trạng thái tâm không có nghĩa là tự phê bình hay gắn nhãn cố định.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Người tu giỏi phải luôn vui vẻ, không bao giờ có cảm xúc khó chịu.",
+        wrongPractice: "Giả vờ ổn hoặc đè nén nỗi buồn.",
+        rightUnderstanding: "Tỉnh thức là thấy rõ mọi cảm xúc đến và đi với thái độ bình tĩnh, tử tế.",
+      },
+    ],
+    dailyPractice: {
+      title: "Ghi nhãn ngắn cảm giác 3 lần trong ngày",
+      duration: "3 phút",
+      steps: [
+        "Dừng lại 20 giây vào buổi sáng, trưa và tối.",
+        "Thầm gọi tên: thân (đang căng/thư giãn), thọ (dễ/khó/trung tính), tâm (bận/yên).",
+      ],
+      reflectionPrompt: "Chỉ cần gọi tên mà không vội xua đuổi, cảm giác ấy thay đổi ra sao?",
+    },
+    termIds: ["sati", "vedana", "citta", "dukkha"],
+  },
+  {
+    id: "sn-46-54",
+    order: 24,
+    level: "intermediate",
+    levelLabel: "Bậc 2 · Tiến tu",
+    themeId: "compassion",
+    themeName: "Từ bi & Tình thương",
+    title: "Bốn tâm vô lượng — Từ, Bi, Hỷ, Xả",
+    paliTitle: "Mettāsahagata Sutta",
+    refCode: "SN 46.54",
+    collection: "Tương Ưng Bộ (Saṃyutta Nikāya)",
+    traditionNote: "Hệ thống Nikāya / Pāli (tương ứng các bản A-hàm về Tứ Vô Lượng Tâm).",
+    sourceNote: "Tóm tắt cấu trúc thực tập Bốn tâm vô lượng kết hợp Thất giác chi theo SN 46.54.",
+    durationMinutes: 15,
+    wordDensity: "Vừa phải",
+    summary:
+      "Bốn phẩm chất nuôi dưỡng đời sống quan hệ: Từ (mong điều lành), Bi (chia sẻ nỗi khó), Hỷ (mừng cho niềm vui người khác) và Xả (giữ lòng cân bằng không thiên lệch).",
+    excerptVi:
+      "Với tâm tràn đầy lòng từ, bi, hỷ và xả, người thực tập lan tỏa sự ấm áp ấy về mọi hướng — không thù hận, không mong gây tổn hại — như ánh sáng tự nhiên không phân biệt.",
+    excerptLabel: "Tổng thuật ý chính SN 46.54 (diễn đạt gần gũi)",
+    teacherExplanation: [
+      "Nếu thiếu **Xả** (sự cân bằng sáng suốt), lòng Từ dễ thành nuông chiều còn lòng Bi dễ khiến ta kiệt sức vì lo thay cho tất cả mọi người. Nếu thiếu **Hỷ**, lòng ta dễ chạnh lòng ghen tị khi thấy ai đó thành công.",
+      "Đặt cả bốn phẩm chất cạnh nhau tạo nên một tình thương vững chãi: ấm áp khi người gặp vui lẫn khi gặp khó, và vẫn giữ được đôi chân vững vàng.",
+    ],
+    keyTakeaways: [
+      "Từ · Bi · Hỷ · Xả bổ sung và giữ thăng bằng cho nhau.",
+      "Lòng thương trưởng thành luôn bắt đầu từ việc đối xử công bằng với cả chính mình.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Sống có Xả là trở nên lạnh lùng, vô cảm trước khổ đau.",
+        wrongPractice: "Đóng lòng lại để khỏi bị tổn thương.",
+        rightUnderstanding: "Xả là không thiên vị và không gồng mình kiểm soát điều vượt ngoài tầm tay.",
+      },
+    ],
+    dailyPractice: {
+      title: "Một khoảnh khắc thực tập Hỷ (mừng cho người)",
+      duration: "5 phút",
+      steps: [
+        "Nghĩ đến một người quanh bạn vừa có một niềm vui hoặc cố gắng nhỏ.",
+        "Gửi trong tâm lời chúc: “Mong niềm vui này bền vững với bạn.”",
+      ],
+      reflectionPrompt: "Mừng cho niềm vui của người khác khiến lồng ngực mình thấy rộng mở hay còn chút so sánh?",
+    },
+    termIds: ["metta", "karuna", "sati", "citta"],
+  },
+  {
+    id: "mn-62-maharahulovada",
+    order: 25,
+    level: "beginner",
+    levelLabel: "Bậc 1 · Sơ tâm",
+    themeId: "compassion",
+    themeName: "Từ bi & Tình thương",
+    title: "Học lòng bao dung từ đất, nước, lửa và gió",
+    paliTitle: "Mahārāhulovāda Sutta",
+    refCode: "MN 62",
+    collection: "Trung Bộ (Majjhima Nikāya)",
+    traditionNote: "Hệ thống Nikāya / Pāli (tương ứng Tăng Nhất A-hàm).",
+    sourceNote: "Chắt lọc ẩn dụ thiên nhiên và lời dạy cho Rāhula theo MN 62 (SuttaCentral).",
+    durationMinutes: 12,
+    wordDensity: "Ngắn gọn",
+    summary:
+      "Qua hình ảnh đất, nước, lửa, gió và khoảng không rộng lớn, bài kinh nhắc người trẻ học cách đón nhận lời khen lẫn lời chê bằng tâm rộng mở, ít bị chạm tự ái.",
+    excerptVi:
+      "Hãy tập giữ tâm giống như đất: dù người ta đặt hoa thơm hay đổ bụi bẩn lên mặt đất, đất vẫn không giận dữ hay ghét bỏ. Hãy tập giữ tâm như khoảng không rộng rãi để những khó chịu thoáng qua không chiếm hết chỗ.",
+    excerptLabel: "Phỏng dịch hình ảnh cốt lõi từ Mahārāhulovāda Sutta (MN 62)",
+    teacherExplanation: [
+      "Đây là một trong những bài kinh rất đẹp để đọc cùng bạn trẻ và gia đình (8+). Khi bị ai đó nói câu khó nghe, ta hay thu nhỏ lại như chiếc cốc chật hẹp — chỉ một hạt muối cũng làm cả cốc nước mặn chát.",
+      "Hình ảnh đất, nước và bầu trời gợi nhắc rằng ta có thể mở rộng “không gian chịu đựng” bên trong bằng hơi thở sâu và sự kiên nhẫn, đồng thời vẫn biết thiết lập ranh giới lành mạnh khi cần.",
+    ],
+    keyTakeaways: [
+      "Ẩn dụ thiên nhiên giúp hiểu lòng bao dung bằng trực giác rất gần gũi.",
+      "Rộng lượng không có nghĩa là chấp nhận hành vi gây hại lặp đi lặp lại.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Như đất nghĩa là phải im lặng chịu đựng mọi bắt nạt.",
+        wrongPractice: "Không dám lên tiếng bảo vệ bản thân hoặc trẻ nhỏ.",
+        rightUnderstanding: "Giữ tâm bình tĩnh như đất giúp ta giải quyết việc sáng suốt và dứt khoát hơn.",
+      },
+    ],
+    dailyPractice: {
+      title: "Hơi thở bầu trời rộng",
+      duration: "3 phút",
+      steps: [
+        "Hít vào nhẹ nhàng, hình dung lồng ngực mở rộng như khoảng trời thoáng.",
+        "Thở ra chậm rãi, để bớt một câu trách móc hoặc tự ái ra ngoài.",
+      ],
+      reflectionPrompt: "Hôm nay có việc gì nhỏ mà mình có thể nhìn rộng hơn một chút như mặt đất không?",
+    },
+    termIds: ["metta", "karuna", "anicca", "anatta"],
+  },
+  {
+    id: "an-4-125",
+    order: 26,
+    level: "advanced",
+    levelLabel: "Bậc 3 · Quán chiếu",
+    themeId: "ethics",
+    themeName: "Đạo đức & Lối sống lành",
+    title: "Tình thương đi cùng trí tuệ trong cộng đồng",
+    paliTitle: "Paṭhamamettā Sutta (ý ứng dụng)",
+    refCode: "AN 4.125",
+    collection: "Tăng Chi Bộ (Aṅguttara Nikāya)",
+    traditionNote: "Hệ thống Nikāya / Pāli (tham khảo phần thực hành Tứ Vô Lượng Tâm hướng tới giải thoát).",
+    sourceNote: "Tóm tắt góc độ thực hành đạo đức và tỉnh thức liên quan đến AN 4.125.",
+    durationMinutes: 18,
+    wordDensity: "Chuyên sâu",
+    summary:
+      "Nuôi dưỡng bốn tâm lành (Từ, Bi, Hỷ, Xả) là bước rất đẹp, nhưng khi kết hợp với sự quan sát vô thường và không dính mắc, tình thương mới thật sự tự do và bền lâu.",
+    excerptVi:
+      "Người sống với tâm Từ, Bi, Hỷ, Xả không dừng lại ở cảm xúc ấm áp nhất thời, mà tiếp tục quán thấy những cảm xúc ấy cũng biến đổi theo duyên — từ đó mở ra sự tự tại sâu xa hơn.",
+    excerptLabel: "Tổng hợp ý nghĩa AN 4.125 (diễn giải phục vụ học tập)",
+    teacherExplanation: [
+      "Trong gia đình và công việc, đôi khi chúng ta thương rất thật nhưng lại mệt mỏi vì muốn người kia phải thay đổi đúng ý mình. Khi thiếu quán chiếu vô thường và vô ngã, tình thương dễ biến thành áp lực.",
+      "Kết hợp Tứ Vô Lượng Tâm với trí tuệ giúp ta thương trọn vẹn hơn: sẵn lòng lắng nghe, giúp đỡ vừa sức, và tôn trọng hành trình riêng của mỗi người.",
+    ],
+    keyTakeaways: [
+      "Tình thương đẹp nhất khi vừa ấm áp vừa tôn trọng sự tự do của nhau.",
+      "Thấy rõ tính vô thường của cả cảm xúc tốt đẹp giúp tránh bám chấp.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Thương ai nhiều là phải lo hết và quyết định thay họ.",
+        wrongPractice: "Kiểm soát cuộc sống người thân dưới danh nghĩa quan tâm.",
+        rightUnderstanding: "Đồng hành ấm áp và tin vào khả năng tự lớn lên của người mình thương.",
+      },
+    ],
+    dailyPractice: {
+      title: "Một câu nói tôn trọng ranh giới",
+      duration: "5 phút",
+      steps: [
+        "Trước khi khuyên nhủ ai đó, hỏi trước: “Bạn muốn mình lắng nghe hay cùng tìm cách?”",
+      ],
+      reflectionPrompt: "Lắng nghe đúng nhu cầu của người khác thay vì vội áp đặt cách của mình khác biệt thế nào?",
+    },
+    termIds: ["metta", "panna", "anicca", "anatta"],
+  },
+  {
+    id: "mn-117-mahacattarisaka",
+    order: 27,
+    level: "advanced",
+    levelLabel: "Bậc 3 · Quán chiếu",
+    themeId: "mind-peace",
+    themeName: "Hiểu tâm & Bình an",
+    title: "Ba chi phần đi cùng nhau: Chánh kiến, Tinh tấn, Chánh niệm",
+    paliTitle: "Mahācattārīsaka Sutta",
+    refCode: "MN 117",
+    collection: "Trung Bộ (Majjhima Nikāya)",
+    traditionNote: "Hệ thống Nikāya / Pāli (so chiếu đối ứng với bản Trung A-hàm 189).",
+    sourceNote: "Tóm lược vai trò tương hỗ của ba chi phần cốt lõi theo MN 117 (SuttaCentral).",
+    durationMinutes: 20,
+    wordDensity: "Chuyên sâu",
+    summary:
+      "Kinh chỉ ra rằng khi rèn bất cứ nhánh nào của Bát Chánh Đạo (ví dụ: Chánh ngữ), có ba người bạn luôn chạy song hành: hiểu đúng điều cần sửa (Chánh kiến), kiên nhẫn tập luyện (Chánh tinh tấn) và tỉnh táo nhận ra ngay khoảnh khắc thực hiện (Chánh niệm).",
+    excerptVi:
+      "Với mỗi chi phần, Chánh kiến đi đầu để nhận biết rõ đúng và sai; Chánh tinh tấn nỗ lực buông điều gây hại và nuôi điều lành; Chánh niệm tỉnh táo giữ cho sự nhận biết ấy không bị quên mất.",
+    excerptLabel: "Chắt lọc cấu trúc ba chi phần tương hỗ từ MN 117",
+    teacherExplanation: [
+      "Học Phật pháp lâu năm dễ rơi vào hai thái cực: chỉ học lý thuyết mà thiếu quan sát (thiếu Chánh niệm), hoặc chỉ ngồi hít thở mà không chịu nhìn lại nhận thức (thiếu Chánh kiến).",
+      "Mô hình ba yếu tố quay quanh nhau trong MN 117 giống như một chiếc kiềng ba chân thực tế: hễ biết rõ mục tiêu, nhớ quay về lúc cần, và kiên nhẫn điều chỉnh nhẹ từng ngày, thói quen tốt sẽ tự vững.",
+    ],
+    keyTakeaways: [
+      "Hiểu đúng (Chánh kiến), kiên nhẫn (Tinh tấn) và nhận biết kịp lúc (Chánh niệm) luôn đi bộ ba.",
+      "Cải thiện một thói quen lời nói hay hành động nhỏ thực ra đang rèn cả ba yếu tố này cùng lúc.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Chỉ cần cố gắng thật nhiều (tinh tấn) là chắc chắn đi đúng hướng.",
+        wrongPractice: "Học ép, ngồi thiền gồng mình mệt mỏi vì thiếu chánh kiến.",
+        rightUnderstanding: "Tinh tấn lành mạnh luôn mềm mại, đều đặn và được dẫn dắt bởi trí tuệ sáng rõ.",
+      },
+    ],
+    dailyPractice: {
+      title: "Soi lại 1 thói quen qua chiếc kiềng 3 chân",
+      duration: "5 phút",
+      steps: [
+        "Chọn 1 thói quen nhỏ (như bớt lướt điện thoại khuya).",
+        "Viết 3 gạch đầu dòng: Vì sao muốn đổi (Chánh kiến)? Lúc nào dễ quên (Chánh niệm)? Bước nhỏ nào làm được ngay (Tinh tấn)?",
+      ],
+      reflectionPrompt: "Chân nào trong ba chân trên đang cần mình bồi dưỡng thêm một chút tuần này?",
+    },
+    termIds: ["sila", "sati", "panna", "dhamma"],
+  },
 ];

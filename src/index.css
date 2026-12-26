@@ -34,8 +34,63 @@
   }
 
   .dark body {
-    background-color: #161816;
-    color: #ece8e1;
+    background-color: #1d1f1d;
+    color: #d6d1c7;
+  }
+
+  /* Soft, lower-contrast dark mode surfaces for comfortable late-night reading */
+  .dark .bg-\[\#faf8f4\],
+  .dark .dark\:bg-\[\#161816\] {
+    background-color: #1d1f1d;
+  }
+
+  .dark .dark\:bg-\[\#161816\]\/95 {
+    background-color: rgba(29, 31, 29, 0.96);
+  }
+
+  .dark .dark\:bg-\[\#1b1f1c\],
+  .dark .dark\:bg-\[\#1f2320\] {
+    background-color: #242724;
+  }
+
+  .dark .dark\:bg-\[\#202622\],
+  .dark .dark\:bg-\[\#232724\],
+  .dark .dark\:bg-\[\#232824\] {
+    background-color: #2b2f2b;
+  }
+
+  .dark .dark\:bg-\[\#1a221e\] {
+    background-color: #212824;
+  }
+
+  .dark .dark\:bg-\[\#272318\] {
+    background-color: #2a261d;
+  }
+
+  .dark .dark\:border-\[\#2a2f2b\],
+  .dark .dark\:border-\[\#323833\],
+  .dark .dark\:border-\[\#324039\] {
+    border-color: #343934;
+  }
+
+  .dark .dark\:text-\[\#ece8e1\],
+  .dark .dark\:text-\[\#f0ece4\] {
+    color: #d6d1c7;
+  }
+
+  .dark .dark\:text-\[\#dbd6ce\],
+  .dark .dark\:text-\[\#e2ddd5\],
+  .dark .dark\:text-\[\#d6d1c9\] {
+    color: #c7c2b8;
+  }
+
+  .dark .dark\:text-\[\#b4b0a8\],
+  .dark .dark\:text-\[\#a8a49c\] {
+    color: #a5a097;
+  }
+
+  .dark .dark\:text-\[\#9c9890\] {
+    color: #938e85;
   }
 
   .sepia body {

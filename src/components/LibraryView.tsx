@@ -6,6 +6,7 @@ import {
   Check,
   Clock,
   Headphones,
+  Heart,
   Loader2,
   Lock,
   Pause,
@@ -62,17 +63,21 @@ type StoryVoice = "Kore" | "Charon" | "Zephyr";
 
 interface LibraryViewProps {
   completedIds: string[];
+  favoritePodcastIds?: string[];
   initialTheme: ThemeId | "all";
   onOpenLesson: (lesson: SuttaLesson) => void;
   onStartPodcast: (lessons: SuttaLesson[], startIndex: number) => void;
+  onToggleFavoritePodcast?: (lessonId: string) => void;
   onSaveFamilyNote?: (title: string, content: string, prompt: string) => void;
 }
 
 export function LibraryView({
   completedIds,
+  favoritePodcastIds = [],
   initialTheme,
   onOpenLesson,
   onStartPodcast,
+  onToggleFavoritePodcast,
   onSaveFamilyNote,
 }: LibraryViewProps) {
   const [section, setSection] = useState<"suttas" | "stories">("suttas");
@@ -591,7 +596,23 @@ export function LibraryView({
               </div>
 
               {section === "suttas" && (
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {favoritePodcastIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const favLessons = SUTTA_LESSONS.filter((l) =>
+                          favoritePodcastIds.includes(l.id)
+                        );
+                        if (favLessons.length > 0) onStartPodcast(favLessons, 0);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] text-[#9c4c38] dark:text-[#d88f7a] text-xs font-medium hover:border-[#9c4c38]/50 whitespace-nowrap cursor-pointer"
+                    >
+                      <Heart className="w-3.5 h-3.5" fill="currentColor" />
+                      <span>Nghe yêu thích ({favoritePodcastIds.length})</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     disabled={filtered.length === 0}
@@ -816,7 +837,32 @@ export function LibraryView({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        {onToggleFavoritePodcast && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleFavoritePodcast(lesson.id)}
+                            aria-label={
+                              favoritePodcastIds.includes(lesson.id)
+                                ? `Bỏ yêu thích bài ${lesson.title}`
+                                : `Lưu bài ${lesson.title} vào nghe yêu thích`
+                            }
+                            className={`p-1.5 rounded-md cursor-pointer transition-colors ${
+                              favoritePodcastIds.includes(lesson.id)
+                                ? "text-[#9c4c38] dark:text-[#d88f7a]"
+                                : "text-[#868178] hover:text-[#9c4c38] dark:hover:text-[#d88f7a]"
+                            }`}
+                          >
+                            <Heart
+                              className="w-3.5 h-3.5"
+                              fill={
+                                favoritePodcastIds.includes(lesson.id)
+                                  ? "currentColor"
+                                  : "none"
+                              }
+                            />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onStartPodcast(filtered, idx)}

@@ -109,10 +109,7 @@ export function HomeView({
           <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
             <div className="space-y-1.5">
               <p className="text-xs tracking-[0.14em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium no-justify">
-                {greeting.label} · Dưới 30 phút mỗi ngày
-              </p>
-              <p className="text-xs text-[#5c5952] dark:text-[#9c9890] no-justify">
-                {greeting.suggestion}
+                {greeting.label}
               </p>
               <p className="text-xs italic font-serif text-[#1f4a3c] dark:text-[#89bda8] pt-0.5 no-justify">
                 {greeting.whisper}
@@ -280,13 +277,10 @@ export function HomeView({
 
       {/* Short Need-Based Learning Paths */}
       <section className="space-y-6">
-        <div className="space-y-2 max-w-[62ch]">
+        <div className="max-w-[62ch]">
           <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
             Lộ trình ngắn theo nhu cầu
           </h2>
-          <p className="text-sm sm:text-[15px] text-[#5c5952] dark:text-[#a8a49c]">
-            Mỗi nhánh chỉ gồm 3 bài ngắn dễ ứng dụng ngay — chọn đúng điều bạn đang cần nhất lúc này.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -362,13 +356,10 @@ export function HomeView({
       {/* Progressive Level Selector & Lesson Path */}
       <section className="space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-2">
+          <div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               Lộ trình theo căn cơ
             </h2>
-            <p className="text-sm sm:text-[15px] text-[#5c5952] dark:text-[#a8a49c] max-w-[60ch]">
-              Không có đồng hồ đếm ngược hay áp lực mất chuỗi. Bạn chọn bậc phù hợp với nhịp sống hôm nay và đi chậm mà chắc.
-            </p>
           </div>
 
           <button
@@ -490,13 +481,10 @@ export function HomeView({
       {/* Curated Thematic Showcase */}
       <section className="space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-2">
+          <div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               Kinh điển theo chủ đề đời sống
             </h2>
-            <p className="text-sm sm:text-[15px] text-[#5c5952] dark:text-[#a8a49c] max-w-[56ch]">
-              Chọn đúng chủ đề bạn đang quan tâm để tìm lời kinh ngắn gọn, giải thích sáng rõ và bài tập nhỏ.
-            </p>
           </div>
           <button
             type="button"
@@ -552,7 +540,7 @@ export function HomeView({
             Đọc gặp đoạn kinh khó hoặc tình huống khó gỡ?
           </h2>
           <p className="text-sm sm:text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[54ch]">
-            Bạn có thể chụp ảnh một trang sách kinh, dán đoạn văn muốn hỏi, hoặc kể câu chuyện đời sống. Trợ lý 1:1 giải nghĩa thực tế, ít thuật ngữ nặng nề và đề xuất bước thực tập nhẹ nhàng.
+            Chụp ảnh trang sách, dán đoạn kinh hoặc chia sẻ tình huống để nhận giải nghĩa ngắn gọn và gợi ý thực tập.
           </p>
           <div className="pt-2 flex flex-wrap items-center gap-4">
             <button

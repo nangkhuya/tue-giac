@@ -6,8 +6,11 @@ import {
   History,
   ImagePlus,
   Layers,
+  Quote,
   RotateCcw,
+  Search,
   Send,
+  Tag,
   Trash2,
   X,
 } from "lucide-react";
@@ -31,7 +34,9 @@ interface AttachedImage {
 interface ChatMessage extends GuideSessionMessage {
   imagePreview?: string;
   saved?: boolean;
+  quoteSaved?: boolean;
   cardSaved?: boolean;
+  followUps?: string[];
 }
 
 interface GuideViewProps {
@@ -40,9 +45,40 @@ interface GuideViewProps {
   sessions: GuideSession[];
   onConsumePrefill?: () => void;
   onSaveToJournal: (title: string, content: string) => void;
+  onSaveQuote?: (title: string, content: string) => void;
   onSaveSession: (session: GuideSession) => void;
   onDeleteSession: (sessionId: string) => void;
   onCreateCustomCard: (card: CustomFlashcard) => void;
+}
+
+const GUIDE_TAGS_KEY = "tue-giac-guide-tags-v1";
+const TOPIC_TAG_OPTIONS = [
+  "Tâm lý",
+  "Kinh điển",
+  "Gia đình",
+  "Thực tập",
+  "Khác",
+];
+
+function loadGuideTags(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(GUIDE_TAGS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === "object"
+      ? (parsed as Record<string, string>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveGuideTags(map: Record<string, string>) {
+  try {
+    localStorage.setItem(GUIDE_TAGS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 const TEACHER_STARTERS = [
@@ -112,12 +148,14 @@ export function GuideView({
   sessions,
   onConsumePrefill,
   onSaveToJournal,
+  onSaveQuote,
   onSaveSession,
   onDeleteSession,
   onCreateCustomCard,
 }: GuideViewProps) {
   const [mode, setMode] = useState<"teacher" | "situation">("teacher");
   const [level, setLevel] = useState<StudyLevel>(defaultLevel);
+  const [simpleChildMode, setSimpleChildMode] = useState(false);
   const [input, setInput] = useState("");
   const [showPassageBox, setShowPassageBox] = useState(false);
   const [passage, setPassage] = useState("");
@@ -125,6 +163,9 @@ export function GuideView({
   const [sessionId, setSessionId] = useState<string>(() => `gs-${Date.now()}`);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyTagFilter, setHistoryTagFilter] = useState("all");
+  const [sessionTags, setSessionTags] = useState<Record<string, string>>(loadGuideTags);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -239,6 +280,7 @@ export function GuideView({
         body: JSON.stringify({
           mode,
           level,
+          simpleChildMode,
           message: text,
           passage: trimmedPassage || undefined,
           image: currentImage
@@ -253,6 +295,7 @@ export function GuideView({
 
       const data = (await response.json()) as {
         reply?: string;
+        followUps?: string[];
         error?: string;
       };
 
@@ -269,6 +312,7 @@ export function GuideView({
         role: "assistant",
         content: data.reply,
         mode,
+        followUps: Array.isArray(data.followUps) ? data.followUps.slice(0, 2) : [],
       };
       const updated = [...nextWithUser, assistantMsg];
       setMessages(updated);
@@ -300,6 +344,31 @@ export function GuideView({
     setMessages((prev) =>
       prev.map((m) => (m.id === msg.id ? { ...m, saved: true } : m))
     );
+  };
+
+  const handleSaveAsQuote = (msg: ChatMessage, idx: number) => {
+    if (!onSaveQuote) return;
+    const prevUser = messages
+      .slice(0, idx)
+      .reverse()
+      .find((m) => m.role === "user");
+    const title = prevUser
+      ? `Lời giảng 1:1 · ${prevUser.content.slice(0, 48)}`
+      : "Lời giảng 1:1 cùng Thầy";
+    onSaveQuote(title, stripMarkdownShort(msg.content).slice(0, 700));
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msg.id ? { ...m, quoteSaved: true } : m))
+    );
+  };
+
+  const setTagForSession = (sessId: string, tag: string) => {
+    setSessionTags((prev) => {
+      const next = { ...prev };
+      if (!tag) delete next[sessId];
+      else next[sessId] = tag;
+      saveGuideTags(next);
+      return next;
+    });
   };
 
   const openCardCreator = (msg: ChatMessage, idx: number) => {
@@ -352,24 +421,29 @@ export function GuideView({
       passage.trim().length > 0 ||
       attachedImage !== null);
 
+  const normalizedHistoryQuery = historySearch.trim().toLowerCase();
+  const filteredSessions = sessions.filter((s) => {
+    const tag = sessionTags[s.id] || "";
+    if (historyTagFilter !== "all" && tag !== historyTagFilter) return false;
+    if (!normalizedHistoryQuery) return true;
+    const inTitle = s.title.toLowerCase().includes(normalizedHistoryQuery);
+    const inTag = tag.toLowerCase().includes(normalizedHistoryQuery);
+    const inMsgs = s.messages.some((m) =>
+      m.content.toLowerCase().includes(normalizedHistoryQuery)
+    );
+    return inTitle || inTag || inMsgs;
+  });
+
   return (
     <div className="max-w-[820px] mx-auto pt-8 pb-20 space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-3">
-          <p className="text-xs tracking-[0.12em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium">
-            Phòng học 1:1 · Lưu lịch sử & Tạo thẻ ôn
-          </p>
+        <div className="space-y-2">
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
             {mode === "teacher"
-              ? "Hỏi đáp & Giảng giải cùng Thầy"
-              : "Soi chiếu tình huống đời sống"}
+              ? "Học 1:1 cùng Thầy"
+              : "Soi chiếu tình huống"}
           </h1>
-          <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[60ch]">
-            {mode === "teacher"
-              ? "Đặt câu hỏi trực tiếp, dán đoạn kinh khó hiểu hoặc chụp ảnh trang sách kinh. Mọi buổi hỏi đáp đều tự lưu để bạn xem lại hoặc biến thành thẻ flashcards."
-              : "Chia sẻ một chuyện đang làm bạn băn khoăn. Trợ lý gợi mở khái niệm thiết thực, điều dễ hiểu nhầm và 2 bước thực tập nhỏ."}
-          </p>
         </div>
 
         <button
@@ -382,12 +456,12 @@ export function GuideView({
         </button>
       </div>
 
-      {/* Collapsible History Drawer */}
+      {/* Collapsible History Drawer with Search & Topic Tags */}
       {showHistory && (
-        <section className="p-5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f2efe9] dark:bg-[#1f2320] space-y-3">
+        <section className="p-5 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f2efe9] dark:bg-[#222522] space-y-3.5">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8a6a33] dark:text-[#c9a96e]">
-              Các buổi hỏi đáp gần đây
+              Lịch sử hỏi đáp
             </h2>
             <button
               type="button"
@@ -397,23 +471,71 @@ export function GuideView({
               Đóng
             </button>
           </div>
+
+          {sessions.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#868178] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Tìm trong lịch sử hỏi đáp..."
+                  className="w-full min-h-[36px] pl-8 pr-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs text-[#1e1d1a] dark:text-[#d6d1c7] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setHistoryTagFilter("all")}
+                  className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                    historyTagFilter === "all"
+                      ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
+                      : "bg-white/70 dark:bg-[#1c1e1c] text-[#5c5952] dark:text-[#a8a49c]"
+                  }`}
+                >
+                  Tất cả
+                </button>
+                {TOPIC_TAG_OPTIONS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setHistoryTagFilter(tag)}
+                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                      historyTagFilter === tag
+                        ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
+                        : "bg-white/70 dark:bg-[#1c1e1c] text-[#5c5952] dark:text-[#a8a49c]"
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {sessions.length === 0 ? (
             <p className="text-xs text-[#5c5952] dark:text-[#a8a49c] py-3">
-              Chưa có cuộc trò chuyện nào được lưu. Khi bạn gửi câu hỏi, lịch sử sẽ tự lưu tại đây.
+              Chưa có cuộc trò chuyện nào được lưu.
+            </p>
+          ) : filteredSessions.length === 0 ? (
+            <p className="text-xs text-[#5c5952] dark:text-[#a8a49c] py-3">
+              Không tìm thấy buổi hỏi đáp phù hợp.
             </p>
           ) : (
-            <div className="divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b]">
-              {sessions.map((s) => (
+            <div className="divide-y divide-[#e4dfd6] dark:divide-[#2e322e]">
+              {filteredSessions.map((s) => (
                 <div
                   key={s.id}
-                  className="py-2.5 flex items-center justify-between gap-3"
+                  className="py-2.5 flex flex-wrap items-center justify-between gap-2.5"
                 >
                   <button
                     type="button"
                     onClick={() => reopenSession(s)}
-                    className="text-left flex-1 min-w-0 cursor-pointer group"
+                    className="text-left flex-1 min-w-[180px] cursor-pointer group"
                   >
-                    <p className="text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] truncate group-hover:text-[#1f4a3c] dark:group-hover:text-[#89bda8]">
+                    <p className="text-sm font-medium text-[#1e1d1a] dark:text-[#d6d1c7] truncate group-hover:text-[#1f4a3c] dark:group-hover:text-[#89bda8]">
                       {s.title}
                     </p>
                     <p className="text-[11px] text-[#5c5952] dark:text-[#9c9890] tabular-nums">
@@ -421,14 +543,32 @@ export function GuideView({
                       {s.messages.length} lượt · {formatViTime(s.updatedAt)}
                     </p>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteSession(s.id)}
-                    aria-label="Xóa buổi trò chuyện"
-                    className="p-1.5 text-[#868178] hover:text-[#8b4531] cursor-pointer shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <label className="inline-flex items-center gap-1 text-[11px] text-[#5c5952] dark:text-[#a8a49c]">
+                      <Tag className="w-3 h-3" />
+                      <select
+                        value={sessionTags[s.id] || ""}
+                        onChange={(e) => setTagForSession(s.id, e.target.value)}
+                        aria-label="Gắn chủ đề cho buổi hỏi đáp"
+                        className="px-1.5 py-0.5 rounded border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-[11px] text-[#1e1d1a] dark:text-[#d6d1c7]"
+                      >
+                        <option value="">Chưa gắn</option>
+                        {TOPIC_TAG_OPTIONS.map((tag) => (
+                          <option key={tag} value={tag}>
+                            {tag}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteSession(s.id)}
+                      aria-label="Xóa buổi trò chuyện"
+                      className="p-1.5 text-[#868178] hover:text-[#8b4531] cursor-pointer shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -471,18 +611,25 @@ export function GuideView({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <label
-            htmlFor="guide-level"
-            className="text-[#5c5952] dark:text-[#9c9890] whitespace-nowrap"
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setSimpleChildMode((v) => !v)}
+            className={`min-h-[38px] px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              simpleChildMode
+                ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                : "border-[#e4dfd6] dark:border-[#323632] bg-white dark:bg-[#242724] text-[#1e1d1a] dark:text-[#d6d1c7]"
+            }`}
           >
-            Cách giảng:
-          </label>
+            {simpleChildMode ? "Đang bật: Trẻ 8+" : "Giải thích ngắn (8+)"}
+          </button>
+
           <select
             id="guide-level"
+            aria-label="Cách giảng"
             value={level}
             onChange={(e) => setLevel(e.target.value as StudyLevel)}
-            className="min-h-[38px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+            className="min-h-[38px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#323632] bg-white dark:bg-[#242724] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
           >
             {STUDY_LEVELS.map((l) => (
               <option key={l.id} value={l.id}>
@@ -573,11 +720,36 @@ export function GuideView({
                       content={msg.content}
                       className="text-[15px] sm:text-[16px] text-[#2b2926] dark:text-[#e2ddd5] font-serif"
                     />
-                    <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b] flex flex-wrap items-center justify-between gap-3">
+                    <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2e322e] flex flex-wrap items-center justify-between gap-3">
                       <span className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-                        Gợi ý tham khảo để tự quán chiếu.
+                        Gợi ý tham khảo.
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
+                        {onSaveQuote && (
+                          <button
+                            type="button"
+                            disabled={msg.quoteSaved}
+                            onClick={() => handleSaveAsQuote(msg, idx)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                              msg.quoteSaved
+                                ? "text-[#1f4a3c] dark:text-[#89bda8] cursor-default"
+                                : "border border-[#e4dfd6] dark:border-[#343934] text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2a2e2a] cursor-pointer"
+                            }`}
+                          >
+                            {msg.quoteSaved ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Đã lưu trích dẫn</span>
+                              </>
+                            ) : (
+                              <>
+                                <Quote className="w-3.5 h-3.5" />
+                                <span>Lưu trích dẫn</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           disabled={msg.cardSaved}
@@ -585,7 +757,7 @@ export function GuideView({
                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                             msg.cardSaved
                               ? "text-[#1f4a3c] dark:text-[#89bda8] cursor-default"
-                              : "border border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] cursor-pointer"
+                              : "border border-[#e4dfd6] dark:border-[#343934] text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2a2e2a] cursor-pointer"
                           }`}
                         >
                           {msg.cardSaved ? (
@@ -608,7 +780,7 @@ export function GuideView({
                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                             msg.saved
                               ? "text-[#1f4a3c] dark:text-[#89bda8] cursor-default"
-                              : "border border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] cursor-pointer"
+                              : "border border-[#e4dfd6] dark:border-[#343934] text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2a2e2a] cursor-pointer"
                           }`}
                         >
                           {msg.saved ? (
@@ -625,6 +797,30 @@ export function GuideView({
                         </button>
                       </div>
                     </div>
+
+                    {/* 2 gentle follow-up questions */}
+                    {idx === messages.length - 1 &&
+                      !loading &&
+                      msg.followUps &&
+                      msg.followUps.length > 0 && (
+                        <div className="pt-3 flex flex-col gap-2">
+                          <p className="text-[11px] font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                            Gợi ý hỏi tiếp:
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {msg.followUps.map((q, qi) => (
+                              <button
+                                key={qi}
+                                type="button"
+                                onClick={() => void sendMessage(q)}
+                                className="text-left px-3 py-1.5 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-[#faf8f4] dark:bg-[#1d1f1d] text-xs text-[#1e1d1a] dark:text-[#d6d1c7] hover:border-[#1f4a3c] dark:hover:border-[#89bda8] transition-colors cursor-pointer"
+                              >
+                                {q}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                   </>
                 )}
               </div>

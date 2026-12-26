@@ -46,6 +46,7 @@ interface AttachedImage {
 interface DharmaGuideRequestBody {
   mode: "teacher" | "situation";
   level: "beginner" | "intermediate" | "advanced";
+  simpleChildMode?: boolean;
   message: string;
   passage?: string;
   image?: AttachedImage;
@@ -194,6 +195,7 @@ app.post("/api/dharma-guide", async (req, res) => {
       body.level === "intermediate" || body.level === "advanced"
         ? body.level
         : "beginner";
+    const simpleChildMode = Boolean(body.simpleChildMode);
 
     const rawImage = body.image;
     let validImage: AttachedImage | null = null;
@@ -268,7 +270,12 @@ app.post("/api/dharma-guide", async (req, res) => {
     );
 
     const textPrompt = userParts.join("\n\n");
-    const systemInstruction = `${SYSTEM_BASE}\n\n${MODE_INSTRUCTIONS[mode]}\n\nMỨC ĐỘ NGƯỜI HỌC:\n${LEVEL_INSTRUCTIONS[level]}`;
+    const childInstruction = simpleChildMode
+      ? "\n\nCHẾ ĐỘ GIẢI THÍCH THẬT NGẮN GỌN CHO TRẺ EM (8+):\nTrả lời thật ngắn gọn, ấm áp và trong sáng (tối đa khoảng 120–160 chữ). Dùng ví dụ đời thường gần gũi với tuổi học trò, gia đình, thiên nhiên; tránh thuật ngữ Hán-Việt hoặc Pāli khó nhớ."
+      : "";
+    const followUpInstruction =
+      "\n\nGỢI Ý NỐI TIẾP:\nỞ cuối câu trả lời, luôn thêm đúng một dòng `---FOLLOWUPS---` rồi viết đúng 2 câu hỏi nối tiếp thật ngắn gọn, nhẹ nhàng (dưới 18 chữ mỗi câu), mỗi câu bắt đầu bằng `- `, để người học có thể chạm hỏi tiếp nếu muốn.";
+    const systemInstruction = `${SYSTEM_BASE}\n\n${MODE_INSTRUCTIONS[mode]}\n\nMỨC ĐỘ NGƯỜI HỌC:\n${LEVEL_INSTRUCTIONS[level]}${childInstruction}${followUpInstruction}`;
 
     const inputPayload = validImage
       ? [
@@ -292,15 +299,28 @@ app.post("/api/dharma-guide", async (req, res) => {
       store: false,
     });
 
-    const reply = interaction.output_text?.trim();
-    if (!reply) {
+    const rawReply = interaction.output_text?.trim();
+    if (!rawReply) {
       res.status(502).json({
         error: "Thầy chưa kịp soạn lời giải đáp cho nội dung này. Bạn vui lòng thử lại sau một nhịp thở nhé.",
       });
       return;
     }
 
-    res.json({ reply, mode, level });
+    let reply = rawReply;
+    let followUps: string[] = [];
+    const markerIdx = rawReply.indexOf("---FOLLOWUPS---");
+    if (markerIdx !== -1) {
+      reply = rawReply.slice(0, markerIdx).trim();
+      const tail = rawReply.slice(markerIdx + "---FOLLOWUPS---".length);
+      followUps = tail
+        .split("\n")
+        .map((line) => line.replace(/^[-*•\d.)\s]+/, "").trim())
+        .filter((line) => line.length >= 6 && line.length <= 160)
+        .slice(0, 2);
+    }
+
+    res.json({ reply, followUps, mode, level });
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : String(err);
     console.error("Dharma guide API error:", errMsg);

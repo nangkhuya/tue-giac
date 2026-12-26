@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Headphones,
+  Heart,
   Loader2,
   Pause,
   Play,
@@ -21,6 +22,8 @@ import {
 interface PodcastPlayerBarProps {
   playlist: SuttaLesson[];
   startIndex: number;
+  favoriteIds?: string[];
+  onToggleFavorite?: (lessonId: string) => void;
   onClose: () => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
 }
@@ -30,6 +33,8 @@ type VoiceId = "Kore" | "Charon" | "Zephyr";
 export function PodcastPlayerBar({
   playlist,
   startIndex,
+  favoriteIds = [],
+  onToggleFavorite,
   onClose,
   onOpenLesson,
 }: PodcastPlayerBarProps) {
@@ -261,13 +266,36 @@ export function PodcastPlayerBar({
             <Headphones className="w-4 h-4 text-[#1f4a3c] dark:text-[#89bda8]" />
           </div>
           <div className="min-w-0">
-            <button
-              type="button"
-              onClick={() => onOpenLesson(current)}
-              className="text-left block font-serif text-sm font-semibold text-[#1e1d1a] dark:text-[#ece8e1] truncate hover:underline cursor-pointer max-w-full"
-            >
-              {current.title}
-            </button>
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => onOpenLesson(current)}
+                className="text-left block font-serif text-sm font-semibold text-[#1e1d1a] dark:text-[#d6d1c7] truncate hover:underline cursor-pointer max-w-full"
+              >
+                {current.title}
+              </button>
+              {onToggleFavorite && (
+                <button
+                  type="button"
+                  onClick={() => onToggleFavorite(current.id)}
+                  aria-label={
+                    favoriteIds.includes(current.id)
+                      ? "Bỏ khỏi danh sách nghe yêu thích"
+                      : "Lưu vào danh sách nghe yêu thích"
+                  }
+                  className={`p-1 rounded transition-colors cursor-pointer shrink-0 ${
+                    favoriteIds.includes(current.id)
+                      ? "text-[#9c4c38] dark:text-[#d88f7a]"
+                      : "text-[#868178] hover:text-[#9c4c38] dark:hover:text-[#d88f7a]"
+                  }`}
+                >
+                  <Heart
+                    className="w-3.5 h-3.5"
+                    fill={favoriteIds.includes(current.id) ? "currentColor" : "none"}
+                  />
+                </button>
+              )}
+            </div>
             <p className="text-[11px] text-[#5c5952] dark:text-[#9c9890] truncate no-justify">
               <span className="font-mono">{current.refCode}</span> · Tập{" "}
               {index + 1}/{playlist.length} ·{" "}

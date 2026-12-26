@@ -213,4 +213,51 @@ export const PALI_COMPARISON_NOTES: Record<string, PaliNote[]> = {
       nuance: "Nét đẹp xuyên suốt lịch sử Phật giáo Việt Nam — không tách rời gia đình, văn hóa và xã hội.",
     },
   ],
+  "sn-45-8": [
+    {
+      term: "Sammā",
+      plainVi: "Đúng hướng / cân bằng hài hòa",
+      nuance: "Không mang nghĩa hoàn hảo tuyệt đối, mà là hướng đến sự giảm khổ và hòa hợp.",
+    },
+    {
+      term: "Magga",
+      plainVi: "Con đường thực hành",
+      nuance: "Tám chi phần đan xen hỗ trợ lẫn nhau trong đời sống hằng ngày.",
+    },
+  ],
+  "dn-22-satipatthana": [
+    {
+      term: "Vedanā",
+      plainVi: "Cảm thọ (dễ chịu, khó chịu, trung tính)",
+      nuance: "Phản hồi cảm giác đầu tiên khi mắt tai thân ý tiếp xúc, trước khi thành cảm xúc phức tạp.",
+    },
+  ],
+  "sn-46-54": [
+    {
+      term: "Brahmavihāra",
+      plainVi: "Bốn trạng thái tâm rộng lớn (Từ, Bi, Hỷ, Xả)",
+      nuance: "Vihāra là ‘chỗ trú’: nuôi dưỡng 4 phẩm chất này như ngôi nhà bình yên cho tâm.",
+    },
+  ],
+  "mn-62-maharahulovada": [
+    {
+      term: "Ākāsa",
+      plainVi: "Khoảng không rộng rãi",
+      nuance: "Ẩn dụ về độ mở của tâm để không bị những bực bội nhỏ chiếm lấy toàn bộ.",
+    },
+  ],
+  "an-4-125": [
+    {
+      term: "Upekkhā",
+      plainVi: "Tâm xả / sự cân bằng sáng suốt",
+      nuance: "Không phải lãnh đạm mà là nhìn sự việc công bằng, không bám chặt hay chống đẩy.",
+    },
+  ],
+  "mn-117-mahacattarisaka": [
+    {
+      term: "Sammā-vāyāma",
+      plainVi: "Chánh tinh tấn (nỗ lực đúng mức)",
+      nuance: "Kiên trì bền bỉ mà vẫn thư giãn, khác với sự gồng ép nóng vội.",
+    },
+  ],
 };

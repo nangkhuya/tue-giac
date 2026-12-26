@@ -216,6 +216,7 @@ export interface UserProgress {
   moodLogs: MoodLog[];
   lastReading: ReadingResume | null;
   readingPrefs: ReadingPreferences;
+  favoritePodcastIds: string[];
   fontSize: "normal" | "large";
   themeMode: ThemeMode;
 }

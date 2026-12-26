@@ -6,6 +6,7 @@ import {
   Check,
   Clock,
   Columns2,
+  Copy,
   Highlighter,
   Image as ImageIcon,
   Loader2,
@@ -18,6 +19,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { getLessonAcademicMeta } from "../data/academicSources";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { PALI_COMPARISON_NOTES } from "../data/paliNotes";
 import { SUTTA_LESSONS } from "../data/suttas";
@@ -99,20 +101,35 @@ export function SuttaReader({
   const [showResumeBanner, setShowResumeBanner] = useState(
     Boolean(initialResumePct && initialResumePct >= 10 && initialResumePct < 96)
   );
+  const [readPct, setReadPct] = useState(0);
+  const [citationCopied, setCitationCopied] = useState(false);
   const lastSavedPctRef = useRef(0);
 
   useEffect(() => {
     setShowResumeBanner(
       Boolean(initialResumePct && initialResumePct >= 10 && initialResumePct < 96)
     );
+    setReadPct(0);
+    setCitationCopied(false);
     lastSavedPctRef.current = 0;
   }, [lesson.id, initialResumePct]);
 
-  // Throttled scroll tracking so user can resume right where they left off on Laptop/iPad
+  // Smooth ultra-thin reading progress bar at top edge + throttled resume sync
   useEffect(() => {
-    if (!onUpdateResume) return;
     let timer: number | undefined;
+    let rafId = 0;
     const onScroll = () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(() => {
+        const docEl = document.documentElement;
+        const maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
+        const pct = Math.max(
+          0,
+          Math.min(100, (window.scrollY / maxScroll) * 100)
+        );
+        setReadPct(pct);
+      });
+      if (!onUpdateResume) return;
       if (timer) window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         const docEl = document.documentElement;
@@ -129,6 +146,7 @@ export function SuttaReader({
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
       if (timer) window.clearTimeout(timer);
       window.removeEventListener("scroll", onScroll);
     };
@@ -409,6 +427,18 @@ export function SuttaReader({
     window.setTimeout(() => setSavedNotice(false), 4000);
   };
 
+  const academicMeta = getLessonAcademicMeta(lesson);
+
+  const handleCopyCitation = async () => {
+    try {
+      await navigator.clipboard.writeText(academicMeta.citation);
+      setCitationCopied(true);
+      window.setTimeout(() => setCitationCopied(false), 2600);
+    } catch {
+      setCitationCopied(false);
+    }
+  };
+
   return (
     <div
       className={`${
@@ -423,6 +453,16 @@ export function SuttaReader({
           : "pt-6 pb-20"
       } space-y-8`}
     >
+      {/* Ultra-thin reading progress indicator at viewport top */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 h-[2px] z-50 bg-transparent pointer-events-none"
+      >
+        <div
+          className="h-full bg-[#1f4a3c] dark:bg-[#89bda8] transition-[width] duration-150"
+          style={{ width: `${readPct}%` }}
+        />
+      </div>
       {showResumeBanner && initialResumePct !== undefined && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#f8f3e3] dark:bg-[#272318] border border-[#e4dfd6] dark:border-[#3c3424] text-xs text-[#1e1d1a] dark:text-[#ece8e1]">
           <p className="no-justify">
@@ -870,9 +910,6 @@ export function SuttaReader({
             <h2 className="font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               Giải thích ý nghĩa & Bài giảng dễ hiểu
             </h2>
-            <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-              Chạm vào các từ có gạch chấm mảnh để xem giải nghĩa ngắn; bạn cũng có thể tô sáng câu tâm đắc hoặc viết ghi chú bên cạnh từng đoạn.
-            </p>
             <div className="space-y-6 pt-1">
               {lesson.teacherExplanation.map((para, idx) => {
                 const key = `p-${idx}`;
@@ -987,14 +1024,9 @@ export function SuttaReader({
 
           {/* 4. Misconceptions vs Right Practice */}
           <section className="space-y-5 pt-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b]">
-            <div className="space-y-1.5">
-              <h2 className="font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                Hiểu sai thường gặp & Cách nhìn đúng
-              </h2>
-              <p className="text-sm text-[#5c5952] dark:text-[#9c9890]">
-                Nhận diện những suy nghĩ lệch lạc giúp việc thực tập nhẹ nhàng và đúng tinh thần kinh điển hơn.
-              </p>
-            </div>
+            <h2 className="font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+              Hiểu sai thường gặp & Cách nhìn đúng
+            </h2>
 
             <div className="space-y-4">
               {lesson.misconceptions.map((item, idx) => (
@@ -1097,6 +1129,58 @@ export function SuttaReader({
                 )}
               </div>
             </div>
+          </section>
+
+          {/* 6. Academic Sources, Scholarly Consensus % & Citation */}
+          <section className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f6f3ed]/75 dark:bg-[#222522] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
+                  Nguồn dẫn & Mức độ tin cậy học thuật
+                </h2>
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono tabular-nums font-medium bg-[#1f4a3c]/10 dark:bg-[#89bda8]/15 text-[#1f4a3c] dark:text-[#89bda8] border border-[#1f4a3c]/20 dark:border-[#89bda8]/25">
+                  ~{academicMeta.confidencePct}% đồng thuận
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCopyCitation}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {citationCopied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                    <span>Đã sao chép trích dẫn</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Sao chép trích dẫn</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+              <strong className="text-[#1e1d1a] dark:text-[#d6d1c7]">
+                {academicMeta.confidenceLabel}:
+              </strong>{" "}
+              {academicMeta.basisNote}{" "}
+              <span className="italic">
+                (Tỷ lệ % là ước lượng mức độ đồng thuận nghiên cứu hiện đại, không phải xác suất toán học tuyệt đối.)
+              </span>
+            </p>
+
+            <ul className="space-y-1.5 text-xs text-[#2b2926] dark:text-[#c7c2b8] list-disc pl-4">
+              {academicMeta.references.map((ref, idx) => (
+                <li key={idx}>{ref}</li>
+              ))}
+            </ul>
+
+            <p className="text-[11px] font-mono leading-relaxed text-[#5c5952] dark:text-[#9c9890] pt-2 border-t border-[#e4dfd6] dark:border-[#2e322e] no-justify">
+              {academicMeta.citation}
+            </p>
           </section>
 
           {/* Next Lesson Navigation */}

@@ -34,6 +34,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
   moodLogs: [],
   lastReading: null,
   readingPrefs: DEFAULT_READING_PREFS,
+  favoritePodcastIds: [],
   fontSize: "normal",
   themeMode: "light",
 };
@@ -150,6 +151,9 @@ export function loadProgress(): UserProgress {
       moodLogs: safeMoodLogs,
       lastReading: safeLastReading,
       readingPrefs: safeReadingPrefs,
+      favoritePodcastIds: Array.isArray(parsed.favoritePodcastIds)
+        ? parsed.favoritePodcastIds.filter((x): x is string => typeof x === "string")
+        : [],
       fontSize: parsed.fontSize === "large" ? "large" : "normal",
       themeMode: safeTheme,
     };
