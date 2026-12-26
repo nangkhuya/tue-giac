@@ -91,15 +91,28 @@ export interface QuizQuestion {
   refCode: string;
 }
 
+export type JournalEntryType =
+  | "lesson"
+  | "reflection"
+  | "guide"
+  | "quick"
+  | "quote";
+
 export interface JournalEntry {
   id: string;
   date: string; // ISO string
-  type: "lesson" | "reflection" | "guide" | "quick";
+  type: JournalEntryType;
   title: string;
   content: string;
   application?: string;
+  tag?: string;
   suttaId?: string;
   refCode?: string;
+}
+
+export interface LessonMarginNote {
+  highlights: string[];
+  notes: Record<string, string>; // key: paragraph index string e.g. "0", "1"
 }
 
 export interface QuizAttempt {
@@ -116,8 +129,41 @@ export interface UserProgress {
   completedSuttaIds: string[];
   savedTermIds: string[];
   flashcardMasteredIds: string[];
+  lessonNotes: Record<string, LessonMarginNote>;
   journalEntries: JournalEntry[];
   quizAttempts: QuizAttempt[];
   fontSize: "normal" | "large";
   themeMode: "light" | "dark";
+}
+
+export interface FocusPath {
+  id: string;
+  title: string;
+  subtitle: string;
+  durationHint: string;
+  description: string;
+  lessonIds: string[];
+}
+
+export interface UserGroupMembership {
+  groupId: string;
+  groupName: string;
+  inviteCode: string;
+}
+
+export interface GroupMember {
+  uid: string;
+  displayLabel: string;
+  role: "owner" | "member";
+}
+
+export interface GroupPost {
+  id: string;
+  authorId: string;
+  authorLabel: string;
+  kind: "note" | "quote" | "question";
+  title: string;
+  content: string;
+  refCode?: string;
+  date: string;
 }

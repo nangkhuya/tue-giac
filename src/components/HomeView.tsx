@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, Check, Clock, BookOpen, Cloud } from "lucide-react";
+import { FOCUS_PATHS } from "../data/focusPaths";
 import { STUDY_LEVELS, SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
 import {
   ActiveTab,
@@ -22,6 +23,26 @@ interface HomeViewProps {
   onOpenTheme: (themeId: ThemeId) => void;
 }
 
+function getGentleGreeting(): { label: string; suggestion: string } {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) {
+    return {
+      label: "Chào buổi sáng bình an",
+      suggestion: "Nếu bận, chỉ cần dành 5 phút đọc một ý ngắn trước khi vào việc.",
+    };
+  }
+  if (hour >= 12 && hour < 18) {
+    return {
+      label: "Một khoảng lặng giữa ngày",
+      suggestion: "Thở chậm vài hơi và chọn một bài ngắn phù hợp với tâm trạng hôm nay.",
+    };
+  }
+  return {
+    label: "Chào buổi tối êm dịu",
+    suggestion: "Trước khi nghỉ, bạn có thể nghe giọng đọc chậm hoặc viết vài dòng vào Sổ tay.",
+  };
+}
+
 export function HomeView({
   progress,
   userEmail,
@@ -34,6 +55,9 @@ export function HomeView({
   onOpenTheme,
 }: HomeViewProps) {
   const [quickDone, setQuickDone] = useState(false);
+  const [selectedFocusId, setSelectedFocusId] = useState<string>(FOCUS_PATHS[0].id);
+
+  const greeting = getGentleGreeting();
 
   const currentTier =
     STUDY_LEVELS.find((l) => l.id === progress.selectedLevel) || STUDY_LEVELS[0];
@@ -57,6 +81,12 @@ export function HomeView({
     ["mindfulness", "impermanence", "compassion"].includes(t.id)
   );
 
+  const activeFocusPath =
+    FOCUS_PATHS.find((p) => p.id === selectedFocusId) || FOCUS_PATHS[0];
+  const activeFocusLessons = activeFocusPath.lessonIds
+    .map((id) => SUTTA_LESSONS.find((l) => l.id === id))
+    .filter((l): l is SuttaLesson => Boolean(l));
+
   const handleQuickDone = () => {
     onSaveQuickPractice(quickLesson);
     setQuickDone(true);
@@ -68,9 +98,14 @@ export function HomeView({
       <section className="pt-8 lg:pt-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-            <p className="text-xs tracking-[0.14em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium">
-              Không gian học Pháp · Dưới 30 phút mỗi ngày
-            </p>
+            <div className="space-y-1">
+              <p className="text-xs tracking-[0.14em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium">
+                {greeting.label} · Dưới 30 phút mỗi ngày
+              </p>
+              <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                {greeting.suggestion}
+              </p>
+            </div>
             <h1 className="font-serif text-[clamp(2.15rem,4vw,3.35rem)] leading-[1.16] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               Học kinh nhẹ nhàng, ứng dụng ngay trong đời sống
             </h1>
@@ -214,6 +249,87 @@ export function HomeView({
           </button>
         </div>
       </section>
+
+      {/* Short Need-Based Learning Paths */}
+      <section className="space-y-6">
+        <div className="space-y-2 max-w-[62ch]">
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+            Lộ trình ngắn theo nhu cầu
+          </h2>
+          <p className="text-sm sm:text-[15px] text-[#5c5952] dark:text-[#a8a49c]">
+            Mỗi nhánh chỉ gồm 3 bài ngắn dễ ứng dụng ngay — chọn đúng điều bạn đang cần nhất lúc này.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {FOCUS_PATHS.map((fp) => {
+            const active = fp.id === selectedFocusId;
+            return (
+              <button
+                key={fp.id}
+                type="button"
+                onClick={() => setSelectedFocusId(fp.id)}
+                className={`text-left p-5 rounded-xl border transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#f2efe9] dark:bg-[#202622] border-[#1f4a3c] dark:border-[#78ad98]"
+                    : "bg-white dark:bg-[#1b1f1c] border-[#e4dfd6] dark:border-[#2a2f2b] hover:border-[#b8b1a4]"
+                }`}
+              >
+                <p className="text-xs text-[#8a6a33] dark:text-[#c9a96e] font-medium">
+                  {fp.durationHint}
+                </p>
+                <h3 className="mt-1.5 font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                  {fp.title}
+                </h3>
+                <p className="mt-1 text-xs text-[#5c5952] dark:text-[#a8a49c]">
+                  {fp.subtitle}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
+          <div className="space-y-1">
+            <h3 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+              {activeFocusPath.title}
+            </h3>
+            <p className="text-sm text-[#5c5952] dark:text-[#a8a49c] max-w-[70ch]">
+              {activeFocusPath.description}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            {activeFocusLessons.map((lesson, idx) => {
+              const done = progress.completedSuttaIds.includes(lesson.id);
+              return (
+                <button
+                  key={lesson.id}
+                  type="button"
+                  onClick={() => onOpenLesson(lesson)}
+                  className="text-left p-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors space-y-1.5 cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890]">
+                    <span className="font-mono text-[#8a6a33] dark:text-[#c9a96e]">
+                      Ngày {idx + 1} · {lesson.refCode}
+                    </span>
+                    {done && (
+                      <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                    )}
+                  </div>
+                  <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1] group-hover:text-[#1f4a3c] dark:group-hover:text-[#89bda8]">
+                    {lesson.title}
+                  </p>
+                  <p className="text-xs text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
+                    {lesson.durationMinutes} phút · {lesson.wordDensity}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
 
       {/* Progressive Level Selector & Lesson Path */}
       <section className="space-y-8">

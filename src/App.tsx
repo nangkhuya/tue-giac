@@ -35,6 +35,7 @@ import {
 import {
   ActiveTab,
   JournalEntry,
+  LessonMarginNote,
   QuizAttempt,
   StudyLevel,
   SuttaLesson,
@@ -47,6 +48,7 @@ export default function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [activeTab, setActiveTab] = useState<ActiveTab>("home");
   const [activeLesson, setActiveLesson] = useState<SuttaLesson | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
   const [libraryTheme, setLibraryTheme] = useState<ThemeId | "all">("all");
   const [guidePrefill, setGuidePrefill] = useState<string>("");
 
@@ -106,10 +108,12 @@ export default function App() {
 
     const userDocRef = doc(db, "users", uid);
     const journalPath = `users/${uid}/journal`;
+    const lessonNotesPath = `users/${uid}/lessonNotes`;
     const attemptsPath = `users/${uid}/quizAttempts`;
 
     let unsubPref: (() => void) | undefined;
     let unsubJournal: (() => void) | undefined;
+    let unsubLessonNotes: (() => void) | undefined;
     let unsubAttempts: (() => void) | undefined;
 
     const bootstrapAndListen = async () => {
@@ -182,16 +186,20 @@ export default function App() {
               return {
                 id: docSnap.id,
                 date: typeof d.date === "string" ? d.date : new Date().toISOString(),
-                type:
+                  type:
                   d.type === "lesson" ||
                   d.type === "guide" ||
-                  d.type === "quick"
+                  d.type === "quick" ||
+                  d.type === "quote"
                     ? d.type
                     : "reflection",
                 title: typeof d.title === "string" ? d.title : "Ghi chép",
                 content: typeof d.content === "string" ? d.content : "",
                 application:
-                  typeof d.application === "string" ? d.application : undefined,
+                  typeof d.application === "string" && d.application
+                    ? d.application
+                    : undefined,
+                tag: typeof d.tag === "string" && d.tag ? d.tag : undefined,
                 suttaId: typeof d.suttaId === "string" ? d.suttaId : undefined,
                 refCode: typeof d.refCode === "string" ? d.refCode : undefined,
               };
@@ -202,6 +210,39 @@ export default function App() {
             setSyncStatus("error");
             setSyncError("Chưa tải được danh sách Sổ tay từ đám mây.");
             handleFirestoreError(error, OperationType.LIST, journalPath);
+          }
+        );
+
+        const lessonNotesQuery = query(
+          collection(db, lessonNotesPath),
+          where("ownerId", "==", uid),
+          limit(50)
+        );
+        unsubLessonNotes = onSnapshot(
+          lessonNotesQuery,
+          (snapshot) => {
+            const notesMap: Record<string, LessonMarginNote> = {};
+            snapshot.docs.forEach((docSnap) => {
+              const d = docSnap.data();
+              const lessonId =
+                typeof d.lessonId === "string" ? d.lessonId : docSnap.id;
+              const highlights = Array.isArray(d.highlights)
+                ? d.highlights.filter((h): h is string => typeof h === "string")
+                : [];
+              const notes: Record<string, string> = {};
+              if (d.notes && typeof d.notes === "object") {
+                Object.entries(d.notes as Record<string, unknown>).forEach(
+                  ([k, v]) => {
+                    if (typeof v === "string") notes[k] = v;
+                  }
+                );
+              }
+              notesMap[lessonId] = { highlights, notes };
+            });
+            setProgress((prev) => ({ ...prev, lessonNotes: notesMap }));
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, lessonNotesPath);
           }
         );
 
@@ -253,6 +294,7 @@ export default function App() {
       cancelled = true;
       unsubPref?.();
       unsubJournal?.();
+      unsubLessonNotes?.();
       unsubAttempts?.();
     };
   }, [authReady, uid]);
@@ -285,6 +327,7 @@ export default function App() {
       createdAt: serverTimestamp(),
     };
     if (entry.application) payload.application = entry.application.slice(0, 600);
+    if (entry.tag) payload.tag = entry.tag.slice(0, 60);
     if (entry.suttaId) payload.suttaId = entry.suttaId.slice(0, 64);
     if (entry.refCode) payload.refCode = entry.refCode.slice(0, 40);
 
@@ -321,6 +364,7 @@ export default function App() {
 
   const handleNavigate = (tab: ActiveTab) => {
     setActiveLesson(null);
+    setFocusMode(false);
     if (tab === "library") {
       setLibraryTheme("all");
     }
@@ -438,7 +482,8 @@ export default function App() {
   const handleAddJournalEntry = (
     title: string,
     content: string,
-    application: string
+    application: string,
+    tag?: string
   ) => {
     const newEntry: JournalEntry = {
       id: `note-${Date.now()}`,
@@ -447,12 +492,112 @@ export default function App() {
       title,
       content,
       application: application || undefined,
+      tag: tag || undefined,
     };
     setProgress((prev) => ({
       ...prev,
       journalEntries: [newEntry, ...prev.journalEntries],
     }));
     void pushJournalCreate(newEntry);
+  };
+
+  const handleSaveQuote = (lesson: SuttaLesson, quoteText: string) => {
+    const trimmed = quoteText.trim();
+    if (!trimmed) return;
+    const newEntry: JournalEntry = {
+      id: `quote-${Date.now()}`,
+      date: new Date().toISOString(),
+      type: "quote",
+      title: `Trích dẫn: ${lesson.title}`,
+      content: trimmed.slice(0, 8000),
+      tag: lesson.themeName,
+      suttaId: lesson.id,
+      refCode: lesson.refCode,
+    };
+    setProgress((prev) => ({
+      ...prev,
+      journalEntries: [newEntry, ...prev.journalEntries],
+    }));
+    void pushJournalCreate(newEntry);
+  };
+
+  const handleSaveLessonNote = async (
+    lessonId: string,
+    nextNote: LessonMarginNote
+  ) => {
+    const safeHighlights = nextNote.highlights.slice(0, 30);
+    const trimmedNotes: Record<string, string> = {};
+    Object.entries(nextNote.notes)
+      .slice(0, 30)
+      .forEach(([k, v]) => {
+        if (typeof v === "string" && v.trim()) {
+          trimmedNotes[k.slice(0, 20)] = v.trim().slice(0, 500);
+        }
+      });
+    const sanitized: LessonMarginNote = {
+      highlights: safeHighlights,
+      notes: trimmedNotes,
+    };
+    setProgress((prev) => ({
+      ...prev,
+      lessonNotes: {
+        ...prev.lessonNotes,
+        [lessonId]: sanitized,
+      },
+    }));
+
+    if (uid && cloudInitializedRef.current) {
+      const safeId = lessonId.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 64);
+      const path = `users/${uid}/lessonNotes`;
+      try {
+        await setDoc(doc(db, path, safeId), {
+          ownerId: uid,
+          lessonId: safeId,
+          highlights: sanitized.highlights,
+          notes: sanitized.notes,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        setSyncStatus("error");
+        handleFirestoreError(error, OperationType.WRITE, `${path}/${safeId}`);
+      }
+    }
+  };
+
+  const handleUpdateJournalEntry = async (
+    id: string,
+    patch: { title: string; content: string; application: string; tag: string }
+  ) => {
+    setProgress((prev) => ({
+      ...prev,
+      journalEntries: prev.journalEntries.map((entry) =>
+        entry.id === id
+          ? {
+              ...entry,
+              title: patch.title,
+              content: patch.content,
+              application: patch.application || undefined,
+              tag: patch.tag || undefined,
+            }
+          : entry
+      ),
+    }));
+
+    if (uid && cloudInitializedRef.current) {
+      const path = `users/${uid}/journal/${id}`;
+      try {
+        await updateDoc(doc(db, "users", uid, "journal", id), {
+          title: patch.title.slice(0, 200),
+          content: patch.content.slice(0, 8000),
+          application: patch.application.slice(0, 600),
+          tag: patch.tag.slice(0, 60),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        setSyncStatus("error");
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+    }
   };
 
   const handleSaveGuideReply = (title: string, content: string) => {
@@ -564,9 +709,13 @@ export default function App() {
     scrollTop();
   };
 
+  const hideChrome = Boolean(activeLesson && focusMode);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1]">
-      <Header activeTab={activeTab} onNavigate={handleNavigate} />
+      {!hideChrome && (
+        <Header activeTab={activeTab} onNavigate={handleNavigate} />
+      )}
 
       <main className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-10">
         {activeLesson ? (
@@ -574,12 +723,25 @@ export default function App() {
             lesson={activeLesson}
             isCompleted={progress.completedSuttaIds.includes(activeLesson.id)}
             fontSize={progress.fontSize}
+            focusMode={focusMode}
             savedTermIds={progress.savedTermIds}
+            lessonNote={
+              progress.lessonNotes[activeLesson.id] || {
+                highlights: [],
+                notes: {},
+              }
+            }
             onToggleFontSize={handleToggleFontSize}
+            onToggleFocusMode={() => setFocusMode((f) => !f)}
             onToggleSaveTerm={handleToggleSaveTerm}
+            onSaveLessonNote={(lessonId, next) =>
+              void handleSaveLessonNote(lessonId, next)
+            }
+            onSaveQuote={handleSaveQuote}
             onCompleteLesson={handleCompleteLesson}
             onBack={() => {
               setActiveLesson(null);
+              setFocusMode(false);
               scrollTop();
             }}
             onOpenLesson={handleOpenLesson}
@@ -630,6 +792,7 @@ export default function App() {
         ) : (
           <JournalView
             progress={progress}
+            uid={uid ?? null}
             userEmail={user?.email ?? null}
             userDisplayName={user?.displayName ?? null}
             syncStatus={syncStatus}
@@ -638,19 +801,22 @@ export default function App() {
             onSignOut={() => void handleSignOut()}
             onImportProgress={handleImportProgress}
             onAddEntry={handleAddJournalEntry}
+            onUpdateEntry={(id, patch) => void handleUpdateJournalEntry(id, patch)}
             onDeleteEntry={(id) => void handleDeleteEntry(id)}
             onOpenLesson={handleOpenLesson}
           />
         )}
       </main>
 
-      <Footer
-        themeMode={progress.themeMode}
-        fontSize={progress.fontSize}
-        onToggleTheme={handleToggleTheme}
-        onToggleFontSize={handleToggleFontSize}
-        onNavigate={handleNavigate}
-      />
+      {!hideChrome && (
+        <Footer
+          themeMode={progress.themeMode}
+          fontSize={progress.fontSize}
+          onToggleTheme={handleToggleTheme}
+          onToggleFontSize={handleToggleFontSize}
+          onNavigate={handleNavigate}
+        />
+      )}
     </div>
   );
 }

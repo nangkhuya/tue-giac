@@ -23,6 +23,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidInviteCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 12 && code.matches('^[A-Z0-9]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -35,29 +39,21 @@ service cloud.firestore {
       return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
     }
 
+    function isGroupMember(groupId) {
+      return isVerified() && exists(/databases/$(database)/documents/studyGroups/$(groupId)/members/$(request.auth.uid));
+    }
+
     // ---- Entity Validators ----
     function isValidUserPreference(data, userId) {
       return data.keys().hasAll([
-          'ownerId',
-          'selectedLevel',
-          'fontSize',
-          'themeMode',
-          'completedSuttaIds',
-          'savedTermIds',
-          'flashcardMasteredIds',
-          'createdAt',
-          'updatedAt'
+          'ownerId', 'selectedLevel', 'fontSize', 'themeMode',
+          'completedSuttaIds', 'savedTermIds', 'flashcardMasteredIds',
+          'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'ownerId',
-          'selectedLevel',
-          'fontSize',
-          'themeMode',
-          'completedSuttaIds',
-          'savedTermIds',
-          'flashcardMasteredIds',
-          'createdAt',
-          'updatedAt'
+          'ownerId', 'selectedLevel', 'fontSize', 'themeMode',
+          'completedSuttaIds', 'savedTermIds', 'flashcardMasteredIds',
+          'createdAt', 'updatedAt'
         ])
         && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
         && data.selectedLevel in ['beginner', 'intermediate', 'advanced']
@@ -73,45 +69,40 @@ service cloud.firestore {
     function isValidJournalEntry(data, userId) {
       return data.keys().hasAll(['ownerId', 'type', 'title', 'content', 'date', 'createdAt'])
         && data.keys().hasOnly([
-          'ownerId',
-          'type',
-          'title',
-          'content',
-          'application',
-          'suttaId',
-          'refCode',
-          'date',
-          'createdAt'
+          'ownerId', 'type', 'title', 'content', 'application', 'tag',
+          'suttaId', 'refCode', 'date', 'createdAt', 'updatedAt'
         ])
         && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
-        && data.type in ['lesson', 'reflection', 'guide', 'quick']
+        && data.type in ['lesson', 'reflection', 'guide', 'quick', 'quote']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
         && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
         && (!('application' in data) || (data.application is string && data.application.size() <= 600))
+        && (!('tag' in data) || (data.tag is string && data.tag.size() <= 60))
         && (!('suttaId' in data) || (data.suttaId is string && data.suttaId.size() <= 64))
         && (!('refCode' in data) || (data.refCode is string && data.refCode.size() <= 40))
         && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
-        && data.createdAt is timestamp;
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidLessonMarginNote(data, userId, lessonId) {
+      return data.keys().hasAll(['ownerId', 'lessonId', 'highlights', 'notes', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'lessonId', 'highlights', 'notes', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.lessonId is string && data.lessonId == lessonId && data.lessonId.size() <= 64
+        && isValidStringArray(data.highlights, 30)
+        && data.notes is map && data.notes.size() <= 30
+        && data.updatedAt is timestamp;
     }
 
     function isValidQuizAttempt(data, userId) {
       return data.keys().hasAll([
-          'ownerId',
-          'scopeLabel',
-          'correctCount',
-          'totalCount',
-          'reviewedTopics',
-          'date',
-          'createdAt'
+          'ownerId', 'scopeLabel', 'correctCount', 'totalCount',
+          'reviewedTopics', 'date', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'ownerId',
-          'scopeLabel',
-          'correctCount',
-          'totalCount',
-          'reviewedTopics',
-          'date',
-          'createdAt'
+          'ownerId', 'scopeLabel', 'correctCount', 'totalCount',
+          'reviewedTopics', 'date', 'createdAt'
         ])
         && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
         && data.scopeLabel is string && data.scopeLabel.size() >= 1 && data.scopeLabel.size() <= 80
@@ -122,7 +113,60 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
-    // ---- User Preferences & Progress ----
+    function isValidUserGroupMembership(data, userId, groupId) {
+      return data.keys().hasAll(['ownerId', 'groupId', 'groupName', 'inviteCode', 'joinedAt'])
+        && data.keys().hasOnly(['ownerId', 'groupId', 'groupName', 'inviteCode', 'joinedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.groupId is string && data.groupId == groupId && isValidId(data.groupId)
+        && data.groupName is string && data.groupName.size() >= 2 && data.groupName.size() <= 100
+        && isValidInviteCode(data.inviteCode)
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidStudyGroup(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'description', 'inviteCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'description', 'themeFocus', 'inviteCode', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.description is string && data.description.size() <= 400
+        && (!('themeFocus' in data) || (data.themeFocus is string && data.themeFocus.size() <= 80))
+        && isValidInviteCode(data.inviteCode)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGroupInvite(data) {
+      return data.keys().hasAll(['groupId', 'groupName', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['groupId', 'groupName', 'ownerId', 'createdAt'])
+        && isValidId(data.groupId)
+        && data.groupName is string && data.groupName.size() >= 2 && data.groupName.size() <= 100
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGroupMember(data, memberId) {
+      return data.keys().hasAll(['uid', 'displayLabel', 'role', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'displayLabel', 'role', 'joinedAt'])
+        && data.uid is string && data.uid == memberId && data.uid == request.auth.uid
+        && data.displayLabel is string && data.displayLabel.size() >= 1 && data.displayLabel.size() <= 60
+        && data.role in ['owner', 'member']
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidGroupPost(data) {
+      return data.keys().hasAll(['authorId', 'authorLabel', 'kind', 'title', 'content', 'date', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'authorLabel', 'kind', 'title', 'content', 'refCode', 'date', 'createdAt'])
+        && data.authorId is string && data.authorId == request.auth.uid
+        && data.authorLabel is string && data.authorLabel.size() >= 1 && data.authorLabel.size() <= 60
+        && data.kind in ['note', 'quote', 'question']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 2000
+        && (!('refCode' in data) || (data.refCode is string && data.refCode.size() <= 40))
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    // ---- User Preferences & Subcollections ----
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
       allow list: if false;
@@ -140,18 +184,13 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'selectedLevel',
-          'fontSize',
-          'themeMode',
-          'completedSuttaIds',
-          'savedTermIds',
-          'flashcardMasteredIds',
+          'selectedLevel', 'fontSize', 'themeMode',
+          'completedSuttaIds', 'savedTermIds', 'flashcardMasteredIds',
           'updatedAt'
         ]);
 
       allow delete: if isValidId(userId) && isOwner(userId);
 
-      // ---- Journal Subcollection ----
       match /journal/{entryId} {
         allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
         allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
@@ -162,14 +201,45 @@ service cloud.firestore {
           && isValidJournalEntry(incoming(), userId)
           && incoming().createdAt == request.time;
 
-        allow update: if false;
-
-        allow delete: if isValidId(userId)
+        allow update: if isValidId(userId)
           && isValidId(entryId)
-          && isOwner(userId);
+          && isOwner(userId)
+          && isValidJournalEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().type == existing().type
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'content', 'application', 'tag', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
       }
 
-      // ---- Quiz Attempts Subcollection ----
+      match /lessonNotes/{lessonId} {
+        allow get: if isValidId(userId) && isValidId(lessonId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(lessonId)
+          && isOwner(userId)
+          && isValidLessonMarginNote(incoming(), userId, lessonId)
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(lessonId)
+          && isOwner(userId)
+          && isValidLessonMarginNote(incoming(), userId, lessonId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().lessonId == existing().lessonId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'highlights', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(lessonId) && isOwner(userId);
+      }
+
       match /quizAttempts/{attemptId} {
         allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
         allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
@@ -182,9 +252,103 @@ service cloud.firestore {
 
         allow update: if false;
 
-        allow delete: if isValidId(userId)
-          && isValidId(attemptId)
-          && isOwner(userId);
+        allow delete: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+      }
+
+      match /myGroups/{groupId} {
+        allow get: if isValidId(userId) && isValidId(groupId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(groupId)
+          && isOwner(userId)
+          && isValidUserGroupMembership(incoming(), userId, groupId)
+          && incoming().joinedAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId) && isValidId(groupId) && isOwner(userId);
+      }
+    }
+
+    // ---- Invite Code Lookup (exact get only, no scraping) ----
+    match /groupInvites/{inviteCode} {
+      allow get: if isValidInviteCode(inviteCode) && isVerified();
+      allow list: if false;
+      allow create: if isValidInviteCode(inviteCode)
+        && isVerified()
+        && isValidGroupInvite(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/studyGroups/$(incoming().groupId));
+      allow update: if false;
+      allow delete: if isValidInviteCode(inviteCode) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    // ---- Study Groups (Master Gate via members subcollection) ----
+    match /studyGroups/{groupId} {
+      allow get: if isValidId(groupId) && isGroupMember(groupId);
+      allow list: if false;
+
+      allow create: if isValidId(groupId)
+        && isVerified()
+        && isValidStudyGroup(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(groupId)
+        && isVerified()
+        && isValidStudyGroup(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'themeFocus', 'updatedAt']);
+
+      allow delete: if isValidId(groupId) && isVerified() && existing().ownerId == request.auth.uid;
+
+      match /members/{memberId} {
+        allow get: if isValidId(groupId) && isValidId(memberId) && (isGroupMember(groupId) || isOwner(memberId));
+        allow list: if isGroupMember(groupId);
+
+        allow create: if isValidId(groupId)
+          && isValidId(memberId)
+          && isOwner(memberId)
+          && isValidGroupMember(incoming(), memberId)
+          && incoming().joinedAt == request.time
+          && (
+            (incoming().role == 'owner'
+              && getAfter(/databases/$(database)/documents/studyGroups/$(groupId)).data.ownerId == request.auth.uid)
+            || (incoming().role == 'member'
+              && exists(/databases/$(database)/documents/studyGroups/$(groupId)))
+          );
+
+        allow update: if false;
+
+        allow delete: if isValidId(groupId)
+          && isValidId(memberId)
+          && isVerified()
+          && (memberId == request.auth.uid
+            || get(/databases/$(database)/documents/studyGroups/$(groupId)).data.ownerId == request.auth.uid);
+      }
+
+      match /posts/{postId} {
+        allow get: if isValidId(groupId) && isValidId(postId) && isGroupMember(groupId);
+        allow list: if isGroupMember(groupId);
+
+        allow create: if isValidId(groupId)
+          && isValidId(postId)
+          && isGroupMember(groupId)
+          && isValidGroupPost(incoming())
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isValidId(groupId)
+          && isValidId(postId)
+          && isVerified()
+          && (existing().authorId == request.auth.uid
+            || get(/databases/$(database)/documents/studyGroups/$(groupId)).data.ownerId == request.auth.uid);
       }
     }
   }

@@ -1,4 +1,10 @@
-import { JournalEntry, QuizAttempt, StudyLevel, UserProgress } from "../types/dharma";
+import {
+  JournalEntry,
+  LessonMarginNote,
+  QuizAttempt,
+  StudyLevel,
+  UserProgress,
+} from "../types/dharma";
 
 const STORAGE_KEY = "tue-giac-progress-v1";
 
@@ -7,6 +13,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
   completedSuttaIds: [],
   savedTermIds: ["citta", "sati"],
   flashcardMasteredIds: [],
+  lessonNotes: {},
   journalEntries: [],
   quizAttempts: [],
   fontSize: "normal",
@@ -23,6 +30,24 @@ export function loadProgress(): UserProgress {
         ? parsed.selectedLevel
         : "beginner";
 
+    const safeLessonNotes: Record<string, LessonMarginNote> = {};
+    if (parsed.lessonNotes && typeof parsed.lessonNotes === "object") {
+      Object.entries(parsed.lessonNotes).forEach(([lessonId, val]) => {
+        if (val && typeof val === "object") {
+          const v = val as Partial<LessonMarginNote>;
+          safeLessonNotes[lessonId] = {
+            highlights: Array.isArray(v.highlights)
+              ? v.highlights.filter((x): x is string => typeof x === "string")
+              : [],
+            notes:
+              v.notes && typeof v.notes === "object"
+                ? (v.notes as Record<string, string>)
+                : {},
+          };
+        }
+      });
+    }
+
     return {
       selectedLevel: level,
       completedSuttaIds: Array.isArray(parsed.completedSuttaIds)
@@ -34,6 +59,7 @@ export function loadProgress(): UserProgress {
       flashcardMasteredIds: Array.isArray(parsed.flashcardMasteredIds)
         ? parsed.flashcardMasteredIds.filter((x): x is string => typeof x === "string")
         : [],
+      lessonNotes: safeLessonNotes,
       journalEntries: Array.isArray(parsed.journalEntries)
         ? parsed.journalEntries.filter(isValidJournalEntry)
         : [],
@@ -52,7 +78,7 @@ export function saveProgress(progress: UserProgress): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
   } catch {
-    // Storage quota or privacy mode fallback silently ignored
+    // Ignore storage quota or private browsing errors
   }
 }
 

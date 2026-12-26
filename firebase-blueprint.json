@@ -2,158 +2,135 @@
   "entities": {
     "UserPreference": {
       "title": "UserPreference",
-      "description": "Private learning preferences and bounded progress lists synced across Laptop and iPad for a single user. Contains zero PII.",
+      "description": "Private learning preferences and bounded progress lists synced across Laptop and iPad. Zero PII.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "description": "Firebase Auth UID of the owning user.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "selectedLevel": {
-          "type": "string",
-          "enum": ["beginner", "intermediate", "advanced"],
-          "description": "Selected study tier."
-        },
-        "fontSize": {
-          "type": "string",
-          "enum": ["normal", "large"],
-          "description": "Preferred reading font size."
-        },
-        "themeMode": {
-          "type": "string",
-          "enum": ["light", "dark"],
-          "description": "Preferred color theme."
-        },
-        "completedSuttaIds": {
-          "type": "array",
-          "description": "Bounded list of completed sutta lesson IDs (max 100)."
-        },
-        "savedTermIds": {
-          "type": "array",
-          "description": "Bounded list of bookmarked glossary term IDs (max 200)."
-        },
-        "flashcardMasteredIds": {
-          "type": "array",
-          "description": "Bounded list of mastered flashcard IDs (max 200)."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp set once on creation."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp updated on every write."
-        }
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "selectedLevel": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "fontSize": { "type": "string", "enum": ["normal", "large"] },
+        "themeMode": { "type": "string", "enum": ["light", "dark"] },
+        "completedSuttaIds": { "type": "array", "description": "Max 100 lesson IDs." },
+        "savedTermIds": { "type": "array", "description": "Max 200 term IDs." },
+        "flashcardMasteredIds": { "type": "array", "description": "Max 200 flashcard IDs." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "ownerId",
-        "selectedLevel",
-        "fontSize",
-        "themeMode",
-        "completedSuttaIds",
-        "savedTermIds",
-        "flashcardMasteredIds",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["ownerId", "selectedLevel", "fontSize", "themeMode", "completedSuttaIds", "savedTermIds", "flashcardMasteredIds", "createdAt", "updatedAt"]
     },
     "JournalEntry": {
       "title": "JournalEntry",
-      "description": "Private daily Dharma reflection, lesson completion note, or saved 1:1 teacher response.",
+      "description": "Private daily Dharma reflection, quote highlight, lesson note, or saved 1:1 teacher response.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "type": {
-          "type": "string",
-          "enum": ["lesson", "reflection", "guide", "quick"]
-        },
-        "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "content": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 8000
-        },
-        "application": {
-          "type": "string",
-          "maxLength": 600
-        },
-        "suttaId": {
-          "type": "string",
-          "maxLength": 64
-        },
-        "refCode": {
-          "type": "string",
-          "maxLength": 40
-        },
-        "date": {
-          "type": "string",
-          "maxLength": 40
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["lesson", "reflection", "guide", "quick", "quote"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "application": { "type": "string", "maxLength": 600 },
+        "tag": { "type": "string", "maxLength": 60 },
+        "suttaId": { "type": "string", "maxLength": 64 },
+        "refCode": { "type": "string", "maxLength": 40 },
+        "date": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "type", "title", "content", "date", "createdAt"]
     },
-    "QuizAttempt": {
-      "title": "QuizAttempt",
-      "description": "Private record of a completed weekly or monthly Dharma review quiz.",
+    "LessonMarginNote": {
+      "title": "LessonMarginNote",
+      "description": "Per-lesson highlights and inline paragraph margin notes for a single user.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "scopeLabel": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "correctCount": {
-          "type": "integer"
-        },
-        "totalCount": {
-          "type": "integer"
-        },
-        "reviewedTopics": {
-          "type": "array",
-          "description": "Bounded list of reviewed reference codes (max 30)."
-        },
-        "date": {
-          "type": "string",
-          "maxLength": 40
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lessonId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "highlights": { "type": "array", "description": "Max 30 highlighted snippet keys." },
+        "notes": { "type": "object", "description": "Map of paragraph index to short note." },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "ownerId",
-        "scopeLabel",
-        "correctCount",
-        "totalCount",
-        "reviewedTopics",
-        "date",
-        "createdAt"
-      ]
+      "required": ["ownerId", "lessonId", "highlights", "notes", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Private record of a completed review quiz.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scopeLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "correctCount": { "type": "integer" },
+        "totalCount": { "type": "integer" },
+        "reviewedTopics": { "type": "array", "description": "Max 30 ref codes." },
+        "date": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "scopeLabel", "correctCount", "totalCount", "reviewedTopics", "date", "createdAt"]
+    },
+    "StudyGroup": {
+      "title": "StudyGroup",
+      "description": "A small private Dharma study circle for sharing gentle reflections.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 400 },
+        "themeFocus": { "type": "string", "maxLength": 80 },
+        "inviteCode": { "type": "string", "minLength": 6, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "description", "inviteCode", "createdAt", "updatedAt"]
+    },
+    "GroupInvite": {
+      "title": "GroupInvite",
+      "description": "Exact-code lookup record mapping an invite code to a study group ID. Zero PII.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "groupName", "ownerId", "createdAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Membership record inside a study group. Uses a chosen nickname, no email stored.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "role": { "type": "string", "enum": ["owner", "member"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayLabel", "role", "joinedAt"]
+    },
+    "GroupPost": {
+      "title": "GroupPost",
+      "description": "A shared note, quote, or gentle question inside a study circle.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "kind": { "type": "string", "enum": ["note", "quote", "question"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "refCode": { "type": "string", "maxLength": 40 },
+        "date": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorLabel", "kind", "title", "content", "date", "createdAt"]
+    },
+    "UserGroupMembership": {
+      "title": "UserGroupMembership",
+      "description": "Private index of study circles a user belongs to so listing requires zero cross-group scans.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "inviteCode": { "type": "string", "minLength": 6, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "groupId", "groupName", "inviteCode", "joinedAt"]
     }
   },
   "firestore": {
@@ -163,11 +140,35 @@
     },
     "/users/{userId}/journal/{entryId}": {
       "schema": { "$ref": "#/entities/JournalEntry" },
-      "description": "User-owned daily Dharma journal entries subcollection."
+      "description": "User-owned daily Dharma journal entries (editable title, content, application, tag)."
+    },
+    "/users/{userId}/lessonNotes/{lessonId}": {
+      "schema": { "$ref": "#/entities/LessonMarginNote" },
+      "description": "User-owned per-lesson highlights and inline paragraph margin notes."
     },
     "/users/{userId}/quizAttempts/{attemptId}": {
       "schema": { "$ref": "#/entities/QuizAttempt" },
-      "description": "User-owned review quiz history subcollection."
+      "description": "User-owned review quiz history."
+    },
+    "/users/{userId}/myGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/UserGroupMembership" },
+      "description": "User-owned index of joined study groups."
+    },
+    "/groupInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/GroupInvite" },
+      "description": "Exact-code invite lookup documents (get only, no list)."
+    },
+    "/studyGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/StudyGroup" },
+      "description": "Private study circle metadata."
+    },
+    "/studyGroups/{groupId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Study circle membership subcollection (Master Gate)."
+    },
+    "/studyGroups/{groupId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/GroupPost" },
+      "description": "Shared reflections inside a study circle."
     }
   }
 }

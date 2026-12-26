@@ -5,7 +5,11 @@ import {
   Bookmark,
   Check,
   Clock,
+  Highlighter,
   Loader2,
+  Maximize2,
+  MessageSquarePlus,
+  Minimize2,
   Square,
   Type,
   Volume2,
@@ -13,15 +17,20 @@ import {
 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { SUTTA_LESSONS } from "../data/suttas";
-import { GlossaryTerm, SuttaLesson } from "../types/dharma";
+import { GlossaryTerm, LessonMarginNote, SuttaLesson } from "../types/dharma";
 
 interface SuttaReaderProps {
   lesson: SuttaLesson;
   isCompleted: boolean;
   fontSize: "normal" | "large";
+  focusMode: boolean;
   savedTermIds: string[];
+  lessonNote: LessonMarginNote;
   onToggleFontSize: () => void;
+  onToggleFocusMode: () => void;
   onToggleSaveTerm: (termId: string) => void;
+  onSaveLessonNote: (lessonId: string, next: LessonMarginNote) => void;
+  onSaveQuote: (lesson: SuttaLesson, quoteText: string) => void;
   onCompleteLesson: (lesson: SuttaLesson, note: string, application: string) => void;
   onBack: () => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
@@ -29,14 +38,32 @@ interface SuttaReaderProps {
 }
 
 type AudioSection = "excerpt" | "lecture";
+type VoiceId = "Kore" | "Charon" | "Zephyr";
+
+const VOICE_OPTIONS: { id: VoiceId; label: string }[] = [
+  { id: "Kore", label: "Giọng ấm dịu" },
+  { id: "Charon", label: "Giọng trầm tĩnh" },
+  { id: "Zephyr", label: "Giọng sáng nhẹ" },
+];
+
+const SPEED_OPTIONS: { value: number; label: string }[] = [
+  { value: 0.85, label: "0.85x" },
+  { value: 1.0, label: "1.0x" },
+  { value: 1.2, label: "1.2x" },
+];
 
 export function SuttaReader({
   lesson,
   isCompleted,
   fontSize,
+  focusMode,
   savedTermIds,
+  lessonNote,
   onToggleFontSize,
+  onToggleFocusMode,
   onToggleSaveTerm,
+  onSaveLessonNote,
+  onSaveQuote,
   onCompleteLesson,
   onBack,
   onOpenLesson,
@@ -45,9 +72,16 @@ export function SuttaReader({
   const [note, setNote] = useState("");
   const [application, setApplication] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
+  const [quoteSavedKey, setQuoteSavedKey] = useState<string | null>(null);
   const [activeTerm, setActiveTerm] = useState<GlossaryTerm | null>(null);
 
-  // Audio Reading (Vietnamese TTS via server /api/tts)
+  // Inline paragraph margin note editing
+  const [editingParaKey, setEditingParaKey] = useState<string | null>(null);
+  const [paraDraft, setParaDraft] = useState("");
+
+  // Vietnamese Audio Reading
+  const [voice, setVoice] = useState<VoiceId>("Kore");
+  const [playbackRate, setPlaybackRate] = useState<number>(1.0);
   const [loadingAudio, setLoadingAudio] = useState<AudioSection | null>(null);
   const [playingSection, setPlayingSection] = useState<AudioSection | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
@@ -68,9 +102,18 @@ export function SuttaReader({
     setApplication("");
     setSavedNotice(false);
     setActiveTerm(null);
+    setEditingParaKey(null);
+    setParaDraft("");
     setAudioError(null);
     stopAudio();
   }, [lesson.id]);
+
+  // Apply speed changes immediately while playing
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate]);
 
   useEffect(() => {
     return () => {
@@ -92,10 +135,11 @@ export function SuttaReader({
     stopAudio();
     setAudioError(null);
 
-    const cacheKey = `${lesson.id}:${section}`;
+    const cacheKey = `${lesson.id}:${section}:${voice}`;
     const cachedUrl = audioCacheRef.current.get(cacheKey);
     if (cachedUrl) {
       const audio = new Audio(cachedUrl);
+      audio.playbackRate = playbackRate;
       audioRef.current = audio;
       setPlayingSection(section);
       audio.onended = () => setPlayingSection(null);
@@ -103,9 +147,7 @@ export function SuttaReader({
         setPlayingSection(null);
         setAudioError("Không thể phát âm thanh trên thiết bị này.");
       };
-      await audio.play().catch(() => {
-        setPlayingSection(null);
-      });
+      await audio.play().catch(() => setPlayingSection(null));
       return;
     }
 
@@ -119,7 +161,7 @@ export function SuttaReader({
       const res = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: textToRead }),
+        body: JSON.stringify({ text: textToRead, voice }),
       });
 
       const data = (await res.json()) as {
@@ -145,6 +187,7 @@ export function SuttaReader({
       audioCacheRef.current.set(cacheKey, url);
 
       const audio = new Audio(url);
+      audio.playbackRate = playbackRate;
       audioRef.current = audio;
       setPlayingSection(section);
       audio.onended = () => setPlayingSection(null);
@@ -152,14 +195,53 @@ export function SuttaReader({
         setPlayingSection(null);
         setAudioError("Không thể phát đoạn âm thanh này.");
       };
-      await audio.play().catch(() => {
-        setPlayingSection(null);
-      });
+      await audio.play().catch(() => setPlayingSection(null));
     } catch {
       setAudioError("Kết nối tạm gián đoạn khi tải giọng đọc tiếng Việt.");
     } finally {
       setLoadingAudio(null);
     }
+  };
+
+  const handleToggleHighlight = (key: string, text: string) => {
+    const exists = lessonNote.highlights.includes(key);
+    const nextHighlights = exists
+      ? lessonNote.highlights.filter((k) => k !== key)
+      : [...lessonNote.highlights, key].slice(0, 30);
+
+    onSaveLessonNote(lesson.id, {
+      highlights: nextHighlights,
+      notes: lessonNote.notes,
+    });
+
+    if (!exists) {
+      onSaveQuote(lesson, text);
+      setQuoteSavedKey(key);
+      window.setTimeout(() => {
+        setQuoteSavedKey((cur) => (cur === key ? null : cur));
+      }, 2800);
+    }
+  };
+
+  const openParaNote = (key: string) => {
+    setEditingParaKey(key);
+    setParaDraft(lessonNote.notes[key] || "");
+  };
+
+  const saveParaNote = (key: string) => {
+    const trimmed = paraDraft.trim().slice(0, 500);
+    const nextNotes = { ...lessonNote.notes };
+    if (trimmed) {
+      nextNotes[key] = trimmed;
+    } else {
+      delete nextNotes[key];
+    }
+    onSaveLessonNote(lesson.id, {
+      highlights: lessonNote.highlights,
+      notes: nextNotes,
+    });
+    setEditingParaKey(null);
+    setParaDraft("");
   };
 
   const relatedTerms = lesson.termIds
@@ -173,7 +255,9 @@ export function SuttaReader({
       : null;
 
   const bodySizeClass =
-    fontSize === "large" ? "text-[18px] leading-[1.9]" : "text-[16px] leading-[1.82]";
+    fontSize === "large"
+      ? "text-[18px] leading-[1.92]"
+      : "text-[16px] leading-[1.84]";
 
   const handleSave = () => {
     onCompleteLesson(lesson, note.trim(), application.trim());
@@ -184,45 +268,78 @@ export function SuttaReader({
   };
 
   return (
-    <div className="pt-6 pb-20 space-y-8">
+    <div className={`${focusMode ? "pt-8 pb-24 max-w-[780px] mx-auto" : "pt-6 pb-20"} space-y-8`}>
       {/* Top reader utility bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            if (focusMode) onToggleFocusMode();
+            onBack();
+          }}
           className="inline-flex items-center gap-2 text-sm font-medium text-[#5c5952] dark:text-[#b4b0a8] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Quay lại</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onToggleFontSize}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
           >
             <Type className="w-3.5 h-3.5" />
-            <span>{fontSize === "large" ? "Cỡ chữ: Lớn" : "Cỡ chữ: Vừa"}</span>
+            <span>{fontSize === "large" ? "Chữ: Lớn" : "Chữ: Vừa"}</span>
           </button>
+
           <button
             type="button"
-            onClick={() =>
-              onAskTeacher(
-                `Thầy ơi, con đang học bài "${lesson.title}" (${lesson.refCode}). Thầy có thể giảng sâu hơn hoặc lấy thêm ví dụ đời sống giúp con dễ nhớ không ạ?`
-              )
-            }
-            className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] hover:bg-[#183a2f] dark:hover:bg-[#3a7f68] transition-colors cursor-pointer whitespace-nowrap"
+            onClick={onToggleFocusMode}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+              focusMode
+                ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+            }`}
           >
-            Hỏi Thầy về bài này
+            {focusMode ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5" />
+                <span>Thoát đọc tập trung</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>Đọc tập trung</span>
+              </>
+            )}
           </button>
+
+          {!focusMode && (
+            <button
+              type="button"
+              onClick={() =>
+                onAskTeacher(
+                  `Thầy ơi, con đang học bài "${lesson.title}" (${lesson.refCode}). Thầy có thể giảng sâu hơn hoặc lấy thêm ví dụ đời sống giúp con dễ nhớ không ạ?`
+                )
+              }
+              className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] hover:bg-[#183a2f] dark:hover:bg-[#3a7f68] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Hỏi Thầy
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Asymmetric Museum-Editorial Reading Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-        {/* Main Reading Column */}
-        <article className="lg:col-span-8 space-y-10">
+      {/* Main Layout */}
+      <div
+        className={
+          focusMode
+            ? "space-y-10"
+            : "grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
+        }
+      >
+        <article className={`${focusMode ? "space-y-10" : "lg:col-span-8 space-y-10"}`}>
           {/* Header */}
           <header className="space-y-4">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5c5952] dark:text-[#9c9890]">
@@ -247,54 +364,102 @@ export function SuttaReader({
               {lesson.paliTitle} — {lesson.collection}
             </p>
 
-            {/* Vietnamese Audio Reading Controls */}
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled={loadingAudio !== null}
-                onClick={() => playSection("excerpt")}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer disabled:opacity-60"
-              >
-                {loadingAudio === "excerpt" ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : playingSection === "excerpt" ? (
-                  <Square className="w-3 h-3 fill-current" />
-                ) : (
-                  <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
-                )}
-                <span>
-                  {playingSection === "excerpt"
-                    ? "Dừng nghe tóm tắt & kinh"
-                    : "Nghe tóm tắt & lời kinh"}
-                </span>
-              </button>
+            {/* Voice & Speed Audio Bar */}
+            <div className="p-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={loadingAudio !== null}
+                  onClick={() => playSection("excerpt")}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-60 ${
+                    playingSection === "excerpt"
+                      ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
+                      : "border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]"
+                  }`}
+                >
+                  {loadingAudio === "excerpt" ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : playingSection === "excerpt" ? (
+                    <Square className="w-3 h-3 fill-current" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                  )}
+                  <span>
+                    {playingSection === "excerpt"
+                      ? "Dừng lời kinh"
+                      : "Nghe tóm tắt & lời kinh"}
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                disabled={loadingAudio !== null}
-                onClick={() => playSection("lecture")}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer disabled:opacity-60"
-              >
-                {loadingAudio === "lecture" ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : playingSection === "lecture" ? (
-                  <Square className="w-3 h-3 fill-current" />
-                ) : (
-                  <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
-                )}
-                <span>
-                  {playingSection === "lecture"
-                    ? "Dừng nghe bài giảng"
-                    : "Nghe bài giảng & thực tập"}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  disabled={loadingAudio !== null}
+                  onClick={() => playSection("lecture")}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-60 ${
+                    playingSection === "lecture"
+                      ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
+                      : "border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]"
+                  }`}
+                >
+                  {loadingAudio === "lecture" ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : playingSection === "lecture" ? (
+                    <Square className="w-3 h-3 fill-current" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                  )}
+                  <span>
+                    {playingSection === "lecture"
+                      ? "Dừng bài giảng"
+                      : "Nghe bài giảng & thực tập"}
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] text-xs">
+                <label className="inline-flex items-center gap-2 text-[#5c5952] dark:text-[#9c9890]">
+                  <span>Giọng đọc:</span>
+                  <select
+                    value={voice}
+                    onChange={(e) => {
+                      stopAudio();
+                      setVoice(e.target.value as VoiceId);
+                    }}
+                    className="px-2 py-1 rounded border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1]"
+                  >
+                    {VOICE_OPTIONS.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="inline-flex items-center gap-1.5 text-[#5c5952] dark:text-[#9c9890]">
+                  <span>Tốc độ:</span>
+                  {SPEED_OPTIONS.map((s) => (
+                    <button
+                      key={s.value}
+                      type="button"
+                      onClick={() => setPlaybackRate(s.value)}
+                      className={`px-2 py-0.5 rounded font-mono tabular-nums cursor-pointer transition-colors ${
+                        playbackRate === s.value
+                          ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
+                          : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {audioError && (
+                <p role="alert" className="text-xs text-[#8b4531] dark:text-[#d88f7a]">
+                  {audioError}
+                </p>
+              )}
             </div>
-
-            {audioError && (
-              <p role="alert" className="text-xs text-[#8b4531] dark:text-[#d88f7a]">
-                {audioError}
-              </p>
-            )}
           </header>
 
           {/* 1. Concise Summary */}
@@ -307,11 +472,33 @@ export function SuttaReader({
             </p>
           </section>
 
-          {/* 2. Scriptural Excerpt */}
-          <section className="py-6 border-y border-[#e4dfd6] dark:border-[#2a2f2b] space-y-4">
-            <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
-              {lesson.excerptLabel}
-            </p>
+          {/* 2. Scriptural Excerpt with Highlight & Save Quote */}
+          <section
+            className={`py-6 px-4 -mx-4 rounded-xl border-y border-[#e4dfd6] dark:border-[#2a2f2b] space-y-4 transition-colors ${
+              lessonNote.highlights.includes("excerpt")
+                ? "bg-[#f8f3e3] dark:bg-[#272318]"
+                : ""
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
+                {lesson.excerptLabel}
+              </p>
+              <button
+                type="button"
+                onClick={() => handleToggleHighlight("excerpt", lesson.excerptVi)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer"
+              >
+                <Highlighter className="w-3.5 h-3.5" />
+                <span>
+                  {quoteSavedKey === "excerpt"
+                    ? "Đã lưu trích dẫn vào Sổ tay"
+                    : lessonNote.highlights.includes("excerpt")
+                    ? "Đã tô sáng"
+                    : "Tô sáng & lưu trích dẫn"}
+                </span>
+              </button>
+            </div>
             <blockquote
               className={`font-serif italic text-[#1e1d1a] dark:text-[#f0ece4] max-w-[65ch] ${
                 fontSize === "large"
@@ -328,23 +515,107 @@ export function SuttaReader({
             )}
           </section>
 
-          {/* 3. Teacher Explanation */}
+          {/* 3. Teacher Explanation with Inline Highlights & Margin Notes */}
           <section className="space-y-4">
             <h2 className="font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               Giải thích ý nghĩa & Bài giảng dễ hiểu
             </h2>
             <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-              Phần diễn giải thực tế giúp kết nối lời kinh với đời sống hôm nay — tách biệt với nguyên văn trích yếu phía trên.
+              Bạn có thể tô sáng câu tâm đắc hoặc viết ghi chú ngắn ngay bên cạnh từng đoạn.
             </p>
-            <div className="space-y-4 pt-1">
-              {lesson.teacherExplanation.map((para, idx) => (
-                <p
-                  key={idx}
-                  className={`prose-reading text-[#2b2926] dark:text-[#dbd6ce] ${bodySizeClass}`}
-                >
-                  {para}
-                </p>
-              ))}
+            <div className="space-y-6 pt-1">
+              {lesson.teacherExplanation.map((para, idx) => {
+                const key = `p-${idx}`;
+                const isHighlighted = lessonNote.highlights.includes(key);
+                const savedParaNote = lessonNote.notes[key];
+                const isEditing = editingParaKey === key;
+
+                return (
+                  <div key={key} className="space-y-2.5">
+                    <div
+                      className={`rounded-lg px-3 py-2 -mx-3 transition-colors ${
+                        isHighlighted
+                          ? "bg-[#f8f3e3] dark:bg-[#272318]"
+                          : "hover:bg-[#f2efe9]/45 dark:hover:bg-[#1f2320]/45"
+                      }`}
+                    >
+                      <p
+                        className={`prose-reading text-[#2b2926] dark:text-[#dbd6ce] ${bodySizeClass}`}
+                      >
+                        {para}
+                      </p>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#868178] dark:text-[#9c9890]">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleHighlight(key, para)}
+                          className={`inline-flex items-center gap-1 hover:text-[#8a6a33] dark:hover:text-[#c9a96e] cursor-pointer ${
+                            isHighlighted ? "text-[#8a6a33] dark:text-[#c9a96e] font-medium" : ""
+                          }`}
+                        >
+                          <Highlighter className="w-3 h-3" />
+                          <span>
+                            {quoteSavedKey === key
+                              ? "Đã lưu vào Sổ tay"
+                              : isHighlighted
+                              ? "Đã tô sáng"
+                              : "Tô sáng câu này"}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            isEditing ? setEditingParaKey(null) : openParaNote(key)
+                          }
+                          className="inline-flex items-center gap-1 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
+                        >
+                          <MessageSquarePlus className="w-3 h-3" />
+                          <span>
+                            {savedParaNote ? "Sửa ghi chú đoạn" : "Ghi chú lề"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {savedParaNote && !isEditing && (
+                      <div className="ml-2 sm:ml-4 p-3.5 rounded-lg bg-[#f4f7f5] dark:bg-[#1a221e] border border-[#dce6df] dark:border-[#2c3a32] text-xs sm:text-sm text-[#1f4a3c] dark:text-[#a8cfc0] leading-relaxed">
+                        <span className="font-medium">Ghi chú của bạn: </span>
+                        {savedParaNote}
+                      </div>
+                    )}
+
+                    {isEditing && (
+                      <div className="ml-2 sm:ml-4 p-4 rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#1b1f1c] space-y-2.5">
+                        <textarea
+                          value={paraDraft}
+                          onChange={(e) => setParaDraft(e.target.value)}
+                          rows={2}
+                          maxLength={500}
+                          placeholder="Ghi ngắn suy nghĩ hoặc ví dụ của riêng bạn cho đoạn này..."
+                          className="w-full px-3 py-2 text-sm rounded-md border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                        />
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingParaKey(null)}
+                            className="px-3 py-1.5 text-xs text-[#5c5952] dark:text-[#9c9890] cursor-pointer"
+                          >
+                            Hủy
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => saveParaNote(key)}
+                            className="px-3.5 py-1.5 text-xs font-medium rounded-md bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] cursor-pointer"
+                          >
+                            Lưu ghi chú
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="pt-4 space-y-2.5">
@@ -501,52 +772,54 @@ export function SuttaReader({
           )}
         </article>
 
-        {/* Sticky Quiet Margin Rail */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-8">
-          <div className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
-            <h3 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
-              Từ vựng trong bài (bấm để xem)
-            </h3>
-            <div className="divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b]">
-              {relatedTerms.map((term) => {
-                const saved = savedTermIds.includes(term.id);
-                return (
-                  <button
-                    key={term.id}
-                    type="button"
-                    onClick={() => setActiveTerm(term)}
-                    className="w-full py-3 flex items-center justify-between text-left hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
-                  >
-                    <div>
-                      <span className="font-medium text-sm text-[#1e1d1a] dark:text-[#ece8e1]">
-                        {term.termVi}
-                      </span>
-                      {term.pali && (
-                        <span className="ml-2 text-xs italic text-[#5c5952] dark:text-[#9c9890]">
-                          {term.pali}
+        {/* Sticky Quiet Margin Rail (hidden in focus mode) */}
+        {!focusMode && (
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-8">
+            <div className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
+              <h3 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
+                Từ vựng trong bài (bấm để xem)
+              </h3>
+              <div className="divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b]">
+                {relatedTerms.map((term) => {
+                  const saved = savedTermIds.includes(term.id);
+                  return (
+                    <button
+                      key={term.id}
+                      type="button"
+                      onClick={() => setActiveTerm(term)}
+                      className="w-full py-3 flex items-center justify-between text-left hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
+                    >
+                      <div>
+                        <span className="font-medium text-sm text-[#1e1d1a] dark:text-[#ece8e1]">
+                          {term.termVi}
                         </span>
+                        {term.pali && (
+                          <span className="ml-2 text-xs italic text-[#5c5952] dark:text-[#9c9890]">
+                            {term.pali}
+                          </span>
+                        )}
+                      </div>
+                      {saved && (
+                        <Bookmark
+                          className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e] shrink-0"
+                          fill="currentColor"
+                        />
                       )}
-                    </div>
-                    {saved && (
-                      <Bookmark
-                        className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e] shrink-0"
-                        fill="currentColor"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div className="p-5 sm:p-6 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-3 text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
-            <p className="font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-              Nguồn tham khảo
-            </p>
-            <p>{lesson.traditionNote}</p>
-            <p>{lesson.sourceNote}</p>
-          </div>
-        </aside>
+            <div className="p-5 sm:p-6 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-3 text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+              <p className="font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                Nguồn tham khảo
+              </p>
+              <p>{lesson.traditionNote}</p>
+              <p>{lesson.sourceNote}</p>
+            </div>
+          </aside>
+        )}
       </div>
 
       {/* Inline Quick Term Lookup Modal */}

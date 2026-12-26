@@ -1,12 +1,27 @@
-import { useRef, useState } from "react";
-import { Cloud, Download, LogOut, Plus, Trash2, Upload } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  Check,
+  Cloud,
+  Download,
+  LogOut,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { WEEKEND_REFLECTIONS } from "../data/focusPaths";
 import { SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
 import { JournalEntry, SuttaLesson, UserProgress } from "../types/dharma";
 import { exportProgressJson, formatViTime } from "../utils/storage";
 import { RichText } from "./RichText";
+import { StudyGroupsView } from "./StudyGroupsView";
 
 interface JournalViewProps {
   progress: UserProgress;
+  uid: string | null;
   userEmail: string | null;
   userDisplayName: string | null;
   syncStatus: "local" | "syncing" | "synced" | "error";
@@ -14,13 +29,23 @@ interface JournalViewProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onImportProgress: (data: Partial<UserProgress>) => void;
-  onAddEntry: (title: string, content: string, application: string) => void;
+  onAddEntry: (
+    title: string,
+    content: string,
+    application: string,
+    tag?: string
+  ) => void;
+  onUpdateEntry: (
+    id: string,
+    patch: { title: string; content: string; application: string; tag: string }
+  ) => void;
   onDeleteEntry: (id: string) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
 }
 
 export function JournalView({
   progress,
+  uid,
   userEmail,
   userDisplayName,
   syncStatus,
@@ -29,25 +54,82 @@ export function JournalView({
   onSignOut,
   onImportProgress,
   onAddEntry,
+  onUpdateEntry,
   onDeleteEntry,
   onOpenLesson,
 }: JournalViewProps) {
+  const [sectionTab, setSectionTab] = useState<"personal" | "groups">(
+    "personal"
+  );
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [application, setApplication] = useState("");
+  const [tag, setTag] = useState("");
+
   const [filterType, setFilterType] = useState<"all" | JournalEntry["type"]>(
     "all"
   );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [summaryWindow, setSummaryWindow] = useState<"week" | "month">("week");
+  const [promptIndex, setPromptIndex] = useState(() =>
+    Math.floor(Date.now() / (7 * 86_400_000)) % WEEKEND_REFLECTIONS.length
+  );
+
+  // Inline entry editing
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [editApplication, setEditApplication] = useState("");
+  const [editTag, setEditTag] = useState("");
+
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
 
   const completedLessons = SUTTA_LESSONS.filter((s) =>
     progress.completedSuttaIds.includes(s.id)
   );
 
-  const filteredEntries = progress.journalEntries.filter((e) =>
-    filterType === "all" ? true : e.type === filterType
-  );
+  // Gentle non-guilt summary counts for last 7 / 30 days
+  const summaryStats = useMemo(() => {
+    const days = summaryWindow === "week" ? 7 : 30;
+    const cutoff = Date.now() - days * 86_400_000;
+    const recent = progress.journalEntries.filter((e) => {
+      const t = Date.parse(e.date);
+      return Number.isFinite(t) && t >= cutoff;
+    });
+    return {
+      totalNotes: recent.length,
+      quotes: recent.filter((e) => e.type === "quote").length,
+      quickPractices: recent.filter((e) => e.type === "quick").length,
+      lessonsLogged: recent.filter((e) => e.type === "lesson").length,
+    };
+  }, [progress.journalEntries, summaryWindow]);
+
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return progress.journalEntries.filter((e) => {
+      if (filterType !== "all" && e.type !== filterType) return false;
+      if (!q) return true;
+      return (
+        e.title.toLowerCase().includes(q) ||
+        e.content.toLowerCase().includes(q) ||
+        (e.application || "").toLowerCase().includes(q) ||
+        (e.tag || "").toLowerCase().includes(q) ||
+        (e.refCode || "").toLowerCase().includes(q)
+      );
+    });
+  }, [progress.journalEntries, filterType, searchQuery]);
+
+  const currentPrompt = WEEKEND_REFLECTIONS[promptIndex % WEEKEND_REFLECTIONS.length];
+
+  const handleUsePrompt = () => {
+    setTitle("Tự soi nhẹ cuối tuần");
+    setContent(`${currentPrompt}\n\n`);
+    setTag("Cuối tuần");
+    composerRef.current?.focus();
+    composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,11 +137,32 @@ export function JournalView({
     onAddEntry(
       title.trim() || "Ghi chép tu học hôm nay",
       content.trim(),
-      application.trim()
+      application.trim(),
+      tag.trim() || undefined
     );
     setTitle("");
     setContent("");
     setApplication("");
+    setTag("");
+  };
+
+  const startEdit = (entry: JournalEntry) => {
+    setEditingId(entry.id);
+    setEditTitle(entry.title);
+    setEditContent(entry.content);
+    setEditApplication(entry.application || "");
+    setEditTag(entry.tag || "");
+  };
+
+  const saveEdit = (id: string) => {
+    if (!editTitle.trim() || !editContent.trim()) return;
+    onUpdateEntry(id, {
+      title: editTitle.trim().slice(0, 200),
+      content: editContent.trim().slice(0, 8000),
+      application: editApplication.trim().slice(0, 600),
+      tag: editTag.trim().slice(0, 60),
+    });
+    setEditingId(null);
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,315 +192,586 @@ export function JournalView({
             Sổ tay học Pháp hằng ngày
           </h1>
           <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
-            Lưu giữ riêng tư các bài kinh đã học, bài thực tập 5 phút, ghi chép cá nhân và lời chia sẻ từ phòng Học 1:1.
+            Lưu giữ riêng tư các bài kinh đã học, câu kinh tô sáng, ghi chép cá nhân và sinh hoạt nhẹ nhàng trong nhóm học chung.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <input
-            ref={importRef}
-            type="file"
-            accept="application/json"
-            onChange={handleImportFile}
-            className="hidden"
-            aria-hidden="true"
-          />
+        {/* Segmented tab switcher */}
+        <div
+          role="tablist"
+          aria-label="Chọn khu vực Sổ tay"
+          className="inline-flex items-center p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start sm:self-auto"
+        >
           <button
             type="button"
-            onClick={() => importRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            role="tab"
+            aria-selected={sectionTab === "personal"}
+            onClick={() => setSectionTab("personal")}
+            className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              sectionTab === "personal"
+                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                : "text-[#5c5952] dark:text-[#a8a49c]"
+            }`}
           >
-            <Upload className="w-3.5 h-3.5" />
-            <span>Nhập sao lưu</span>
+            Sổ cá nhân
           </button>
           <button
             type="button"
-            onClick={() => exportProgressJson(progress)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            role="tab"
+            aria-selected={sectionTab === "groups"}
+            onClick={() => setSectionTab("groups")}
+            className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              sectionTab === "groups"
+                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                : "text-[#5c5952] dark:text-[#a8a49c]"
+            }`}
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Sao lưu .json</span>
+            Nhóm học chung
           </button>
         </div>
       </div>
 
-      {importNotice && (
-        <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-          {importNotice}
-        </p>
-      )}
+      {sectionTab === "groups" ? (
+        <StudyGroupsView
+          uid={uid}
+          displayName={userDisplayName}
+          journalEntries={progress.journalEntries}
+          onSignIn={onSignIn}
+        />
+      ) : (
+        <div className="space-y-10">
+          {/* Backup / Restore Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {importNotice ? (
+              <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                {importNotice}
+              </p>
+            ) : (
+              <span className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                {progress.journalEntries.length} trang sổ ·{" "}
+                {completedLessons.length}/{SUTTA_LESSONS.length} bài kinh đã đọc
+              </span>
+            )}
 
-      {/* Account & Cloud Sync Card */}
-      <section className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1a221e] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-            <Cloud className="w-4 h-4" />
-            <span>
-              {userEmail
-                ? syncStatus === "syncing"
-                  ? "Đang đồng bộ đám mây..."
-                  : syncStatus === "error"
-                  ? "Đồng bộ tạm gián đoạn"
-                  : "Đã bật đồng bộ Laptop & iPad"
-                : "Chế độ lưu riêng trên máy này"}
-            </span>
-          </div>
-          {userEmail ? (
-            <p className="text-sm text-[#1e1d1a] dark:text-[#ece8e1]">
-              Tài khoản:{" "}
-              <strong>{userDisplayName || userEmail}</strong>{" "}
-              {userDisplayName && (
-                <span className="text-[#5c5952] dark:text-[#a8a49c] text-xs">
-                  ({userEmail})
-                </span>
-              )}
-            </p>
-          ) : (
-            <p className="text-sm text-[#5c5952] dark:text-[#a8a49c] max-w-[58ch]">
-              Đăng nhập bằng Google để tự động đồng bộ tiến độ học, flashcards đã nhớ, từ vựng đã lưu và toàn bộ Sổ tay giữa Laptop và iPad.
-            </p>
-          )}
-          {syncError && (
-            <p className="text-xs text-[#8b4531] dark:text-[#d88f7a]">
-              {syncError}
-            </p>
-          )}
-        </div>
-
-        <div className="shrink-0">
-          {userEmail ? (
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Đăng xuất</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onSignIn}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Cloud className="w-4 h-4" />
-              <span>Đăng nhập Google</span>
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* Systematic summary of learned knowledge */}
-      <section className="space-y-4">
-        <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-          Hệ thống hóa kiến thức đã học ({completedLessons.length}/
-          {SUTTA_LESSONS.length} bài)
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {SUTTA_THEMES.map((theme) => {
-            const themeLessons = SUTTA_LESSONS.filter(
-              (s) => s.themeId === theme.id
-            );
-            const doneCount = themeLessons.filter((s) =>
-              progress.completedSuttaIds.includes(s.id)
-            ).length;
-            return (
-              <div
-                key={theme.id}
-                className="p-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-1.5"
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={importRef}
+                type="file"
+                accept="application/json"
+                onChange={handleImportFile}
+                className="hidden"
+                aria-hidden="true"
+              />
+              <button
+                type="button"
+                onClick={() => importRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <div className="flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890]">
-                  <span>{theme.name}</span>
-                  <span className="font-mono tabular-nums text-[#1f4a3c] dark:text-[#89bda8]">
-                    {doneCount}/{themeLessons.length}
-                  </span>
-                </div>
-                <div className="h-1 rounded-full bg-[#e4dfd6] dark:bg-[#2a2f2b] overflow-hidden">
-                  <div
-                    className="h-full bg-[#1f4a3c] dark:bg-[#78ad98]"
-                    style={{
-                      width: `${
-                        themeLessons.length > 0
-                          ? (doneCount / themeLessons.length) * 100
-                          : 0
-                      }%`,
-                    }}
-                  />
+                <Upload className="w-3.5 h-3.5" />
+                <span>Nhập sao lưu</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => exportProgressJson(progress)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Sao lưu .json</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Account & Cloud Sync Card */}
+          <section className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1a221e] flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                <Cloud className="w-4 h-4" />
+                <span>
+                  {userEmail
+                    ? syncStatus === "syncing"
+                      ? "Đang đồng bộ đám mây..."
+                      : syncStatus === "error"
+                      ? "Đồng bộ tạm gián đoạn"
+                      : "Đã bật đồng bộ Laptop & iPad"
+                    : "Chế độ lưu riêng trên máy này"}
+                </span>
+              </div>
+              {userEmail ? (
+                <p className="text-sm text-[#1e1d1a] dark:text-[#ece8e1]">
+                  Tài khoản: <strong>{userDisplayName || userEmail}</strong>{" "}
+                  {userDisplayName && (
+                    <span className="text-[#5c5952] dark:text-[#a8a49c] text-xs">
+                      ({userEmail})
+                    </span>
+                  )}
+                </p>
+              ) : (
+                <p className="text-sm text-[#5c5952] dark:text-[#a8a49c] max-w-[58ch]">
+                  Đăng nhập bằng Google để tự động đồng bộ tiến độ học, ghi chú lề từng đoạn, flashcards và toàn bộ Sổ tay giữa Laptop và iPad.
+                </p>
+              )}
+              {syncError && (
+                <p className="text-xs text-[#8b4531] dark:text-[#d88f7a]">
+                  {syncError}
+                </p>
+              )}
+            </div>
+
+            <div className="shrink-0">
+              {userEmail ? (
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Đăng xuất</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onSignIn}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Cloud className="w-4 h-4" />
+                  <span>Đăng nhập Google</span>
+                </button>
+              )}
+            </div>
+          </section>
+
+          {/* Gentle Weekly / Monthly Journey Summary + Weekend Reflection */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <section className="lg:col-span-7 p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                  Nhịp học nhẹ nhàng
+                </h2>
+                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]">
+                  {(
+                    [
+                      ["week", "7 ngày qua"],
+                      ["month", "30 ngày qua"],
+                    ] as const
+                  ).map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setSummaryWindow(val)}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                        summaryWindow === val
+                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                          : "text-[#5c5952] dark:text-[#a8a49c]"
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* Quick Daily Reflection Form */}
-      <section className="p-6 sm:p-8 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
-        <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-          Ghi lại một điều học & vận dụng hôm nay
-        </h2>
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={200}
-            placeholder="Tiêu đề ngắn (ví dụ: Dừng 3 giây trước khi trả lời...)"
-            aria-label="Tiêu đề ghi chép"
-            className="w-full min-h-[42px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
-          />
-          <textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            maxLength={8000}
-            rows={3}
-            placeholder="Hôm nay mình học được điều gì, hoặc đã quan sát thấy tâm mình phản ứng thế nào?"
-            aria-label="Nội dung ghi chép"
-            className="w-full p-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c] leading-relaxed"
-          />
-          <input
-            type="text"
-            value={application}
-            onChange={(e) => setApplication(e.target.value)}
-            maxLength={600}
-            placeholder="Bước nhỏ mình muốn tiếp tục thử ngày mai (không bắt buộc)"
-            aria-label="Ứng dụng tiếp theo"
-            className="w-full min-h-[42px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
-          />
-          <div className="pt-1">
-            <button
-              type="submit"
-              disabled={!content.trim()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] disabled:opacity-50 text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer disabled:cursor-not-allowed"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Lưu vào Sổ tay</span>
-            </button>
-          </div>
-        </form>
-      </section>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b] pt-4">
+                <div>
+                  <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                    Trang ghi chép
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+                    {summaryStats.totalNotes}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                    Bài kinh ghi nhận
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+                    {summaryStats.lessonsLogged}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                    Thực tập 5 phút
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+                    {summaryStats.quickPractices}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                    Câu kinh đã lưu
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+                    {summaryStats.quotes}
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                Không chấm điểm hay đếm chuỗi ngày. Học đều hay học chậm một chút đều quý như nhau.
+              </p>
+            </section>
 
-      {/* Journal Timeline */}
-      <section className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3">
-          <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-            Trang sổ đã lưu ({filteredEntries.length})
-          </h2>
-
-          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]">
-            {(
-              [
-                ["all", "Tất cả"],
-                ["lesson", "Bài kinh"],
-                ["quick", "5 phút"],
-                ["reflection", "Tự ghi"],
-                ["guide", "Học 1:1"],
-              ] as const
-            ).map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setFilterType(val)}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  filterType === val
-                    ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                    : "text-[#5c5952] dark:text-[#a8a49c]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {filteredEntries.length === 0 ? (
-          <div className="py-12 text-center border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl text-sm text-[#5c5952] dark:text-[#a8a49c]">
-            Chưa có dòng ghi chép nào ở mục này. Hoàn thành một bài kinh, bài thực tập 5 phút hoặc viết vài dòng bên trên để bắt đầu.
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredEntries.map((entry) => {
-              const typeLabel =
-                entry.type === "lesson"
-                  ? "Bài kinh"
-                  : entry.type === "guide"
-                  ? "Học 1:1"
-                  : entry.type === "quick"
-                  ? "Thực tập 5 phút"
-                  : "Tự ghi";
-              const linkedLesson = entry.suttaId
-                ? SUTTA_LESSONS.find((s) => s.id === entry.suttaId)
-                : undefined;
-
-              return (
-                <article
-                  key={entry.id}
-                  className="p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-3"
+            <section className="lg:col-span-5 p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f2efe9] dark:bg-[#1f2320] flex flex-col justify-between space-y-4">
+              <div className="space-y-2.5">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Gợi ý tự soi cuối tuần</span>
+                </p>
+                <p className="font-serif text-lg leading-relaxed text-[#1e1d1a] dark:text-[#ece8e1] italic">
+                  “{currentPrompt}”
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPromptIndex((i) => (i + 1) % WEEKEND_REFLECTIONS.length)
+                  }
+                  className="text-xs text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
                 >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#5c5952] dark:text-[#9c9890]">
-                        <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e]">
-                          {typeLabel}
-                        </span>
-                        {entry.refCode && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono">{entry.refCode}</span>
-                          </>
-                        )}
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">
-                          {formatViTime(entry.date)}
-                        </span>
-                      </div>
-                      <h3 className="font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                        {entry.title}
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteEntry(entry.id)}
-                      aria-label="Xóa ghi chép"
-                      className="p-2 rounded-lg text-[#868178] hover:text-[#8b4531] dark:hover:text-[#d88f7a] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {entry.type === "guide" ? (
-                    <RichText
-                      content={entry.content}
-                      className="text-sm text-[#2b2926] dark:text-[#d6d1c9] font-serif"
-                    />
-                  ) : (
-                    <p className="text-sm leading-relaxed text-[#2b2926] dark:text-[#d6d1c9] whitespace-pre-wrap">
-                      {entry.content}
-                    </p>
-                  )}
-
-                  {entry.application && (
-                    <p className="text-sm text-[#1f4a3c] dark:text-[#89bda8] pt-2 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b]">
-                      <strong className="font-medium">Thực hành hôm nay: </strong>
-                      {entry.application}
-                    </p>
-                  )}
-
-                  {linkedLesson && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenLesson(linkedLesson)}
-                      className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
-                    >
-                      Mở lại bài kinh {linkedLesson.refCode} →
-                    </button>
-                  )}
-                </article>
-              );
-            })}
+                  Đổi câu hỏi khác
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUsePrompt}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+                >
+                  Viết theo gợi ý này
+                </button>
+              </div>
+            </section>
           </div>
-        )}
-      </section>
+
+          {/* Systematic summary of learned knowledge */}
+          <section className="space-y-4">
+            <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+              Hệ thống hóa kiến thức đã học ({completedLessons.length}/
+              {SUTTA_LESSONS.length} bài)
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {SUTTA_THEMES.map((theme) => {
+                const themeLessons = SUTTA_LESSONS.filter(
+                  (s) => s.themeId === theme.id
+                );
+                const doneCount = themeLessons.filter((s) =>
+                  progress.completedSuttaIds.includes(s.id)
+                ).length;
+                return (
+                  <div
+                    key={theme.id}
+                    className="p-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890]">
+                      <span>{theme.name}</span>
+                      <span className="font-mono tabular-nums text-[#1f4a3c] dark:text-[#89bda8]">
+                        {doneCount}/{themeLessons.length}
+                      </span>
+                    </div>
+                    <div className="h-1 rounded-full bg-[#e4dfd6] dark:bg-[#2a2f2b] overflow-hidden">
+                      <div
+                        className="h-full bg-[#1f4a3c] dark:bg-[#78ad98]"
+                        style={{
+                          width: `${
+                            themeLessons.length > 0
+                              ? (doneCount / themeLessons.length) * 100
+                              : 0
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Quick Daily Reflection Form */}
+          <section className="p-6 sm:p-8 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
+            <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+              Ghi lại một điều học & vận dụng hôm nay
+            </h2>
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  maxLength={200}
+                  placeholder="Tiêu đề ngắn (ví dụ: Dừng 3 giây trước khi trả lời...)"
+                  aria-label="Tiêu đề ghi chép"
+                  className="sm:col-span-2 w-full min-h-[42px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                />
+                <input
+                  type="text"
+                  value={tag}
+                  onChange={(e) => setTag(e.target.value)}
+                  maxLength={60}
+                  placeholder="Chủ đề (vd: Gia đình, Bớt giận)"
+                  aria-label="Chủ đề ghi chép"
+                  className="w-full min-h-[42px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                />
+              </div>
+              <textarea
+                ref={composerRef}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                maxLength={8000}
+                rows={3}
+                placeholder="Hôm nay mình học được điều gì, hoặc đã quan sát thấy tâm mình phản ứng thế nào?"
+                aria-label="Nội dung ghi chép"
+                className="w-full p-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c] leading-relaxed"
+              />
+              <input
+                type="text"
+                value={application}
+                onChange={(e) => setApplication(e.target.value)}
+                maxLength={600}
+                placeholder="Bước nhỏ mình muốn tiếp tục thử ngày mai (không bắt buộc)"
+                aria-label="Ứng dụng tiếp theo"
+                className="w-full min-h-[42px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+              />
+              <div className="pt-1">
+                <button
+                  type="submit"
+                  disabled={!content.trim()}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] disabled:opacity-50 text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Lưu vào Sổ tay</span>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {/* Journal Timeline with Search & Filter */}
+          <section className="space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+              <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                Trang sổ đã lưu ({filteredEntries.length})
+              </h2>
+
+              <div className="relative w-full md:w-72">
+                <Search className="w-3.5 h-3.5 text-[#868178] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm trong ghi chép, chủ đề, mã kinh..."
+                  aria-label="Tìm kiếm trong Sổ tay"
+                  className="w-full min-h-[38px] pl-9 pr-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                />
+              </div>
+            </div>
+
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]">
+              {(
+                [
+                  ["all", "Tất cả"],
+                  ["lesson", "Bài kinh"],
+                  ["quote", "Trích dẫn"],
+                  ["quick", "5 phút"],
+                  ["reflection", "Tự ghi"],
+                  ["guide", "Học 1:1"],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setFilterType(val)}
+                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    filterType === val
+                      ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                      : "text-[#5c5952] dark:text-[#a8a49c]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {filteredEntries.length === 0 ? (
+              <div className="py-12 text-center border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl text-sm text-[#5c5952] dark:text-[#a8a49c]">
+                {searchQuery.trim()
+                  ? "Không tìm thấy trang sổ nào khớp từ khóa này."
+                  : "Chưa có dòng ghi chép nào ở mục này. Hoàn thành một bài kinh, tô sáng câu hay hoặc viết vài dòng bên trên để bắt đầu."}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredEntries.map((entry) => {
+                  const typeLabel =
+                    entry.type === "lesson"
+                      ? "Bài kinh"
+                      : entry.type === "quote"
+                      ? "Trích dẫn"
+                      : entry.type === "guide"
+                      ? "Học 1:1"
+                      : entry.type === "quick"
+                      ? "Thực tập 5 phút"
+                      : "Tự ghi";
+                  const linkedLesson = entry.suttaId
+                    ? SUTTA_LESSONS.find((s) => s.id === entry.suttaId)
+                    : undefined;
+                  const isEditing = editingId === entry.id;
+
+                  return (
+                    <article
+                      key={entry.id}
+                      className="p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-3"
+                    >
+                      {isEditing ? (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input
+                              type="text"
+                              value={editTitle}
+                              onChange={(e) => setEditTitle(e.target.value)}
+                              maxLength={200}
+                              aria-label="Sửa tiêu đề"
+                              className="sm:col-span-2 w-full min-h-[40px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1]"
+                            />
+                            <input
+                              type="text"
+                              value={editTag}
+                              onChange={(e) => setEditTag(e.target.value)}
+                              maxLength={60}
+                              placeholder="Chủ đề"
+                              aria-label="Sửa chủ đề"
+                              className="w-full min-h-[40px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1]"
+                            />
+                          </div>
+                          <textarea
+                            value={editContent}
+                            onChange={(e) => setEditContent(e.target.value)}
+                            maxLength={8000}
+                            rows={4}
+                            aria-label="Sửa nội dung"
+                            className="w-full p-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1]"
+                          />
+                          <input
+                            type="text"
+                            value={editApplication}
+                            onChange={(e) => setEditApplication(e.target.value)}
+                            maxLength={600}
+                            placeholder="Thực hành hôm nay..."
+                            aria-label="Sửa phần thực hành"
+                            className="w-full min-h-[40px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1]"
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>Hủy</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => saveEdit(entry.id)}
+                              className="inline-flex items-center gap-1 px-4 py-1.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Lưu thay đổi</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#5c5952] dark:text-[#9c9890]">
+                                <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                                  {typeLabel}
+                                </span>
+                                {entry.tag && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="text-[#1f4a3c] dark:text-[#89bda8]">
+                                      {entry.tag}
+                                    </span>
+                                  </>
+                                )}
+                                {entry.refCode && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="font-mono">{entry.refCode}</span>
+                                  </>
+                                )}
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums">
+                                  {formatViTime(entry.date)}
+                                </span>
+                              </div>
+                              <h3 className="font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                                {entry.title}
+                              </h3>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => startEdit(entry)}
+                                aria-label="Sửa ghi chép"
+                                className="p-2 rounded-lg text-[#868178] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDeleteEntry(entry.id)}
+                                aria-label="Xóa ghi chép"
+                                className="p-2 rounded-lg text-[#868178] hover:text-[#8b4531] dark:hover:text-[#d88f7a] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {entry.type === "guide" ? (
+                            <RichText
+                              content={entry.content}
+                              className="text-sm text-[#2b2926] dark:text-[#d6d1c9] font-serif"
+                            />
+                          ) : (
+                            <p
+                              className={`text-sm leading-relaxed whitespace-pre-wrap ${
+                                entry.type === "quote"
+                                  ? "font-serif italic text-[#1e1d1a] dark:text-[#f0ece4]"
+                                  : "text-[#2b2926] dark:text-[#d6d1c9]"
+                              }`}
+                            >
+                              {entry.type === "quote"
+                                ? `“${entry.content}”`
+                                : entry.content}
+                            </p>
+                          )}
+
+                          {entry.application && (
+                            <p className="text-sm text-[#1f4a3c] dark:text-[#89bda8] pt-2 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b]">
+                              <strong className="font-medium">
+                                Thực hành hôm nay:{" "}
+                              </strong>
+                              {entry.application}
+                            </p>
+                          )}
+
+                          {linkedLesson && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenLesson(linkedLesson)}
+                              className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
+                            >
+                              Mở lại bài kinh {linkedLesson.refCode} →
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

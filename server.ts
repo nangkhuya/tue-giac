@@ -52,7 +52,10 @@ interface DharmaGuideRequestBody {
 
 interface TtsRequestBody {
   text: string;
+  voice?: string;
 }
+
+const ALLOWED_TTS_VOICES = new Set(["Kore", "Charon", "Zephyr"]);
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -269,6 +272,10 @@ app.post("/api/tts", async (req, res) => {
 
     const body = req.body as Partial<TtsRequestBody>;
     const text = typeof body.text === "string" ? body.text.trim() : "";
+    const voice =
+      typeof body.voice === "string" && ALLOWED_TTS_VOICES.has(body.voice)
+        ? body.voice
+        : "Kore";
 
     if (!text) {
       res.status(400).json({ error: "Không có nội dung để đọc." });
@@ -297,7 +304,7 @@ app.post("/api/tts", async (req, res) => {
         speech_config: [
           {
             language: "vi-VN",
-            voice: "Kore",
+            voice,
           },
         ],
       },
