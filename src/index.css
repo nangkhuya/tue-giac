@@ -5,6 +5,7 @@
   --font-serif: "Lora", Georgia, Cambria, serif;
   --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-ornament: "Noto Serif Tibetan", "Kailasa", "Tibetan Machine Uni", "Lora", serif;
 
   --color-paper: #faf8f4;
   --color-surface: #ffffff;
@@ -89,6 +90,69 @@
   h3 {
     text-wrap: balance;
   }
+
+  /* Justify body paragraphs and reading list items across main views & dialogs */
+  main p:not(.text-center):not(.text-right):not(.text-left):not(.truncate):not(.tabular-nums):not(.whitespace-nowrap):not(.uppercase):not(.font-mono):not(.flex):not(.inline-flex):not(.text-\[10px\]):not(.text-\[11px\]):not(.no-justify),
+  main article p:not(.text-center):not(.text-right):not(.text-left):not(.truncate):not(.tabular-nums):not(.whitespace-nowrap):not(.uppercase):not(.font-mono):not(.flex):not(.inline-flex):not(.text-\[10px\]):not(.text-\[11px\]):not(.no-justify),
+  [role="dialog"] p:not(.text-center):not(.text-right):not(.text-left):not(.truncate):not(.tabular-nums):not(.whitespace-nowrap):not(.uppercase):not(.font-mono):not(.flex):not(.inline-flex):not(.text-\[10px\]):not(.text-\[11px\]):not(.no-justify),
+  main ul li:not(.text-center):not(.text-left):not(.whitespace-nowrap),
+  main ol li:not(.text-center):not(.text-left):not(.whitespace-nowrap),
+  blockquote {
+    text-align: justify;
+    text-justify: inter-word;
+  }
+
+  /* Keep footer description gently justified while keeping UI controls natural */
+  footer p.leading-relaxed {
+    text-align: justify;
+    text-justify: inter-word;
+  }
+
+  /* Restore intentional center/right alignment inherited from container elements */
+  main .text-center p,
+  main .text-center li,
+  [role="dialog"] .text-center p,
+  [role="dialog"] .text-center li {
+    text-align: center;
+  }
+
+  main .text-right p,
+  main .text-right li {
+    text-align: right;
+  }
+}
+
+/* Auspicious Tibetan opening symbol (yig mgo) before major headings */
+main h1:not(.tabular-nums)::before,
+main h2.font-serif:not(.tabular-nums)::before,
+[role="dialog"] h2.font-serif:not(.tabular-nums)::before,
+.heading-ornament::before {
+  content: "༄༅";
+  font-family: var(--font-ornament);
+  font-weight: 400;
+  font-style: normal;
+  color: #8a6a33;
+  opacity: 0.9;
+  font-size: 0.88em;
+  line-height: 1;
+  margin-right: 0.42em;
+  vertical-align: 0.04em;
+  display: inline-block;
+  letter-spacing: 0;
+}
+
+.dark main h1:not(.tabular-nums)::before,
+.dark main h2.font-serif:not(.tabular-nums)::before,
+.dark [role="dialog"] h2.font-serif:not(.tabular-nums)::before,
+.dark .heading-ornament::before {
+  color: #c9a96e;
+}
+
+.sepia main h1:not(.tabular-nums)::before,
+.sepia main h2.font-serif:not(.tabular-nums)::before,
+.sepia [role="dialog"] h2.font-serif:not(.tabular-nums)::before,
+.sepia .heading-ornament::before {
+  color: #7c5824;
 }
 
 .tabular-nums {
@@ -99,6 +163,8 @@
   font-family: var(--font-serif);
   line-height: 1.85;
   max-width: 68ch;
+  text-align: justify;
+  text-justify: inter-word;
 }
 
 @media (prefers-reduced-motion: reduce) {

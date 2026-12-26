@@ -67,7 +67,7 @@ export function RichText({ content, className = "" }: RichTextProps) {
       blocks.push(
         <h4
           key={index}
-          className="font-serif font-semibold text-lg text-[#1e1d1a] dark:text-[#ece8e1] mt-5 mb-2"
+          className="heading-ornament font-serif font-semibold text-lg text-[#1e1d1a] dark:text-[#ece8e1] mt-5 mb-2"
         >
           {renderInline(line.slice(4))}
         </h4>
@@ -80,7 +80,7 @@ export function RichText({ content, className = "" }: RichTextProps) {
       blocks.push(
         <h3
           key={index}
-          className="font-serif font-semibold text-xl text-[#1e1d1a] dark:text-[#ece8e1] mt-6 mb-2"
+          className="heading-ornament font-serif font-semibold text-xl text-[#1e1d1a] dark:text-[#ece8e1] mt-6 mb-2"
         >
           {renderInline(line.slice(3))}
         </h3>

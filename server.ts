@@ -355,6 +355,32 @@ async function startServer() {
       },
       appType: "spa",
     });
+
+    // When HMR is disabled behind the Cloud Run preview proxy, Vite 8's
+    // /@vite/client still tries to open a WebSocket to port 24678. Intercept
+    // /@vite/client in dev so CSS/HMR exports stay intact without throwing
+    // "Error: WebSocket closed without opened."
+    app.get("/@vite/client", async (_req, res, next) => {
+      try {
+        const result = await vite.transformRequest("/@vite/client");
+        if (!result?.code) {
+          next();
+          return;
+        }
+        const patched = result.code
+          .replace("await wsTransport.connect(handlers);", "return;")
+          .replace("await wsTransport.disconnect();", "return;")
+          .replace("wsTransport.send(data);", "return;");
+        res
+          .status(200)
+          .set("Cache-Control", "no-store")
+          .type("application/javascript; charset=utf-8")
+          .send(patched);
+      } catch {
+        next();
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, "dist");
