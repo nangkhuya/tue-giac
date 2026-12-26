@@ -6,6 +6,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
   selectedLevel: "beginner",
   completedSuttaIds: [],
   savedTermIds: ["citta", "sati"],
+  flashcardMasteredIds: [],
   journalEntries: [],
   quizAttempts: [],
   fontSize: "normal",
@@ -29,6 +30,9 @@ export function loadProgress(): UserProgress {
         : [],
       savedTermIds: Array.isArray(parsed.savedTermIds)
         ? parsed.savedTermIds.filter((x): x is string => typeof x === "string")
+        : [],
+      flashcardMasteredIds: Array.isArray(parsed.flashcardMasteredIds)
+        ? parsed.flashcardMasteredIds.filter((x): x is string => typeof x === "string")
         : [],
       journalEntries: Array.isArray(parsed.journalEntries)
         ? parsed.journalEntries.filter(isValidJournalEntry)

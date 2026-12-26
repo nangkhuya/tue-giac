@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Private learning preferences and bounded progress lists synced across Laptop and iPad for a single user. Contains zero PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "selectedLevel": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced"],
+          "description": "Selected study tier."
+        },
+        "fontSize": {
+          "type": "string",
+          "enum": ["normal", "large"],
+          "description": "Preferred reading font size."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "description": "Preferred color theme."
+        },
+        "completedSuttaIds": {
+          "type": "array",
+          "description": "Bounded list of completed sutta lesson IDs (max 100)."
+        },
+        "savedTermIds": {
+          "type": "array",
+          "description": "Bounded list of bookmarked glossary term IDs (max 200)."
+        },
+        "flashcardMasteredIds": {
+          "type": "array",
+          "description": "Bounded list of mastered flashcard IDs (max 200)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set once on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every write."
+        }
+      },
+      "required": [
+        "ownerId",
+        "selectedLevel",
+        "fontSize",
+        "themeMode",
+        "completedSuttaIds",
+        "savedTermIds",
+        "flashcardMasteredIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Private daily Dharma reflection, lesson completion note, or saved 1:1 teacher response.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["lesson", "reflection", "guide", "quick"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "application": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "suttaId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "refCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "type", "title", "content", "date", "createdAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Private record of a completed weekly or monthly Dharma review quiz.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scopeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "correctCount": {
+          "type": "integer"
+        },
+        "totalCount": {
+          "type": "integer"
+        },
+        "reviewedTopics": {
+          "type": "array",
+          "description": "Bounded list of reviewed reference codes (max 30)."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "scopeLabel",
+        "correctCount",
+        "totalCount",
+        "reviewedTopics",
+        "date",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "User-owned study preferences and bounded progress lists."
+    },
+    "/users/{userId}/journal/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "User-owned daily Dharma journal entries subcollection."
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "User-owned review quiz history subcollection."
+    }
+  }
+}

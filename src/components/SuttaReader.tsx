@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
   Check,
   Clock,
+  Loader2,
+  Square,
   Type,
+  Volume2,
   X,
 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
@@ -25,6 +28,8 @@ interface SuttaReaderProps {
   onAskTeacher: (prompt: string) => void;
 }
 
+type AudioSection = "excerpt" | "lecture";
+
 export function SuttaReader({
   lesson,
   isCompleted,
@@ -42,12 +47,120 @@ export function SuttaReader({
   const [savedNotice, setSavedNotice] = useState(false);
   const [activeTerm, setActiveTerm] = useState<GlossaryTerm | null>(null);
 
+  // Audio Reading (Vietnamese TTS via server /api/tts)
+  const [loadingAudio, setLoadingAudio] = useState<AudioSection | null>(null);
+  const [playingSection, setPlayingSection] = useState<AudioSection | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Map<string, string>>(new Map());
+
+  const stopAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    setPlayingSection(null);
+  };
+
   useEffect(() => {
     setNote("");
     setApplication("");
     setSavedNotice(false);
     setActiveTerm(null);
+    setAudioError(null);
+    stopAudio();
   }, [lesson.id]);
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      audioCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
+      audioCacheRef.current.clear();
+    };
+  }, []);
+
+  const playSection = async (section: AudioSection) => {
+    if (playingSection === section) {
+      stopAudio();
+      return;
+    }
+
+    stopAudio();
+    setAudioError(null);
+
+    const cacheKey = `${lesson.id}:${section}`;
+    const cachedUrl = audioCacheRef.current.get(cacheKey);
+    if (cachedUrl) {
+      const audio = new Audio(cachedUrl);
+      audioRef.current = audio;
+      setPlayingSection(section);
+      audio.onended = () => setPlayingSection(null);
+      audio.onerror = () => {
+        setPlayingSection(null);
+        setAudioError("Không thể phát âm thanh trên thiết bị này.");
+      };
+      await audio.play().catch(() => {
+        setPlayingSection(null);
+      });
+      return;
+    }
+
+    const textToRead =
+      section === "excerpt"
+        ? `${lesson.title}. Tóm tắt cốt lõi: ${lesson.summary}. Trích yếu lời kinh: ${lesson.excerptVi}`
+        : `Giải thích bài ${lesson.title}. ${lesson.teacherExplanation.join(" ")} Bài thực tập hôm nay: ${lesson.dailyPractice.title}. ${lesson.dailyPractice.steps.join(" ")}`;
+
+    setLoadingAudio(section);
+    try {
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: textToRead }),
+      });
+
+      const data = (await res.json()) as {
+        audioBase64?: string;
+        mimeType?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.audioBase64) {
+        setAudioError(
+          data.error || "Chưa tạo được giọng đọc cho phần này. Bạn thử lại nhé."
+        );
+        return;
+      }
+
+      const binary = atob(data.audioBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: data.mimeType || "audio/wav" });
+      const url = URL.createObjectURL(blob);
+      audioCacheRef.current.set(cacheKey, url);
+
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      setPlayingSection(section);
+      audio.onended = () => setPlayingSection(null);
+      audio.onerror = () => {
+        setPlayingSection(null);
+        setAudioError("Không thể phát đoạn âm thanh này.");
+      };
+      await audio.play().catch(() => {
+        setPlayingSection(null);
+      });
+    } catch {
+      setAudioError("Kết nối tạm gián đoạn khi tải giọng đọc tiếng Việt.");
+    } finally {
+      setLoadingAudio(null);
+    }
+  };
 
   const relatedTerms = lesson.termIds
     .map((id) => GLOSSARY_TERMS.find((t) => t.id === id))
@@ -83,7 +196,7 @@ export function SuttaReader({
           <span>Quay lại</span>
         </button>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={onToggleFontSize}
@@ -133,6 +246,55 @@ export function SuttaReader({
             <p className="text-sm text-[#5c5952] dark:text-[#9c9890] italic">
               {lesson.paliTitle} — {lesson.collection}
             </p>
+
+            {/* Vietnamese Audio Reading Controls */}
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={loadingAudio !== null}
+                onClick={() => playSection("excerpt")}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {loadingAudio === "excerpt" ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : playingSection === "excerpt" ? (
+                  <Square className="w-3 h-3 fill-current" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                )}
+                <span>
+                  {playingSection === "excerpt"
+                    ? "Dừng nghe tóm tắt & kinh"
+                    : "Nghe tóm tắt & lời kinh"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={loadingAudio !== null}
+                onClick={() => playSection("lecture")}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {loadingAudio === "lecture" ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : playingSection === "lecture" ? (
+                  <Square className="w-3 h-3 fill-current" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                )}
+                <span>
+                  {playingSection === "lecture"
+                    ? "Dừng nghe bài giảng"
+                    : "Nghe bài giảng & thực tập"}
+                </span>
+              </button>
+            </div>
+
+            {audioError && (
+              <p role="alert" className="text-xs text-[#8b4531] dark:text-[#d88f7a]">
+                {audioError}
+              </p>
+            )}
           </header>
 
           {/* 1. Concise Summary */}
@@ -150,7 +312,13 @@ export function SuttaReader({
             <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
               {lesson.excerptLabel}
             </p>
-            <blockquote className={`font-serif italic text-[#1e1d1a] dark:text-[#f0ece4] max-w-[65ch] ${fontSize === "large" ? "text-[20px] leading-[1.8]" : "text-[18px] leading-[1.78]"}`}>
+            <blockquote
+              className={`font-serif italic text-[#1e1d1a] dark:text-[#f0ece4] max-w-[65ch] ${
+                fontSize === "large"
+                  ? "text-[20px] leading-[1.8]"
+                  : "text-[18px] leading-[1.78]"
+              }`}
+            >
               “{lesson.excerptVi}”
             </blockquote>
             {lesson.excerptPali && (
@@ -166,7 +334,7 @@ export function SuttaReader({
               Giải thích ý nghĩa & Bài giảng dễ hiểu
             </h2>
             <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-              Phần diễn giải giúp kết nối lời kinh với đời sống hôm nay — tách biệt với nguyên văn trích yếu phía trên.
+              Phần diễn giải thực tế giúp kết nối lời kinh với đời sống hôm nay — tách biệt với nguyên văn trích yếu phía trên.
             </p>
             <div className="space-y-4 pt-1">
               {lesson.teacherExplanation.map((para, idx) => (
@@ -335,7 +503,6 @@ export function SuttaReader({
 
         {/* Sticky Quiet Margin Rail */}
         <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-8">
-          {/* Quick Glossary Terms */}
           <div className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
             <h3 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
               Từ vựng trong bài (bấm để xem)
@@ -372,10 +539,9 @@ export function SuttaReader({
             </div>
           </div>
 
-          {/* Provenance & Integrity Box */}
           <div className="p-5 sm:p-6 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-3 text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
             <p className="font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-              Nguồn gốc & Bối cảnh truyền thống
+              Nguồn tham khảo
             </p>
             <p>{lesson.traditionNote}</p>
             <p>{lesson.sourceNote}</p>
@@ -383,7 +549,7 @@ export function SuttaReader({
         </aside>
       </div>
 
-      {/* Inline Quick Term Lookup Drawer/Modal */}
+      {/* Inline Quick Term Lookup Modal */}
       {activeTerm && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"

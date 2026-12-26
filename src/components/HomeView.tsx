@@ -1,4 +1,5 @@
-import { ArrowRight, Check, Clock, BookOpen } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Check, Clock, BookOpen, Cloud } from "lucide-react";
 import { STUDY_LEVELS, SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
 import {
   ActiveTab,
@@ -11,19 +12,29 @@ import { SafeImage } from "./SafeImage";
 
 interface HomeViewProps {
   progress: UserProgress;
+  userEmail: string | null;
+  syncStatus: "local" | "syncing" | "synced" | "error";
+  onSignIn: () => void;
   onSelectLevel: (level: StudyLevel) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
+  onSaveQuickPractice: (lesson: SuttaLesson) => void;
   onNavigate: (tab: ActiveTab) => void;
   onOpenTheme: (themeId: ThemeId) => void;
 }
 
 export function HomeView({
   progress,
+  userEmail,
+  syncStatus,
+  onSignIn,
   onSelectLevel,
   onOpenLesson,
+  onSaveQuickPractice,
   onNavigate,
   onOpenTheme,
 }: HomeViewProps) {
+  const [quickDone, setQuickDone] = useState(false);
+
   const currentTier =
     STUDY_LEVELS.find((l) => l.id === progress.selectedLevel) || STUDY_LEVELS[0];
 
@@ -36,11 +47,20 @@ export function HomeView({
     SUTTA_LESSONS.find((l) => !progress.completedSuttaIds.includes(l.id)) ||
     SUTTA_LESSONS[0];
 
+  // Rotate a serene 5-minute bite-sized daily card based on day-of-year
+  const dayIndex = Math.floor(Date.now() / 86_400_000) % SUTTA_LESSONS.length;
+  const quickLesson = SUTTA_LESSONS[dayIndex];
+
   const completedCount = progress.completedSuttaIds.length;
   const totalCount = SUTTA_LESSONS.length;
   const featuredThemes = SUTTA_THEMES.filter((t) =>
     ["mindfulness", "impermanence", "compassion"].includes(t.id)
   );
+
+  const handleQuickDone = () => {
+    onSaveQuickPractice(quickLesson);
+    setQuickDone(true);
+  };
 
   return (
     <div className="space-y-16 lg:space-y-24 pb-16">
@@ -55,7 +75,7 @@ export function HomeView({
               Học kinh nhẹ nhàng, ứng dụng ngay trong đời sống
             </h1>
             <p className="text-[15px] sm:text-base leading-[1.75] text-[#5c5952] dark:text-[#b4b0a8] max-w-[52ch]">
-              Một lộ trình rõ ràng từ bài đọc ngắn dễ nhớ đến kinh điển nền tảng — kèm tóm tắt, bài giảng dễ hiểu, ví dụ tránh hiểu sai, từ điển thuật ngữ và Thầy đồng hành 1:1.
+              Góc nhìn thực tế, dễ tiếp cận cho mọi lứa tuổi — lộ trình từng bậc, nghe đọc tiếng Việt, flashcards, sơ đồ giáo lý, đồng bộ Laptop & iPad và Thầy đồng hành 1:1.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-5">
@@ -81,15 +101,26 @@ export function HomeView({
               </button>
             </div>
 
-            <div className="pt-2 text-xs text-[#5c5952] dark:text-[#9c9890] flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>Gợi ý hôm nay:</span>
-              <span className="font-medium text-[#1e1d1a] dark:text-[#ece8e1]">
-                {nextLesson.title}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums">{nextLesson.refCode}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{nextLesson.durationMinutes} phút</span>
+            {/* Quiet Sync Status Strip */}
+            <div className="pt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5c5952] dark:text-[#9c9890]">
+              <Cloud className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
+              {userEmail ? (
+                <span>
+                  {syncStatus === "syncing"
+                    ? `Đang đồng bộ (${userEmail})...`
+                    : syncStatus === "error"
+                    ? `Đồng bộ tạm gián đoạn (${userEmail})`
+                    : `Đã đồng bộ Laptop & iPad (${userEmail})`}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onSignIn}
+                  className="hover:text-[#1f4a3c] dark:hover:text-[#89bda8] underline underline-offset-4 cursor-pointer"
+                >
+                  Đăng nhập Google để đồng bộ Sổ tay giữa Laptop & iPad
+                </button>
+              )}
             </div>
           </div>
 
@@ -136,6 +167,54 @@ export function HomeView({
         </div>
       </section>
 
+      {/* Quick 5-Minute Card for Busy Days */}
+      <section className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1a221e] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div className="lg:col-span-8 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#1f4a3c] dark:text-[#89bda8] font-medium">
+            <span>Ngày bận rộn · Chỉ 5 phút</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono">{quickLesson.refCode}</span>
+          </div>
+          <h2 className="font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+            {quickLesson.title}
+          </h2>
+          <p className="text-sm sm:text-[15px] leading-relaxed text-[#2b2926] dark:text-[#dbd6ce] max-w-[66ch]">
+            <strong>Một ý nhớ:</strong> {quickLesson.keyTakeaways[0]}
+          </p>
+          <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[66ch]">
+            <strong className="text-[#1e1d1a] dark:text-[#ece8e1]">Một việc nhỏ hôm nay:</strong>{" "}
+            {quickLesson.dailyPractice.title}
+          </p>
+        </div>
+
+        <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 lg:items-end">
+          <button
+            type="button"
+            disabled={quickDone}
+            onClick={handleQuickDone}
+            className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+              quickDone
+                ? "bg-[#e4ede7] dark:bg-[#23322a] text-[#1f4a3c] dark:text-[#89bda8] cursor-default"
+                : "bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] cursor-pointer"
+            }`}
+          >
+            <Check className="w-4 h-4" />
+            <span>
+              {quickDone ? "Đã lưu vào Sổ tay hôm nay" : "Đã thực tập 5 phút"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenLesson(quickLesson)}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+          >
+            <span>Đọc bản đầy đủ & nghe đọc</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </section>
+
       {/* Progressive Level Selector & Lesson Path */}
       <section className="space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -153,7 +232,7 @@ export function HomeView({
             onClick={() => onNavigate("quiz")}
             className="text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap shrink-0 self-start md:self-auto cursor-pointer"
           >
-            Ôn tập trắc nghiệm tuần →
+            Mở Ôn tập, Flashcards & Sơ đồ →
           </button>
         </div>
 
@@ -323,13 +402,13 @@ export function HomeView({
         </div>
         <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-4">
           <p className="text-xs tracking-[0.12em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium">
-            Đồng hành 1:1 & Soi chiếu tình huống
+            Đồng hành 1:1 · Đính kèm đoạn văn hoặc ảnh trang kinh
           </p>
           <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-            Đang gặp một điều khó gỡ trong đời sống?
+            Đọc gặp đoạn kinh khó hoặc tình huống khó gỡ?
           </h2>
           <p className="text-sm sm:text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[54ch]">
-            Bạn có thể chia sẻ câu chuyện thực tế hoặc hỏi về một đoạn kinh chưa rõ. Trợ lý 1:1 gợi mở giáo lý phù hợp với bậc học của bạn, chỉ ra điều dễ hiểu nhầm, và đề xuất 2 bước thực tập nhẹ nhàng.
+            Bạn có thể chụp ảnh một trang sách kinh, dán đoạn văn muốn hỏi, hoặc kể câu chuyện đời sống. Trợ lý 1:1 giải nghĩa thực tế, ít thuật ngữ nặng nề và đề xuất bước thực tập nhẹ nhàng.
           </p>
           <div className="pt-2 flex flex-wrap items-center gap-4">
             <button

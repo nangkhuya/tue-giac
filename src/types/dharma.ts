@@ -94,7 +94,7 @@ export interface QuizQuestion {
 export interface JournalEntry {
   id: string;
   date: string; // ISO string
-  type: "lesson" | "reflection" | "guide";
+  type: "lesson" | "reflection" | "guide" | "quick";
   title: string;
   content: string;
   application?: string;
@@ -115,6 +115,7 @@ export interface UserProgress {
   selectedLevel: StudyLevel;
   completedSuttaIds: string[];
   savedTermIds: string[];
+  flashcardMasteredIds: string[];
   journalEntries: JournalEntry[];
   quizAttempts: QuizAttempt[];
   fontSize: "normal" | "large";

@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Hardened Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    // ---- Entity Validators ----
+    function isValidUserPreference(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'selectedLevel',
+          'fontSize',
+          'themeMode',
+          'completedSuttaIds',
+          'savedTermIds',
+          'flashcardMasteredIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'selectedLevel',
+          'fontSize',
+          'themeMode',
+          'completedSuttaIds',
+          'savedTermIds',
+          'flashcardMasteredIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.selectedLevel in ['beginner', 'intermediate', 'advanced']
+        && data.fontSize in ['normal', 'large']
+        && data.themeMode in ['light', 'dark']
+        && isValidStringArray(data.completedSuttaIds, 100)
+        && isValidStringArray(data.savedTermIds, 200)
+        && isValidStringArray(data.flashcardMasteredIds, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'type', 'title', 'content', 'date', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId',
+          'type',
+          'title',
+          'content',
+          'application',
+          'suttaId',
+          'refCode',
+          'date',
+          'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.type in ['lesson', 'reflection', 'guide', 'quick']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && (!('application' in data) || (data.application is string && data.application.size() <= 600))
+        && (!('suttaId' in data) || (data.suttaId is string && data.suttaId.size() <= 64))
+        && (!('refCode' in data) || (data.refCode is string && data.refCode.size() <= 40))
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'scopeLabel',
+          'correctCount',
+          'totalCount',
+          'reviewedTopics',
+          'date',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'scopeLabel',
+          'correctCount',
+          'totalCount',
+          'reviewedTopics',
+          'date',
+          'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.scopeLabel is string && data.scopeLabel.size() >= 1 && data.scopeLabel.size() <= 80
+        && data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 100
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalCount
+        && isValidStringArray(data.reviewedTopics, 30)
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    // ---- User Preferences & Progress ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPreference(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPreference(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'selectedLevel',
+          'fontSize',
+          'themeMode',
+          'completedSuttaIds',
+          'savedTermIds',
+          'flashcardMasteredIds',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // ---- Journal Subcollection ----
+      match /journal/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(entryId)
+          && isOwner(userId)
+          && isValidJournalEntry(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(entryId)
+          && isOwner(userId);
+      }
+
+      // ---- Quiz Attempts Subcollection ----
+      match /quizAttempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(attemptId)
+          && isOwner(userId)
+          && isValidQuizAttempt(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(attemptId)
+          && isOwner(userId);
+      }
+    }
+  }
+}

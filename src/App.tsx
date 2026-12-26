@@ -1,4 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { onAuthStateChanged, User } from "firebase/auth";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { HomeView } from "./components/HomeView";
@@ -6,8 +21,17 @@ import { LibraryView } from "./components/LibraryView";
 import { SuttaReader } from "./components/SuttaReader";
 import { GuideView } from "./components/GuideView";
 import { GlossaryView } from "./components/GlossaryView";
-import { QuizView } from "./components/QuizView";
+import { ReviewHubView } from "./components/ReviewHubView";
 import { JournalView } from "./components/JournalView";
+import {
+  auth,
+  db,
+  handleFirestoreError,
+  OperationType,
+  signInWithGoogle,
+  signOutAccount,
+  testFirestoreConnection,
+} from "./firebase";
 import {
   ActiveTab,
   JournalEntry,
@@ -26,10 +50,28 @@ export default function App() {
   const [libraryTheme, setLibraryTheme] = useState<ThemeId | "all">("all");
   const [guidePrefill, setGuidePrefill] = useState<string>("");
 
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [syncStatus, setSyncStatus] = useState<
+    "local" | "syncing" | "synced" | "error"
+  >("local");
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  const cloudInitializedRef = useRef(false);
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
+
+  // Startup Firestore connectivity check
+  useEffect(() => {
+    void testFirestoreConnection();
+  }, []);
+
+  // Mirror state locally for instant zero-latency offline reading
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
 
+  // Apply light / dark theme class cleanly
   useEffect(() => {
     const root = document.documentElement;
     if (progress.themeMode === "dark") {
@@ -38,6 +80,240 @@ export default function App() {
       root.classList.remove("dark");
     }
   }, [progress.themeMode]);
+
+  // Auth Readiness Gate
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+      if (!currentUser) {
+        cloudInitializedRef.current = false;
+        setSyncStatus("local");
+        setSyncError(null);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  // Real-time Cloud Sync (gated on verified authenticated user)
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!authReady || !uid) return;
+
+    let cancelled = false;
+    setSyncStatus("syncing");
+    setSyncError(null);
+
+    const userDocRef = doc(db, "users", uid);
+    const journalPath = `users/${uid}/journal`;
+    const attemptsPath = `users/${uid}/quizAttempts`;
+
+    let unsubPref: (() => void) | undefined;
+    let unsubJournal: (() => void) | undefined;
+    let unsubAttempts: (() => void) | undefined;
+
+    const bootstrapAndListen = async () => {
+      try {
+        const snap = await getDoc(userDocRef);
+        if (cancelled) return;
+
+        if (!snap.exists()) {
+          // First-time cloud sign-in: gently carry over local preferences
+          const local = progressRef.current;
+          await setDoc(userDocRef, {
+            ownerId: uid,
+            selectedLevel: local.selectedLevel,
+            fontSize: local.fontSize,
+            themeMode: local.themeMode,
+            completedSuttaIds: local.completedSuttaIds.slice(0, 100),
+            savedTermIds: local.savedTermIds.slice(0, 200),
+            flashcardMasteredIds: local.flashcardMasteredIds.slice(0, 200),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        cloudInitializedRef.current = true;
+
+        unsubPref = onSnapshot(
+          userDocRef,
+          (docSnap) => {
+            if (!docSnap.exists()) return;
+            const d = docSnap.data();
+            setProgress((prev) => ({
+              ...prev,
+              selectedLevel:
+                d.selectedLevel === "intermediate" ||
+                d.selectedLevel === "advanced"
+                  ? d.selectedLevel
+                  : "beginner",
+              fontSize: d.fontSize === "large" ? "large" : "normal",
+              themeMode: d.themeMode === "dark" ? "dark" : "light",
+              completedSuttaIds: Array.isArray(d.completedSuttaIds)
+                ? d.completedSuttaIds
+                : prev.completedSuttaIds,
+              savedTermIds: Array.isArray(d.savedTermIds)
+                ? d.savedTermIds
+                : prev.savedTermIds,
+              flashcardMasteredIds: Array.isArray(d.flashcardMasteredIds)
+                ? d.flashcardMasteredIds
+                : prev.flashcardMasteredIds,
+            }));
+            setSyncStatus("synced");
+          },
+          (error) => {
+            setSyncStatus("error");
+            setSyncError("Chưa đồng bộ được cấu hình cá nhân từ đám mây.");
+            handleFirestoreError(error, OperationType.GET, `users/${uid}`);
+          }
+        );
+
+        const journalQuery = query(
+          collection(db, journalPath),
+          where("ownerId", "==", uid),
+          orderBy("createdAt", "desc"),
+          limit(100)
+        );
+        unsubJournal = onSnapshot(
+          journalQuery,
+          (snapshot) => {
+            const entries: JournalEntry[] = snapshot.docs.map((docSnap) => {
+              const d = docSnap.data();
+              return {
+                id: docSnap.id,
+                date: typeof d.date === "string" ? d.date : new Date().toISOString(),
+                type:
+                  d.type === "lesson" ||
+                  d.type === "guide" ||
+                  d.type === "quick"
+                    ? d.type
+                    : "reflection",
+                title: typeof d.title === "string" ? d.title : "Ghi chép",
+                content: typeof d.content === "string" ? d.content : "",
+                application:
+                  typeof d.application === "string" ? d.application : undefined,
+                suttaId: typeof d.suttaId === "string" ? d.suttaId : undefined,
+                refCode: typeof d.refCode === "string" ? d.refCode : undefined,
+              };
+            });
+            setProgress((prev) => ({ ...prev, journalEntries: entries }));
+          },
+          (error) => {
+            setSyncStatus("error");
+            setSyncError("Chưa tải được danh sách Sổ tay từ đám mây.");
+            handleFirestoreError(error, OperationType.LIST, journalPath);
+          }
+        );
+
+        const attemptsQuery = query(
+          collection(db, attemptsPath),
+          where("ownerId", "==", uid),
+          orderBy("createdAt", "desc"),
+          limit(30)
+        );
+        unsubAttempts = onSnapshot(
+          attemptsQuery,
+          (snapshot) => {
+            const items: QuizAttempt[] = snapshot.docs.map((docSnap) => {
+              const d = docSnap.data();
+              return {
+                id: docSnap.id,
+                date: typeof d.date === "string" ? d.date : new Date().toISOString(),
+                scopeLabel:
+                  typeof d.scopeLabel === "string" ? d.scopeLabel : "Ôn tập",
+                correctCount:
+                  typeof d.correctCount === "number" ? d.correctCount : 0,
+                totalCount: typeof d.totalCount === "number" ? d.totalCount : 1,
+                reviewedTopics: Array.isArray(d.reviewedTopics)
+                  ? d.reviewedTopics
+                  : [],
+              };
+            });
+            setProgress((prev) => ({ ...prev, quizAttempts: items }));
+          },
+          (error) => {
+            setSyncStatus("error");
+            handleFirestoreError(error, OperationType.LIST, attemptsPath);
+          }
+        );
+      } catch (error) {
+        if (!cancelled) {
+          setSyncStatus("error");
+          setSyncError(
+            "Không thể kết nối đám mây lúc này. Dữ liệu vẫn được lưu an toàn trên máy."
+          );
+          console.error("Cloud sync bootstrap error:", error);
+        }
+      }
+    };
+
+    void bootstrapAndListen();
+
+    return () => {
+      cancelled = true;
+      unsubPref?.();
+      unsubJournal?.();
+      unsubAttempts?.();
+    };
+  }, [authReady, uid]);
+
+  // Helper to sync compact UserPreference fields cleanly
+  const pushPrefsUpdate = async (fields: Record<string, unknown>) => {
+    if (!uid || !cloudInitializedRef.current) return;
+    const ref = doc(db, "users", uid);
+    try {
+      await updateDoc(ref, {
+        ...fields,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      setSyncStatus("error");
+      handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+    }
+  };
+
+  const pushJournalCreate = async (entry: JournalEntry) => {
+    if (!uid || !cloudInitializedRef.current) return;
+    const safeId = entry.id.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 120);
+    const path = `users/${uid}/journal`;
+    const payload: Record<string, unknown> = {
+      ownerId: uid,
+      type: entry.type,
+      title: entry.title.slice(0, 200),
+      content: entry.content.slice(0, 8000),
+      date: entry.date.slice(0, 40),
+      createdAt: serverTimestamp(),
+    };
+    if (entry.application) payload.application = entry.application.slice(0, 600);
+    if (entry.suttaId) payload.suttaId = entry.suttaId.slice(0, 64);
+    if (entry.refCode) payload.refCode = entry.refCode.slice(0, 40);
+
+    try {
+      await setDoc(doc(db, path, safeId), payload);
+    } catch (error) {
+      setSyncStatus("error");
+      handleFirestoreError(error, OperationType.CREATE, `${path}/${safeId}`);
+    }
+  };
+
+  const handleSignIn = async () => {
+    setSyncError(null);
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg.includes("popup-closed")) return;
+      setSyncError("Chưa hoàn tất đăng nhập Google. Bạn vui lòng thử lại nhé.");
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOutAccount();
+    } catch {
+      setSyncError("Không thể đăng xuất lúc này.");
+    }
+  };
 
   const scrollTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -66,32 +342,37 @@ export default function App() {
 
   const handleSelectLevel = (level: StudyLevel) => {
     setProgress((prev) => ({ ...prev, selectedLevel: level }));
+    void pushPrefsUpdate({ selectedLevel: level });
   };
 
   const handleToggleTheme = () => {
-    setProgress((prev) => ({
-      ...prev,
-      themeMode: prev.themeMode === "dark" ? "light" : "dark",
-    }));
+    const next = progress.themeMode === "dark" ? "light" : "dark";
+    setProgress((prev) => ({ ...prev, themeMode: next }));
+    void pushPrefsUpdate({ themeMode: next });
   };
 
   const handleToggleFontSize = () => {
-    setProgress((prev) => ({
-      ...prev,
-      fontSize: prev.fontSize === "large" ? "normal" : "large",
-    }));
+    const next = progress.fontSize === "large" ? "normal" : "large";
+    setProgress((prev) => ({ ...prev, fontSize: next }));
+    void pushPrefsUpdate({ fontSize: next });
   };
 
   const handleToggleSaveTerm = (termId: string) => {
-    setProgress((prev) => {
-      const exists = prev.savedTermIds.includes(termId);
-      return {
-        ...prev,
-        savedTermIds: exists
-          ? prev.savedTermIds.filter((id) => id !== termId)
-          : [termId, ...prev.savedTermIds],
-      };
-    });
+    const exists = progress.savedTermIds.includes(termId);
+    const next = exists
+      ? progress.savedTermIds.filter((id) => id !== termId)
+      : [termId, ...progress.savedTermIds].slice(0, 200);
+    setProgress((prev) => ({ ...prev, savedTermIds: next }));
+    void pushPrefsUpdate({ savedTermIds: next });
+  };
+
+  const handleToggleMastered = (cardId: string, mastered: boolean) => {
+    const current = progress.flashcardMasteredIds;
+    const next = mastered
+      ? Array.from(new Set([cardId, ...current])).slice(0, 200)
+      : current.filter((id) => id !== cardId);
+    setProgress((prev) => ({ ...prev, flashcardMasteredIds: next }));
+    void pushPrefsUpdate({ flashcardMasteredIds: next });
   };
 
   const handleCompleteLesson = (
@@ -99,36 +380,59 @@ export default function App() {
     note: string,
     application: string
   ) => {
-    setProgress((prev) => {
-      const alreadyDone = prev.completedSuttaIds.includes(lesson.id);
-      const nextCompleted = alreadyDone
-        ? prev.completedSuttaIds
-        : [...prev.completedSuttaIds, lesson.id];
+    const alreadyDone = progress.completedSuttaIds.includes(lesson.id);
+    const nextCompleted = alreadyDone
+      ? progress.completedSuttaIds
+      : [...progress.completedSuttaIds, lesson.id].slice(0, 100);
 
-      const shouldAddEntry = !alreadyDone || Boolean(note) || Boolean(application);
-      const newEntry: JournalEntry | null = shouldAddEntry
-        ? {
-            id: `lesson-${Date.now()}`,
-            date: new Date().toISOString(),
-            type: "lesson",
-            title: lesson.title,
-            content:
-              note ||
-              `Đã hoàn thành bài học “${lesson.title}” (${lesson.refCode}): ${lesson.summary}`,
-            application: application || lesson.dailyPractice.title,
-            suttaId: lesson.id,
-            refCode: lesson.refCode,
-          }
-        : null;
+    const shouldAddEntry = !alreadyDone || Boolean(note) || Boolean(application);
+    const newEntry: JournalEntry | null = shouldAddEntry
+      ? {
+          id: `lesson-${Date.now()}`,
+          date: new Date().toISOString(),
+          type: "lesson",
+          title: lesson.title,
+          content:
+            note ||
+            `Đã hoàn thành bài học “${lesson.title}” (${lesson.refCode}): ${lesson.summary}`,
+          application: application || lesson.dailyPractice.title,
+          suttaId: lesson.id,
+          refCode: lesson.refCode,
+        }
+      : null;
 
-      return {
-        ...prev,
-        completedSuttaIds: nextCompleted,
-        journalEntries: newEntry
-          ? [newEntry, ...prev.journalEntries]
-          : prev.journalEntries,
-      };
-    });
+    setProgress((prev) => ({
+      ...prev,
+      completedSuttaIds: nextCompleted,
+      journalEntries: newEntry
+        ? [newEntry, ...prev.journalEntries]
+        : prev.journalEntries,
+    }));
+
+    if (!alreadyDone) {
+      void pushPrefsUpdate({ completedSuttaIds: nextCompleted });
+    }
+    if (newEntry) {
+      void pushJournalCreate(newEntry);
+    }
+  };
+
+  const handleSaveQuickPractice = (lesson: SuttaLesson) => {
+    const newEntry: JournalEntry = {
+      id: `quick-${Date.now()}`,
+      date: new Date().toISOString(),
+      type: "quick",
+      title: `5 phút hôm nay: ${lesson.title}`,
+      content: lesson.keyTakeaways[0],
+      application: lesson.dailyPractice.title,
+      suttaId: lesson.id,
+      refCode: lesson.refCode,
+    };
+    setProgress((prev) => ({
+      ...prev,
+      journalEntries: [newEntry, ...prev.journalEntries],
+    }));
+    void pushJournalCreate(newEntry);
   };
 
   const handleAddJournalEntry = (
@@ -148,6 +452,7 @@ export default function App() {
       ...prev,
       journalEntries: [newEntry, ...prev.journalEntries],
     }));
+    void pushJournalCreate(newEntry);
   };
 
   const handleSaveGuideReply = (title: string, content: string) => {
@@ -162,20 +467,94 @@ export default function App() {
       ...prev,
       journalEntries: [newEntry, ...prev.journalEntries],
     }));
+    void pushJournalCreate(newEntry);
   };
 
-  const handleDeleteEntry = (id: string) => {
+  const handleDeleteEntry = async (id: string) => {
     setProgress((prev) => ({
       ...prev,
       journalEntries: prev.journalEntries.filter((e) => e.id !== id),
     }));
+    if (uid && cloudInitializedRef.current) {
+      const path = `users/${uid}/journal/${id}`;
+      try {
+        await deleteDoc(doc(db, "users", uid, "journal", id));
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      }
+    }
   };
 
-  const handleRecordQuizAttempt = (attempt: QuizAttempt) => {
+  const handleRecordQuizAttempt = async (attempt: QuizAttempt) => {
     setProgress((prev) => ({
       ...prev,
       quizAttempts: [attempt, ...prev.quizAttempts].slice(0, 30),
     }));
+    if (uid && cloudInitializedRef.current) {
+      const safeId = attempt.id.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 120);
+      const path = `users/${uid}/quizAttempts`;
+      try {
+        await setDoc(doc(db, path, safeId), {
+          ownerId: uid,
+          scopeLabel: attempt.scopeLabel.slice(0, 80),
+          correctCount: Math.max(0, Math.min(attempt.correctCount, attempt.totalCount)),
+          totalCount: Math.max(1, Math.min(attempt.totalCount, 100)),
+          reviewedTopics: attempt.reviewedTopics.slice(0, 30),
+          date: attempt.date.slice(0, 40),
+          createdAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, `${path}/${safeId}`);
+      }
+    }
+  };
+
+  const handleImportProgress = (incoming: Partial<UserProgress>) => {
+    const prev = progressRef.current;
+    const mergedCompleted = Array.from(
+      new Set([
+        ...prev.completedSuttaIds,
+        ...(Array.isArray(incoming.completedSuttaIds)
+          ? incoming.completedSuttaIds
+          : []),
+      ])
+    ).slice(0, 100);
+    const mergedTerms = Array.from(
+      new Set([
+        ...prev.savedTermIds,
+        ...(Array.isArray(incoming.savedTermIds) ? incoming.savedTermIds : []),
+      ])
+    ).slice(0, 200);
+    const mergedMastered = Array.from(
+      new Set([
+        ...prev.flashcardMasteredIds,
+        ...(Array.isArray(incoming.flashcardMasteredIds)
+          ? incoming.flashcardMasteredIds
+          : []),
+      ])
+    ).slice(0, 200);
+
+    const existingIds = new Set(prev.journalEntries.map((e) => e.id));
+    const newEntries = Array.isArray(incoming.journalEntries)
+      ? incoming.journalEntries.filter((e) => e?.id && !existingIds.has(e.id))
+      : [];
+
+    setProgress({
+      ...prev,
+      completedSuttaIds: mergedCompleted,
+      savedTermIds: mergedTerms,
+      flashcardMasteredIds: mergedMastered,
+      journalEntries: [...newEntries, ...prev.journalEntries],
+    });
+
+    void pushPrefsUpdate({
+      completedSuttaIds: mergedCompleted,
+      savedTermIds: mergedTerms,
+      flashcardMasteredIds: mergedMastered,
+    });
+    newEntries.slice(0, 20).forEach((entry) => {
+      void pushJournalCreate(entry);
+    });
   };
 
   const handleAskTeacherFromLesson = (prompt: string) => {
@@ -209,8 +588,12 @@ export default function App() {
         ) : activeTab === "home" ? (
           <HomeView
             progress={progress}
+            userEmail={user?.email ?? null}
+            syncStatus={syncStatus}
+            onSignIn={() => void handleSignIn()}
             onSelectLevel={handleSelectLevel}
             onOpenLesson={handleOpenLesson}
+            onSaveQuickPractice={handleSaveQuickPractice}
             onNavigate={handleNavigate}
             onOpenTheme={handleOpenTheme}
           />
@@ -234,17 +617,28 @@ export default function App() {
             onOpenLesson={handleOpenLesson}
           />
         ) : activeTab === "quiz" ? (
-          <QuizView
+          <ReviewHubView
             completedSuttaIds={progress.completedSuttaIds}
+            savedTermIds={progress.savedTermIds}
+            flashcardMasteredIds={progress.flashcardMasteredIds}
             attempts={progress.quizAttempts}
-            onRecordAttempt={handleRecordQuizAttempt}
+            onRecordAttempt={(a) => void handleRecordQuizAttempt(a)}
+            onToggleMastered={handleToggleMastered}
             onOpenLesson={handleOpenLesson}
+            onOpenGlossary={() => handleNavigate("glossary")}
           />
         ) : (
           <JournalView
             progress={progress}
+            userEmail={user?.email ?? null}
+            userDisplayName={user?.displayName ?? null}
+            syncStatus={syncStatus}
+            syncError={syncError}
+            onSignIn={() => void handleSignIn()}
+            onSignOut={() => void handleSignOut()}
+            onImportProgress={handleImportProgress}
             onAddEntry={handleAddJournalEntry}
-            onDeleteEntry={handleDeleteEntry}
+            onDeleteEntry={(id) => void handleDeleteEntry(id)}
             onOpenLesson={handleOpenLesson}
           />
         )}

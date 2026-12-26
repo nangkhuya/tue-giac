@@ -88,15 +88,10 @@ export function QuizView({
   const currentQuestion = questions[currentIdx];
 
   return (
-    <div className="max-w-[780px] mx-auto pt-8 pb-20 space-y-10">
-      <div className="space-y-3">
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-          Trắc nghiệm ôn tập Tuần & Tháng
-        </h1>
-        <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[60ch]">
-          Mục đích của ôn tập không phải để thi đua điểm số, mà để nhớ sâu hơn những điều cốt lõi và nhận ra các hiểu nhầm dễ gặp trong thực hành.
-        </p>
-      </div>
+    <div className="max-w-[780px] mx-auto space-y-8">
+      <p className="text-sm text-[#5c5952] dark:text-[#a8a49c] max-w-[60ch]">
+        Mục đích của ôn tập không phải để thi đua điểm số, mà để nhớ sâu hơn những điều cốt lõi và nhận ra các hiểu nhầm dễ gặp trong thực hành.
+      </p>
 
       {/* Mode selection */}
       {!selectedScope && (
