@@ -1,0 +1,6 @@
+{
+  "firestore": {
+    "database": "ai-studio-tugic-c808242a-5f55-4aaa-9778-dfd7621bb7cf",
+    "rules": "firestore.rules"
+  }
+}
