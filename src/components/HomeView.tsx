@@ -121,9 +121,6 @@ export function HomeView({
             <h1 className="font-serif text-[clamp(2.15rem,4vw,3.35rem)] leading-[1.16] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               Học kinh nhẹ nhàng, ứng dụng ngay trong đời sống
             </h1>
-            <p className="text-[15px] sm:text-base leading-[1.75] text-[#5c5952] dark:text-[#b4b0a8] max-w-[52ch]">
-              Góc nhìn thực tế, dễ tiếp cận cho mọi lứa tuổi — lộ trình từng bậc, nghe đọc tiếng Việt, flashcards, sơ đồ giáo lý, đồng bộ Laptop & iPad và Thầy đồng hành 1:1.
-            </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-4">
               <button

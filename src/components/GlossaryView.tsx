@@ -47,9 +47,6 @@ export function GlossaryView({
         <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
           Từ điển Phật học nhỏ
         </h1>
-        <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
-          Tra cứu nhanh nghĩa cơ bản của các thuật ngữ thường gặp theo tiếng Việt, Pāli, Sanskrit hoặc chữ Hán. Mỗi mục đều có ví dụ đời sống và lưu ý tránh hiểu nhầm.
-        </p>
       </div>
 
       {/* Controls */}

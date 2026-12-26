@@ -35,9 +35,6 @@ export function Footer({
           <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
             Tuệ Giác
           </p>
-          <p className="text-xs text-[#5c5952] dark:text-[#9c9890] max-w-[46ch] leading-relaxed">
-            Nội dung biên soạn theo tinh thần tôn trọng kinh điển gốc, phân biệt rõ trích dẫn, truyện kể và diễn giải. Có thể cài về iPad/Laptop để đọc ngoại tuyến.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">

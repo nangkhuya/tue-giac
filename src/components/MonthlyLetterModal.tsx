@@ -134,10 +134,7 @@ export function MonthlyLetterModal({
           ))}
         </div>
 
-        <div className="pt-4 border-t border-[#d6c6a8] dark:border-[#3c3424] flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-[#6b5b47] dark:text-[#a8a49c]">
-            Không chấm điểm · Không tạo áp lực chuỗi ngày
-          </span>
+        <div className="pt-4 border-t border-[#d6c6a8] dark:border-[#3c3424] flex flex-wrap items-center justify-end gap-3">
           <div className="flex items-center gap-2.5">
             <button
               type="button"

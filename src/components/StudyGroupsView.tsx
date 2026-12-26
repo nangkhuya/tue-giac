@@ -550,7 +550,7 @@ export function StudyGroupsView({
             Nhóm học chung riêng tư
           </h2>
           <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
-            Lập nhóm nhỏ cùng gia đình hoặc bạn đồng tu bằng mã mời kín, chia sẻ ghi chép và câu kinh tâm đắc nhẹ nhàng — không bảng xếp hạng, không gây áp lực.
+            Lập nhóm nhỏ cùng gia đình hoặc bạn đồng tu bằng mã mời kín, chia sẻ ghi chép và câu kinh tâm đắc nhẹ nhàng.
           </p>
         </div>
         <button

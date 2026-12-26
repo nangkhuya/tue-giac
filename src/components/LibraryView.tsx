@@ -283,11 +283,11 @@ export function LibraryView({
               ? `Thư viện kinh điển (${SUTTA_LESSONS.length} bài)`
               : "Chuyện kể cho mọi lứa tuổi (8+)"}
           </h1>
-          <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
-            {section === "suttas"
-              ? "Mỗi bài kinh đều có mã tham chiếu gốc, đối chiếu thuật ngữ Pāli, bài giảng dễ hiểu và một bước thực tập nhỏ trong ngày."
-              : "Những câu chuyện nhẹ nhàng dễ đọc cùng trẻ nhỏ và gia đình (biên soạn theo tinh thần ngụ ngôn Phật giáo, phân biệt rõ với lời kinh gốc)."}
-          </p>
+          {section === "stories" && (
+            <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+              Những câu chuyện nhẹ nhàng dễ đọc cùng trẻ nhỏ và gia đình (biên soạn theo tinh thần ngụ ngôn Phật giáo, phân biệt rõ với lời kinh gốc).
+            </p>
+          )}
         </div>
 
         <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start md:self-auto">
