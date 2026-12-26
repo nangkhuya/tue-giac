@@ -3,8 +3,9 @@ import { CustomFlashcard, QuizAttempt, SuttaLesson } from "../types/dharma";
 import { QuizView } from "./QuizView";
 import { FlashcardsView } from "./FlashcardsView";
 import { ConceptMapView } from "./ConceptMapView";
+import { TimelineView } from "./TimelineView";
 
-type ReviewTab = "quiz" | "flashcards" | "map";
+type ReviewTab = "quiz" | "flashcards" | "map" | "timeline";
 
 interface ReviewHubViewProps {
   completedSuttaIds: string[];
@@ -55,6 +56,7 @@ export function ReviewHubView({
               ["quiz", "Trắc nghiệm"],
               ["flashcards", "Flashcards"],
               ["map", "Sơ đồ giáo lý"],
+              ["timeline", "Dòng thời gian"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -90,11 +92,13 @@ export function ReviewHubView({
           onToggleMastered={onToggleMastered}
           onDeleteCustomCard={onDeleteCustomCard}
         />
-      ) : (
+      ) : tab === "map" ? (
         <ConceptMapView
           onOpenLesson={onOpenLesson}
           onOpenGlossary={onOpenGlossary}
         />
+      ) : (
+        <TimelineView onOpenLesson={onOpenLesson} />
       )}
     </div>
   );

@@ -19,6 +19,7 @@ const CLUSTER_TABS: { id: ConceptCluster; label: string }[] = [
   { id: "mind", label: "Tâm & Hiểu khổ" },
   { id: "laws", label: "Quy luật tự nhiên" },
   { id: "path", label: "Con đường thực hành" },
+  { id: "heritage", label: "Đại thừa · Thiền · Việt Nam" },
 ];
 
 export function ConceptMapView({
@@ -89,10 +90,10 @@ export function ConceptMapView({
         <div className="lg:col-span-8 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] p-3 sm:p-5 overflow-x-auto">
           <div className="min-w-[640px] relative">
             <svg
-              viewBox="0 0 1000 580"
+              viewBox="0 0 1000 740"
               className="w-full h-auto block"
               role="img"
-              aria-label="Sơ đồ trực quan kết nối các giáo lý cốt lõi"
+              aria-label="Sơ đồ trực quan kết nối các giáo lý cốt lõi và dòng truyền thừa"
             >
               {/* Soft horizontal guide bands */}
               <text
@@ -131,6 +132,21 @@ export function ConceptMapView({
                 className="fill-[#1f4a3c] dark:fill-[#89bda8] text-[13px] font-medium"
               >
                 03. Con đường thực hành chuyển hóa
+              </text>
+              <line
+                x1="24"
+                y1="562"
+                x2="976"
+                y2="562"
+                className="stroke-[#e4dfd6] dark:stroke-[#2a2f2b]"
+                strokeDasharray="4 6"
+              />
+              <text
+                x="24"
+                y="592"
+                className="fill-[#8a6a33] dark:fill-[#c9a96e] text-[13px] font-medium"
+              >
+                04. Phát triển Đại thừa · Thiền tông · Việt Nam
               </text>
 
               {/* Edges */}

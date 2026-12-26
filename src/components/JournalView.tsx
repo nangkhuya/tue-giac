@@ -3,6 +3,10 @@ import {
   Check,
   Cloud,
   Download,
+  Feather,
+  FileText,
+  Heart,
+  Image as ImageIcon,
   LogOut,
   Mail,
   Pencil,
@@ -23,9 +27,12 @@ import {
   UserProgress,
 } from "../types/dharma";
 import { exportProgressJson, formatViTime } from "../utils/storage";
+import { exportJournalMarkdown } from "../utils/exportMarkdown";
+import { FreeWriteModal } from "./FreeWriteModal";
 import { MoodCheckCard } from "./MoodCheckCard";
 import { MonthlyLetterModal } from "./MonthlyLetterModal";
 import { PrintableBookletModal } from "./PrintableBookletModal";
+import { QuoteCardModal } from "./QuoteCardModal";
 import { RichText } from "./RichText";
 import { StudyGroupsView } from "./StudyGroupsView";
 
@@ -97,6 +104,13 @@ export function JournalView({
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [showLetter, setShowLetter] = useState(false);
   const [showPrint, setShowPrint] = useState(false);
+  const [showFreeWrite, setShowFreeWrite] = useState(false);
+  const [gratitudeText, setGratitudeText] = useState("");
+  const [gratitudeSaved, setGratitudeSaved] = useState(false);
+  const [tagFilter, setTagFilter] = useState<string>("all");
+  const [activeQuoteCard, setActiveQuoteCard] = useState<JournalEntry | null>(
+    null
+  );
   const importRef = useRef<HTMLInputElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -120,10 +134,23 @@ export function JournalView({
     };
   }, [progress.journalEntries, summaryWindow]);
 
+  const availableTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    progress.journalEntries.forEach((e) => {
+      if (filterType !== "all" && e.type !== filterType) return;
+      const t = e.tag?.trim();
+      if (t) counts.set(t, (counts.get(t) || 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12);
+  }, [progress.journalEntries, filterType]);
+
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return progress.journalEntries.filter((e) => {
       if (filterType !== "all" && e.type !== filterType) return false;
+      if (tagFilter !== "all" && (e.tag?.trim() || "") !== tagFilter) return false;
       if (!q) return true;
       return (
         e.title.toLowerCase().includes(q) ||
@@ -133,7 +160,16 @@ export function JournalView({
         (e.refCode || "").toLowerCase().includes(q)
       );
     });
-  }, [progress.journalEntries, filterType, searchQuery]);
+  }, [progress.journalEntries, filterType, tagFilter, searchQuery]);
+
+  const handleSaveGratitude = () => {
+    const clean = gratitudeText.trim();
+    if (!clean) return;
+    onAddEntry("Điều mình biết ơn hôm nay", clean, "", "Biết ơn");
+    setGratitudeText("");
+    setGratitudeSaved(true);
+    window.setTimeout(() => setGratitudeSaved(false), 2600);
+  };
 
   const currentPrompt = WEEKEND_REFLECTIONS[promptIndex % WEEKEND_REFLECTIONS.length];
 
@@ -295,6 +331,14 @@ export function JournalView({
               </button>
               <button
                 type="button"
+                onClick={() => exportJournalMarkdown(progress)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Xuất Markdown</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => importRef.current?.click()}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
@@ -373,6 +417,67 @@ export function JournalView({
 
           {/* Daily Mindful Mood Check-in */}
           <MoodCheckCard moodLogs={progress.moodLogs} onSaveMood={onSaveMood} />
+
+          {/* Gratitude Corner + 5-min Deep Listening Free-write */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <section className="lg:col-span-7 p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                  <Heart className="w-3.5 h-3.5" />
+                  <span>Góc biết ơn mỗi ngày</span>
+                </p>
+                {gratitudeSaved && (
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                    <Check className="w-3.5 h-3.5" /> Đã lưu
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  type="text"
+                  value={gratitudeText}
+                  onChange={(e) => setGratitudeText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleSaveGratitude();
+                    }
+                  }}
+                  maxLength={300}
+                  placeholder="Hôm nay mình thấy biết ơn một điều nhỏ nào?..."
+                  aria-label="Điều biết ơn hôm nay"
+                  className="flex-1 min-h-[42px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:border-[#1f4a3c]"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveGratitude}
+                  disabled={!gratitudeText.trim()}
+                  className="px-4 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] disabled:opacity-50 text-[#faf8f4] text-xs font-medium whitespace-nowrap cursor-pointer"
+                >
+                  Lưu biết ơn
+                </button>
+              </div>
+            </section>
+
+            <section className="lg:col-span-5 p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1a221e] flex flex-col justify-between space-y-3">
+              <div className="space-y-1">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                  <Feather className="w-3.5 h-3.5" />
+                  <span>Thực tập 5 phút</span>
+                </p>
+                <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                  Lắng nghe sâu & viết không phán xét
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFreeWrite(true)}
+                className="self-start px-3.5 py-2 rounded-lg border border-[#1f4a3c]/40 dark:border-[#89bda8]/40 bg-white dark:bg-[#161816] text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/10 cursor-pointer"
+              >
+                Mở trang viết 5 phút
+              </button>
+            </section>
+          </div>
 
           {/* Gentle Weekly / Monthly Journey Summary + Weekend Reflection */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -610,7 +715,10 @@ export function JournalView({
                 <button
                   key={val}
                   type="button"
-                  onClick={() => setFilterType(val)}
+                  onClick={() => {
+                    setFilterType(val);
+                    setTagFilter("all");
+                  }}
                   className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     filterType === val
                       ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
@@ -621,6 +729,39 @@ export function JournalView({
                 </button>
               ))}
             </div>
+
+            {availableTags.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="text-[#5c5952] dark:text-[#9c9890] mr-1 no-justify">
+                  {filterType === "quote" ? "Bộ sưu tập:" : "Chủ đề:"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTagFilter("all")}
+                  className={`px-2.5 py-1 rounded-full border text-[11px] font-medium cursor-pointer ${
+                    tagFilter === "all"
+                      ? "border-[#1f4a3c] bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                      : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] dark:text-[#a8a49c]"
+                  }`}
+                >
+                  Tất cả
+                </button>
+                {availableTags.map(([t, count]) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTagFilter(t)}
+                    className={`px-2.5 py-1 rounded-full border text-[11px] font-medium cursor-pointer ${
+                      tagFilter === t
+                        ? "border-[#1f4a3c] bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                        : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] dark:text-[#a8a49c]"
+                    }`}
+                  >
+                    {t} ({count})
+                  </button>
+                ))}
+              </div>
+            )}
 
             {filteredEntries.length === 0 ? (
               <div className="py-12 text-center border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl text-sm text-[#5c5952] dark:text-[#a8a49c]">
@@ -740,6 +881,17 @@ export function JournalView({
                               </h3>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
+                              {entry.type === "quote" && (
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveQuoteCard(entry)}
+                                  aria-label="Tạo thẻ ảnh câu kinh"
+                                  title="Tạo thẻ ảnh câu kinh"
+                                  className="p-2 rounded-lg text-[#868178] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                                >
+                                  <ImageIcon className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => startEdit(entry)}
@@ -819,6 +971,22 @@ export function JournalView({
         <PrintableBookletModal
           progress={progress}
           onClose={() => setShowPrint(false)}
+        />
+      )}
+
+      {showFreeWrite && (
+        <FreeWriteModal
+          onClose={() => setShowFreeWrite(false)}
+          onSave={(t, c, p) => onAddEntry(t, c, p, "Lắng nghe sâu")}
+        />
+      )}
+
+      {activeQuoteCard && (
+        <QuoteCardModal
+          quote={activeQuoteCard.content}
+          sourceTitle={activeQuoteCard.title}
+          refCode={activeQuoteCard.refCode}
+          onClose={() => setActiveQuoteCard(null)}
         />
       )}
     </div>

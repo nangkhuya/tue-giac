@@ -26,6 +26,7 @@ import { JournalView } from "./components/JournalView";
 import { GlobalSearchModal } from "./components/GlobalSearchModal";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import { PodcastPlayerBar } from "./components/PodcastPlayerBar";
+import { MeditationBellModal } from "./components/MeditationBellModal";
 import { QuickCalmModal } from "./components/QuickCalmModal";
 import { ReadingComfortModal } from "./components/ReadingComfortModal";
 import { getTodayDateKey } from "./components/MoodCheckCard";
@@ -66,6 +67,7 @@ export default function App() {
   const [guidePrefill, setGuidePrefill] = useState<string>("");
   const [showSearch, setShowSearch] = useState(false);
   const [showQuickCalm, setShowQuickCalm] = useState(false);
+  const [showBell, setShowBell] = useState(false);
   const [showComfort, setShowComfort] = useState(false);
   const [podcastQueue, setPodcastQueue] = useState<{
     playlist: SuttaLesson[];
@@ -236,6 +238,28 @@ export default function App() {
                       updatedAt: new Date().toISOString(),
                     }
                   : prev.lastReading,
+              readingPrefs: {
+                fontFamily:
+                  d.readingFont === "sans" || d.readingFont === "serif"
+                    ? d.readingFont
+                    : prev.readingPrefs.fontFamily,
+                lineHeight:
+                  d.readingLeading === "snug" ||
+                  d.readingLeading === "relaxed" ||
+                  d.readingLeading === "spacious"
+                    ? d.readingLeading
+                    : prev.readingPrefs.lineHeight,
+                maxWidth:
+                  d.readingWidth === "narrow" ||
+                  d.readingWidth === "medium" ||
+                  d.readingWidth === "wide"
+                    ? d.readingWidth
+                    : prev.readingPrefs.maxWidth,
+                autoSepiaEvening:
+                  typeof d.autoSepiaEvening === "boolean"
+                    ? d.autoSepiaEvening
+                    : prev.readingPrefs.autoSepiaEvening,
+              },
             }));
             setSyncStatus("synced");
           },
@@ -596,6 +620,28 @@ export default function App() {
 
   const handleChangeReadingPrefs = (next: ReadingPreferences) => {
     setProgress((prev) => ({ ...prev, readingPrefs: next }));
+    void pushPrefsUpdate({
+      readingFont: next.fontFamily,
+      readingLeading: next.lineHeight,
+      readingWidth: next.maxWidth,
+      autoSepiaEvening: next.autoSepiaEvening,
+    });
+  };
+
+  const handleLogMeditation = (minutes: number) => {
+    const newEntry: JournalEntry = {
+      id: `bell-${Date.now()}`,
+      date: new Date().toISOString(),
+      type: "quick",
+      title: `Ngồi yên ${minutes} phút cùng chuông nhẹ`,
+      content: `Dành ${minutes} phút lặng yên, theo dõi hơi thở tự nhiên và buông bớt vội vàng.`,
+      tag: "Ngồi yên",
+    };
+    setProgress((prev) => ({
+      ...prev,
+      journalEntries: [newEntry, ...prev.journalEntries],
+    }));
+    void pushJournalCreate(newEntry);
   };
 
   const handleUpdateResume = async (lessonId: string, scrollPct: number) => {
@@ -1198,6 +1244,7 @@ export default function App() {
             onOpenLesson={handleOpenLesson}
             onSaveQuickPractice={handleSaveQuickPractice}
             onOpenQuickCalm={() => setShowQuickCalm(true)}
+            onOpenBell={() => setShowBell(true)}
             onOpenSearch={() => setShowSearch(true)}
             onNavigate={handleNavigate}
             onOpenTheme={handleOpenTheme}
@@ -1297,6 +1344,13 @@ export default function App() {
         <QuickCalmModal
           onClose={() => setShowQuickCalm(false)}
           onLogDone={handleLogQuickCalm}
+        />
+      )}
+
+      {showBell && (
+        <MeditationBellModal
+          onClose={() => setShowBell(false)}
+          onLogSession={handleLogMeditation}
         />
       )}
 

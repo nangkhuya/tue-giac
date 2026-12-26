@@ -5,7 +5,9 @@ import {
   Bookmark,
   Check,
   Clock,
+  Columns2,
   Highlighter,
+  Image as ImageIcon,
   Loader2,
   Maximize2,
   MessageSquarePlus,
@@ -14,6 +16,7 @@ import {
   Type,
   Volume2,
   X,
+  Zap,
 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { PALI_COMPARISON_NOTES } from "../data/paliNotes";
@@ -25,6 +28,7 @@ import {
   SuttaLesson,
 } from "../types/dharma";
 import { InteractiveGlossaryText } from "./InteractiveGlossaryText";
+import { QuoteCardModal } from "./QuoteCardModal";
 import {
   isBrowserSpeechSupported,
   speakWithBrowser,
@@ -133,6 +137,9 @@ export function SuttaReader({
   // Inline paragraph margin note editing
   const [editingParaKey, setEditingParaKey] = useState<string | null>(null);
   const [paraDraft, setParaDraft] = useState("");
+  const [quickSummaryOpen, setQuickSummaryOpen] = useState(false);
+  const [parallelView, setParallelView] = useState(false);
+  const [showQuoteCard, setShowQuoteCard] = useState(false);
 
   // Vietnamese Audio Reading
   const [voice, setVoice] = useState<VoiceId>("Kore");
@@ -164,6 +171,9 @@ export function SuttaReader({
     setActiveTerm(null);
     setEditingParaKey(null);
     setParaDraft("");
+    setQuickSummaryOpen(false);
+    setParallelView(false);
+    setShowQuoteCard(false);
     setAudioError(null);
     setFailedAudioSection(null);
     stopAudio();
@@ -659,6 +669,38 @@ export function SuttaReader({
             </div>
           </header>
 
+          {/* 0. Optional 1-minute quick card */}
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setQuickSummaryOpen((o) => !o)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
+              <span>
+                {quickSummaryOpen ? "Ẩn thẻ tóm tắt 1 phút" : "Xem nhanh trong 1 phút"}
+              </span>
+            </button>
+            {quickSummaryOpen && (
+              <div className="p-5 rounded-xl bg-[#f8f3e3] dark:bg-[#272318] border border-[#e0d3b2] dark:border-[#493f2a] space-y-2.5 text-sm">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                  Bản tóm tắt 1 phút · {lesson.refCode}
+                </p>
+                <p className="text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed">
+                  <strong>Ý chính:</strong> {lesson.summary}
+                </p>
+                {lesson.keyTakeaways[0] && (
+                  <p className="text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed">
+                    <strong>Điểm nhớ nhanh:</strong> {lesson.keyTakeaways[0]}
+                  </p>
+                )}
+                <p className="text-[#1f4a3c] dark:text-[#89bda8] leading-relaxed">
+                  <strong>Thực tập 5 phút:</strong> {lesson.dailyPractice.title}
+                </p>
+              </div>
+            )}
+          </div>
+
           {/* 1. Concise Summary */}
           <section className="p-6 sm:p-7 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-2.5">
             <h2 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
@@ -669,7 +711,7 @@ export function SuttaReader({
             </p>
           </section>
 
-          {/* 2. Scriptural Excerpt with Highlight & Save Quote */}
+          {/* 2. Scriptural Excerpt with Highlight, Parallel View & Quote Card */}
           <section
             className={`py-6 px-4 -mx-4 rounded-xl border-y border-[#e4dfd6] dark:border-[#2a2f2b] space-y-4 transition-colors ${
               lessonNote.highlights.includes("excerpt")
@@ -678,39 +720,111 @@ export function SuttaReader({
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
+              <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890] no-justify">
                 {lesson.excerptLabel}
               </p>
-              <button
-                type="button"
-                onClick={() => handleToggleHighlight("excerpt", lesson.excerptVi)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer"
-              >
-                <Highlighter className="w-3.5 h-3.5" />
-                <span>
-                  {quoteSavedKey === "excerpt"
-                    ? "Đã lưu trích dẫn vào Sổ tay"
-                    : lessonNote.highlights.includes("excerpt")
-                    ? "Đã tô sáng"
-                    : "Tô sáng & lưu trích dẫn"}
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                {(lesson.excerptPali || PALI_COMPARISON_NOTES[lesson.id]?.length) && (
+                  <button
+                    type="button"
+                    onClick={() => setParallelView((p) => !p)}
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer ${
+                      parallelView
+                        ? "text-[#1f4a3c] dark:text-[#89bda8] underline underline-offset-4"
+                        : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
+                    }`}
+                  >
+                    <Columns2 className="w-3.5 h-3.5" />
+                    <span>{parallelView ? "Đang xem song song" : "Xem song song"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowQuoteCard(true)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span>Tạo thẻ ảnh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleHighlight("excerpt", lesson.excerptVi)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer"
+                >
+                  <Highlighter className="w-3.5 h-3.5" />
+                  <span>
+                    {quoteSavedKey === "excerpt"
+                      ? "Đã lưu trích dẫn vào Sổ tay"
+                      : lessonNote.highlights.includes("excerpt")
+                      ? "Đã tô sáng"
+                      : "Tô sáng & lưu trích dẫn"}
+                  </span>
+                </button>
+              </div>
             </div>
-            <blockquote
-              className={`${fontFamClass} italic text-[#1e1d1a] dark:text-[#f0ece4] ${maxWidthClass} whitespace-pre-line ${
-                fontSize === "large"
-                  ? `text-[20px] ${leadingClass}`
-                  : `text-[18px] ${leadingClass}`
-              }`}
-            >
-              “<InteractiveGlossaryText text={lesson.excerptVi} termIds={lesson.termIds} />”
-            </blockquote>
-            {lesson.excerptPali && (
-              <p className="text-xs sm:text-[13px] font-serif text-[#5c5952] dark:text-[#9c9890] leading-relaxed max-w-[65ch]">
-                Nguyên văn Pāli trích yếu: <em>{lesson.excerptPali}</em>
-              </p>
+
+            {parallelView ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
+                <div className="space-y-2 pr-0 md:pr-4 md:border-r border-[#e4dfd6] dark:border-[#2a2f2b]">
+                  <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                    Bản dịch tiếng Việt
+                  </p>
+                  <blockquote
+                    className={`${fontFamClass} italic text-[#1e1d1a] dark:text-[#f0ece4] whitespace-pre-line ${
+                      fontSize === "large"
+                        ? `text-[19px] ${leadingClass}`
+                        : `text-[17px] ${leadingClass}`
+                    }`}
+                  >
+                    “<InteractiveGlossaryText text={lesson.excerptVi} termIds={lesson.termIds} />”
+                  </blockquote>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                    {lesson.excerptPali
+                      ? "Nguyên văn Pāli / thuật ngữ gốc"
+                      : "Thuật ngữ gốc & đối chiếu"}
+                  </p>
+                  {lesson.excerptPali && (
+                    <p className="font-serif italic text-[15px] leading-relaxed text-[#2b2926] dark:text-[#dbd6ce] whitespace-pre-line">
+                      {lesson.excerptPali}
+                    </p>
+                  )}
+                  {PALI_COMPARISON_NOTES[lesson.id] && (
+                    <ul className="space-y-2 text-xs leading-relaxed">
+                      {PALI_COMPARISON_NOTES[lesson.id].map((item) => (
+                        <li key={item.term} className="text-[#5c5952] dark:text-[#a8a49c]">
+                          <strong className="font-serif italic text-[#1e1d1a] dark:text-[#ece8e1]">
+                            {item.term}
+                          </strong>{" "}
+                          → <span className="text-[#1f4a3c] dark:text-[#89bda8]">{item.plainVi}</span>
+                          : {item.nuance}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+                <blockquote
+                  className={`${fontFamClass} italic text-[#1e1d1a] dark:text-[#f0ece4] ${maxWidthClass} whitespace-pre-line ${
+                    fontSize === "large"
+                      ? `text-[20px] ${leadingClass}`
+                      : `text-[18px] ${leadingClass}`
+                  }`}
+                >
+                  “<InteractiveGlossaryText text={lesson.excerptVi} termIds={lesson.termIds} />”
+                </blockquote>
+                {lesson.excerptPali && (
+                  <p className="text-xs sm:text-[13px] font-serif text-[#5c5952] dark:text-[#9c9890] leading-relaxed max-w-[65ch]">
+                    Nguyên văn Pāli trích yếu: <em>{lesson.excerptPali}</em>
+                  </p>
+                )}
+              </>
             )}
-            {PALI_COMPARISON_NOTES[lesson.id] && (
+
+            {!parallelView && PALI_COMPARISON_NOTES[lesson.id] && (
               <div className="pt-3 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] space-y-2.5">
                 <p className="text-[11px] tracking-[0.1em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
                   {lesson.excerptPali
@@ -741,6 +855,15 @@ export function SuttaReader({
               </div>
             )}
           </section>
+
+          {showQuoteCard && (
+            <QuoteCardModal
+              quote={lesson.excerptVi}
+              sourceTitle={lesson.title}
+              refCode={lesson.refCode}
+              onClose={() => setShowQuoteCard(false)}
+            />
+          )}
 
           {/* 3. Teacher Explanation with Inline Highlights & Margin Notes */}
           <section className="space-y-4">

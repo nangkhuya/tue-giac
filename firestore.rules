@@ -54,6 +54,7 @@ service cloud.firestore {
           'ownerId', 'selectedLevel', 'fontSize', 'themeMode',
           'completedSuttaIds', 'savedTermIds', 'flashcardMasteredIds',
           'lastLessonId', 'lastScrollPct',
+          'readingFont', 'readingLeading', 'readingWidth', 'autoSepiaEvening',
           'createdAt', 'updatedAt'
         ])
         && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
@@ -65,6 +66,10 @@ service cloud.firestore {
         && isValidStringArray(data.flashcardMasteredIds, 200)
         && (!('lastLessonId' in data) || (data.lastLessonId is string && data.lastLessonId.size() <= 64))
         && (!('lastScrollPct' in data) || (data.lastScrollPct is int && data.lastScrollPct >= 0 && data.lastScrollPct <= 100))
+        && (!('readingFont' in data) || data.readingFont in ['serif', 'sans'])
+        && (!('readingLeading' in data) || data.readingLeading in ['snug', 'relaxed', 'spacious'])
+        && (!('readingWidth' in data) || data.readingWidth in ['narrow', 'medium', 'wide'])
+        && (!('autoSepiaEvening' in data) || data.autoSepiaEvening is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -233,6 +238,7 @@ service cloud.firestore {
           'selectedLevel', 'fontSize', 'themeMode',
           'completedSuttaIds', 'savedTermIds', 'flashcardMasteredIds',
           'lastLessonId', 'lastScrollPct',
+          'readingFont', 'readingLeading', 'readingWidth', 'autoSepiaEvening',
           'updatedAt'
         ]);
 

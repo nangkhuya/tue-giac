@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Check, Clock, BookOpen, Cloud, Search, Wind } from "lucide-react";
+import { ArrowRight, Bell, Check, Clock, BookOpen, Cloud, Search, Wind } from "lucide-react";
 import { FOCUS_PATHS } from "../data/focusPaths";
 import { STUDY_LEVELS, SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
 import {
@@ -20,28 +20,32 @@ interface HomeViewProps {
   onOpenLesson: (lesson: SuttaLesson) => void;
   onSaveQuickPractice: (lesson: SuttaLesson) => void;
   onOpenQuickCalm: () => void;
+  onOpenBell: () => void;
   onOpenSearch: () => void;
   onNavigate: (tab: ActiveTab) => void;
   onOpenTheme: (themeId: ThemeId) => void;
 }
 
-function getGentleGreeting(): { label: string; suggestion: string } {
+function getGentleGreeting(): { label: string; suggestion: string; whisper: string } {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) {
     return {
       label: "Chào buổi sáng bình an",
       suggestion: "Nếu bận, chỉ cần dành 5 phút đọc một ý ngắn trước khi vào việc.",
+      whisper: "Ý nhỏ buổi sáng: Hôm nay, mình chọn lắng nghe thêm một nhịp trước khi phản ứng.",
     };
   }
   if (hour >= 12 && hour < 18) {
     return {
       label: "Một khoảng lặng giữa ngày",
       suggestion: "Thở chậm vài hơi và chọn một bài ngắn phù hợp với tâm trạng hôm nay.",
+      whisper: "Ý nhỏ giữa ngày: Thả lỏng đôi vai và cho phép mình làm từng việc một.",
     };
   }
   return {
     label: "Chào buổi tối êm dịu",
     suggestion: "Trước khi nghỉ, bạn có thể nghe giọng đọc chậm hoặc viết vài dòng vào Sổ tay.",
+    whisper: "Ý nhỏ buổi tối: Những việc chưa xong hôm nay có thể tạm đặt xuống để nghỉ ngơi.",
   };
 }
 
@@ -54,6 +58,7 @@ export function HomeView({
   onOpenLesson,
   onSaveQuickPractice,
   onOpenQuickCalm,
+  onOpenBell,
   onOpenSearch,
   onNavigate,
   onOpenTheme,
@@ -102,12 +107,15 @@ export function HomeView({
       <section className="pt-8 lg:pt-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-            <div className="space-y-1">
-              <p className="text-xs tracking-[0.14em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium">
+            <div className="space-y-1.5">
+              <p className="text-xs tracking-[0.14em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium no-justify">
                 {greeting.label} · Dưới 30 phút mỗi ngày
               </p>
-              <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+              <p className="text-xs text-[#5c5952] dark:text-[#9c9890] no-justify">
                 {greeting.suggestion}
+              </p>
+              <p className="text-xs italic font-serif text-[#1f4a3c] dark:text-[#89bda8] pt-0.5 no-justify">
+                {greeting.whisper}
               </p>
             </div>
             <h1 className="font-serif text-[clamp(2.15rem,4vw,3.35rem)] leading-[1.16] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
@@ -138,6 +146,15 @@ export function HomeView({
               >
                 <Wind className="w-4 h-4 text-[#1f4a3c] dark:text-[#89bda8]" />
                 <span>Thở chậm 3 phút</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenBell}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Bell className="w-4 h-4 text-[#8a6a33] dark:text-[#c9a96e]" />
+                <span>Chuông ngồi yên</span>
               </button>
 
               <button

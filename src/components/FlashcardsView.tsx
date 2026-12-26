@@ -32,6 +32,7 @@ export function FlashcardsView({
   onDeleteCustomCard,
 }: FlashcardsViewProps) {
   const [deckMode, setDeckMode] = useState<DeckMode>("terms");
+  const [gentleOnly, setGentleOnly] = useState(false);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
@@ -74,8 +75,14 @@ export function FlashcardsView({
     }));
   }, [deckMode, savedTermIds, customCards]);
 
-  const safeIndex = cards.length > 0 ? index % cards.length : 0;
-  const currentCard = cards[safeIndex];
+  const orderedCards = useMemo(() => {
+    if (!gentleOnly) return cards;
+    const unmastered = cards.filter((c) => !masteredIds.includes(c.id));
+    return unmastered.length > 0 ? unmastered : cards;
+  }, [cards, gentleOnly, masteredIds]);
+
+  const safeIndex = orderedCards.length > 0 ? index % orderedCards.length : 0;
+  const currentCard = orderedCards[safeIndex];
   const masteredInDeck = cards.filter((c) => masteredIds.includes(c.id)).length;
 
   const switchDeck = (mode: DeckMode) => {
@@ -85,10 +92,10 @@ export function FlashcardsView({
   };
 
   const handleMark = (mastered: boolean) => {
-    if (!currentCard || cards.length === 0) return;
+    if (!currentCard || orderedCards.length === 0) return;
     onToggleMastered(currentCard.id, mastered);
     setFlipped(false);
-    setIndex((prev) => (prev + 1) % cards.length);
+    setIndex((prev) => (prev + 1) % orderedCards.length);
   };
 
   // Laptop keyboard shortcuts: Space/Enter flips, Left = review again, Right = mastered
@@ -146,12 +153,29 @@ export function FlashcardsView({
           ))}
         </div>
 
-        <p className="text-xs text-[#5c5952] dark:text-[#9c9890] tabular-nums">
-          Đã nhớ rõ: {masteredInDeck} / {cards.length} thẻ
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setGentleOnly((v) => !v);
+              setIndex(0);
+              setFlipped(false);
+            }}
+            className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              gentleOnly
+                ? "border-[#1f4a3c] bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+            }`}
+          >
+            {gentleOnly ? "Đang ôn nhẹ thẻ cũ" : "Ôn lại thẻ chưa nhớ"}
+          </button>
+          <p className="text-xs text-[#5c5952] dark:text-[#9c9890] tabular-nums no-justify">
+            Đã nhớ rõ: {masteredInDeck} / {cards.length} thẻ
+          </p>
+        </div>
       </div>
 
-      {cards.length === 0 ? (
+      {orderedCards.length === 0 ? (
         <div className="py-16 text-center rounded-xl border border-dashed border-[#d8d1c5] dark:border-[#323833] space-y-2 px-4">
           <p className="font-serif text-lg text-[#1e1d1a] dark:text-[#ece8e1]">
             Bộ thẻ này hiện còn trống
@@ -177,7 +201,7 @@ export function FlashcardsView({
                   {currentCard.kicker}
                 </span>
                 <span className="font-mono tabular-nums">
-                  {safeIndex + 1} / {cards.length}
+                  {safeIndex + 1} / {orderedCards.length}
                 </span>
               </div>
 

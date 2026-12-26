@@ -7,10 +7,12 @@ import {
   Clock,
   Headphones,
   Loader2,
+  Lock,
   Pause,
   Play,
   Search,
   Square,
+  Unlock,
   X,
 } from "lucide-react";
 import { FAMILY_STORIES } from "../data/stories";
@@ -94,6 +96,28 @@ export function LibraryView({
   const [familyNote, setFamilyNote] = useState("");
   const [familySaved, setFamilySaved] = useState(false);
 
+  // iPad child-safe reading lock (press-and-hold 1s to unlock)
+  const [safeLock, setSafeLock] = useState(false);
+  const [unlockProgress, setUnlockProgress] = useState(false);
+  const holdTimerRef = useRef<number | null>(null);
+
+  const startHoldUnlock = () => {
+    setUnlockProgress(true);
+    holdTimerRef.current = window.setTimeout(() => {
+      setSafeLock(false);
+      setUnlockProgress(false);
+      holdTimerRef.current = null;
+    }, 1050);
+  };
+
+  const cancelHoldUnlock = () => {
+    setUnlockProgress(false);
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
   const stopStoryAudio = () => {
     if (storyAudioRef.current) {
       storyAudioRef.current.pause();
@@ -129,6 +153,8 @@ export function LibraryView({
     setStoryAudioError(null);
     setFamilyNote("");
     setFamilySaved(false);
+    setSafeLock(false);
+    cancelHoldUnlock();
     setActiveStory(null);
   };
 
@@ -308,13 +334,46 @@ export function LibraryView({
 
           <div className="p-6 sm:p-10 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleCloseStory}
-                className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
-              >
-                ← Quay lại danh sách chuyện kể
-              </button>
+              {safeLock ? (
+                <button
+                  type="button"
+                  onPointerDown={startHoldUnlock}
+                  onPointerUp={cancelHoldUnlock}
+                  onPointerLeave={cancelHoldUnlock}
+                  onPointerCancel={cancelHoldUnlock}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium select-none cursor-pointer transition-colors ${
+                    unlockProgress
+                      ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4]"
+                      : "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+                  }`}
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>
+                    {unlockProgress
+                      ? "Đang mở khóa..."
+                      : "Giữ 1 giây để mở khóa"}
+                  </span>
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCloseStory}
+                    className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
+                  >
+                    ← Quay lại danh sách chuyện kể
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSafeLock(true)}
+                    title="Khóa nút quay lại để tránh bấm nhầm trên iPad khi đọc cùng trẻ"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#e4dfd6] dark:border-[#2a2f2b] text-[11px] font-medium text-[#5c5952] dark:text-[#a8a49c] hover:border-[#8a6a33] hover:text-[#8a6a33] cursor-pointer"
+                  >
+                    <Unlock className="w-3 h-3" />
+                    <span>Khóa đọc iPad</span>
+                  </button>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-2">
                 <select

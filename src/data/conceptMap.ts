@@ -1,11 +1,11 @@
-export type ConceptCluster = "all" | "mind" | "laws" | "path";
+export type ConceptCluster = "all" | "mind" | "laws" | "path" | "heritage";
 
 export interface ConceptNode {
   id: string;
   label: string;
   subLabel: string;
   cluster: Exclude<ConceptCluster, "all">;
-  x: number; // percentage on 1000x580 canvas
+  x: number; // coordinates on 1000x740 canvas
   y: number;
   summary: string;
   practicalTip: string;
@@ -163,6 +163,54 @@ export const CONCEPT_NODES: ConceptNode[] = [
     relatedSuttaId: "snp-1-8",
     termId: "panna",
   },
+  {
+    id: "sunyata",
+    label: "Tánh Không",
+    subLabel: "Śūnyatā",
+    cluster: "heritage",
+    x: 170,
+    y: 650,
+    summary:
+      "Mọi sự vật nương tựa nhau mà hiện hữu (duyên khởi), không có bản chất độc lập cố định. Thấy được Tánh Không giúp bớt nắm giữ cứng nhắc.",
+    practicalTip: "Khi bế tắc với một ý kiến, thử hỏi: 'Điều gì đang làm mình tin đây là cách duy nhất?'",
+    relatedSuttaId: "heart-sutra",
+  },
+  {
+    id: "upaya",
+    label: "Phương tiện thiện xảo",
+    subLabel: "Upāya",
+    cluster: "heritage",
+    x: 395,
+    y: 650,
+    summary:
+      "Linh hoạt điều chỉnh cách nói, cách giúp người cho phù hợp hoàn cảnh và lứa tuổi — miễn xuất phát từ lòng chân thành và giảm khổ.",
+    practicalTip: "Nói cùng một góp ý theo cách mà người đối diện có thể dễ lắng nghe nhất.",
+    relatedSuttaId: "lotus-expedient",
+  },
+  {
+    id: "buddha_nature",
+    label: "Tâm sáng sẵn có",
+    subLabel: "Thiền tông",
+    cluster: "heritage",
+    x: 620,
+    y: 650,
+    summary:
+      "Thiền tông nhấn mạnh khả năng tỉnh thức có mặt ngay trong giây phút này, không cần tìm kiếm ở nơi xa xôi.",
+    practicalTip: "Nhận ra một khoảng lặng trong veo ngay khi rửa chén hoặc pha tách trà.",
+    relatedSuttaId: "platform-sutra-mind",
+  },
+  {
+    id: "cu_tran",
+    label: "Cư trần lạc đạo",
+    subLabel: "Trúc Lâm Việt Nam",
+    cluster: "heritage",
+    x: 845,
+    y: 650,
+    summary:
+      "Tư tưởng nhập thế đặc sắc của Phật hoàng Trần Nhân Tông: sống ngay giữa gia đình, công việc và trách nhiệm xã hội với tâm tự tại.",
+    practicalTip: "Gặp việc bận rộn, giữ nhịp thở nhẹ thay vì chờ hết việc mới bình an.",
+    relatedSuttaId: "truc-lam-cu-tran",
+  },
 ];
 
 export const CONCEPT_EDGES: ConceptEdge[] = [
@@ -180,4 +228,10 @@ export const CONCEPT_EDGES: ConceptEdge[] = [
   { from: "panna", to: "dukkha", label: "làm dịu" },
   { from: "sati", to: "vedana", label: "nhận diện sớm" },
   { from: "panna", to: "anatta", label: "hiểu sâu" },
+  { from: "paticca", to: "sunyata", label: "mở rộng thành" },
+  { from: "sunyata", to: "upaya", label: "nuôi dưỡng" },
+  { from: "panna", to: "upaya", label: "biểu hiện qua" },
+  { from: "sati", to: "buddha_nature", label: "nhận ra ngay" },
+  { from: "buddha_nature", to: "cu_tran", label: "ứng dụng đời thường" },
+  { from: "sila", to: "cu_tran", label: "gắn trách nhiệm" },
 ];
