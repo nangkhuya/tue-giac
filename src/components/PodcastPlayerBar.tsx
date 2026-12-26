@@ -23,6 +23,7 @@ interface PodcastPlayerBarProps {
   playlist: SuttaLesson[];
   startIndex: number;
   favoriteIds?: string[];
+  hasBottomNav?: boolean;
   onToggleFavorite?: (lessonId: string) => void;
   onClose: () => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
@@ -34,6 +35,7 @@ export function PodcastPlayerBar({
   playlist,
   startIndex,
   favoriteIds = [],
+  hasBottomNav = false,
   onToggleFavorite,
   onClose,
   onOpenLesson,
@@ -258,7 +260,11 @@ export function PodcastPlayerBar({
     <div
       role="region"
       aria-label="Trình nghe nối tiếp kinh điển"
-      className="fixed bottom-0 inset-x-0 z-40 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/95 dark:bg-[#161816]/95 backdrop-blur-md shadow-lg"
+      className={`fixed inset-x-0 z-40 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/95 dark:bg-[#161816]/95 backdrop-blur-md shadow-lg ${
+        hasBottomNav
+          ? "bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0"
+          : "bottom-0 pb-[env(safe-area-inset-bottom)]"
+      }`}
     >
       <div className="max-w-[1160px] mx-auto px-4 sm:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">

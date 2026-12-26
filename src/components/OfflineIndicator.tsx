@@ -22,7 +22,7 @@ export function OfflineIndicator() {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-4 z-50 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#3a2f22] text-[#faf8f4] text-xs font-medium shadow-md"
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 left-4 right-4 sm:right-auto z-50 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#3a2f22] text-[#faf8f4] text-xs font-medium shadow-md"
     >
       <WifiOff className="w-3.5 h-3.5 text-[#c9a96e]" />
       <span>Đang đọc ngoại tuyến · Dữ liệu đã lưu sẵn trên máy</span>

@@ -173,6 +173,7 @@ export interface GuideSession {
   id: string;
   title: string;
   mode: "teacher" | "situation";
+  tag?: string;
   messages: GuideSessionMessage[];
   updatedAt: string;
 }

@@ -190,12 +190,18 @@ export function SuttaReader({
     setEditingParaKey(null);
     setParaDraft("");
     setQuickSummaryOpen(false);
-    setParallelView(false);
+    setParallelView(
+      Boolean(
+        lesson.excerptPali &&
+          typeof window !== "undefined" &&
+          window.innerWidth >= 768
+      )
+    );
     setShowQuoteCard(false);
     setAudioError(null);
     setFailedAudioSection(null);
     stopAudio();
-  }, [lesson.id]);
+  }, [lesson.id, lesson.excerptPali]);
 
   // Apply speed changes immediately while playing
   useEffect(() => {
@@ -741,8 +747,52 @@ export function SuttaReader({
             )}
           </div>
 
+          {/* Quick Pāli–Vietnamese vocabulary strip for daily bilingual readers */}
+          {relatedTerms.some((t) => t.pali) && (
+            <div className="space-y-2.5">
+              <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                Thuật ngữ Pāli – Việt trong bài
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {relatedTerms
+                  .filter((t) => t.pali)
+                  .slice(0, 6)
+                  .map((term) => {
+                    const selected = activeTerm?.id === term.id;
+                    return (
+                      <button
+                        key={term.id}
+                        type="button"
+                        onClick={() =>
+                          setActiveTerm((cur) =>
+                            cur?.id === term.id ? null : term
+                          )
+                        }
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
+                          selected
+                            ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#78ad98] dark:bg-[#2f6b57]"
+                            : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]"
+                        }`}
+                      >
+                        <span className="font-medium">{term.termVi}</span>
+                        <span
+                          className={`font-serif italic ${
+                            selected
+                              ? "text-[#faf8f4]/90"
+                              : "text-[#8a6a33] dark:text-[#c9a96e]"
+                          }`}
+                        >
+                          {term.pali}
+                        </span>
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
           {/* 1. Concise Summary */}
-          <section className="p-6 sm:p-7 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-2.5">
+          <section className="p-5 sm:p-7 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-2.5">
             <h2 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
               Tóm tắt cốt lõi
             </h2>
@@ -753,7 +803,7 @@ export function SuttaReader({
 
           {/* 2. Scriptural Excerpt with Highlight, Parallel View & Quote Card */}
           <section
-            className={`py-6 px-4 -mx-4 rounded-xl border-y border-[#e4dfd6] dark:border-[#2a2f2b] space-y-4 transition-colors ${
+            className={`py-5 sm:py-6 px-4 -mx-1 sm:-mx-4 rounded-xl border-y border-[#e4dfd6] dark:border-[#2a2f2b] space-y-4 transition-colors ${
               lessonNote.highlights.includes("excerpt")
                 ? "bg-[#f8f3e3] dark:bg-[#272318]"
                 : ""

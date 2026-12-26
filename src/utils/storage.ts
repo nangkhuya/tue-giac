@@ -79,11 +79,40 @@ export function loadProgress(): UserProgress {
         )
       : [];
 
+    let legacyGuideTags: Record<string, string> = {};
+    try {
+      const rawTags = window.localStorage.getItem("tue-giac-guide-tags-v1");
+      if (rawTags) {
+        const parsedTags = JSON.parse(rawTags) as unknown;
+        if (parsedTags && typeof parsedTags === "object") {
+          legacyGuideTags = parsedTags as Record<string, string>;
+        }
+      }
+    } catch {
+      // Ignore legacy tag migration read errors
+    }
+
     const safeGuideSessions: GuideSession[] = Array.isArray(parsed.guideSessions)
-      ? parsed.guideSessions.filter(
-          (s): s is GuideSession =>
-            Boolean(s && typeof s === "object" && typeof s.id === "string" && Array.isArray(s.messages))
-        )
+      ? parsed.guideSessions
+          .filter(
+            (s): s is GuideSession =>
+              Boolean(
+                s &&
+                  typeof s === "object" &&
+                  typeof s.id === "string" &&
+                  Array.isArray(s.messages)
+              )
+          )
+          .map((s) => {
+            const tag =
+              typeof s.tag === "string" && s.tag.trim()
+                ? s.tag.trim().slice(0, 60)
+                : typeof legacyGuideTags[s.id] === "string" &&
+                  legacyGuideTags[s.id].trim()
+                ? legacyGuideTags[s.id].trim().slice(0, 60)
+                : undefined;
+            return tag ? { ...s, tag } : s;
+          })
       : [];
 
     const safeMoodLogs: MoodLog[] = Array.isArray(parsed.moodLogs)

@@ -18,6 +18,7 @@ export function GlossaryView({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [onlySaved, setOnlySaved] = useState(false);
+  const [onlyPali, setOnlyPali] = useState(false);
 
   const categories = useMemo(
     () => Array.from(new Set(GLOSSARY_TERMS.map((t) => t.category))),
@@ -28,6 +29,7 @@ export function GlossaryView({
     const q = query.trim().toLowerCase();
     return GLOSSARY_TERMS.filter((term) => {
       if (onlySaved && !savedTermIds.includes(term.id)) return false;
+      if (onlyPali && !term.pali) return false;
       if (category !== "all" && term.category !== category) return false;
       if (!q) return true;
       return (
@@ -39,7 +41,7 @@ export function GlossaryView({
         term.plainExplanation.toLowerCase().includes(q)
       );
     });
-  }, [query, category, onlySaved, savedTermIds]);
+  }, [query, category, onlySaved, onlyPali, savedTermIds]);
 
   return (
     <div className="space-y-10 pb-16 pt-8">
@@ -74,23 +76,38 @@ export function GlossaryView({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setOnlySaved((prev) => !prev)}
-            className={`inline-flex items-center gap-2 px-4 min-h-[42px] rounded-lg border text-sm font-medium transition-colors self-start md:self-auto cursor-pointer whitespace-nowrap ${
-              onlySaved
-                ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
-                : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
-            }`}
-          >
-            <Bookmark
-              className="w-4 h-4"
-              fill={onlySaved ? "currentColor" : "none"}
-            />
-            <span className="tabular-nums">
-              Đã lưu để ôn ({savedTermIds.length})
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+            <button
+              type="button"
+              onClick={() => setOnlyPali((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-lg border text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                onlyPali
+                  ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+              }`}
+            >
+              <span className="font-serif italic">Pāli</span>
+              <span>– Việt</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOnlySaved((prev) => !prev)}
+              className={`inline-flex items-center gap-2 px-4 min-h-[42px] rounded-lg border text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                onlySaved
+                  ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
+                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+              }`}
+            >
+              <Bookmark
+                className="w-4 h-4"
+                fill={onlySaved ? "currentColor" : "none"}
+              />
+              <span className="tabular-nums">
+                Đã lưu ({savedTermIds.length})
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
@@ -153,16 +170,22 @@ export function GlossaryView({
                       </p>
                       <h2 className="mt-0.5 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
                         {term.termVi}
+                        {term.pali && (
+                          <span className="ml-2 font-serif italic font-normal text-lg text-[#1f4a3c] dark:text-[#89bda8]">
+                            {term.pali}
+                          </span>
+                        )}
                       </h2>
-                      <p className="mt-1 text-xs text-[#5c5952] dark:text-[#9c9890]">
-                        {[
-                          term.pali ? `Pāli: ${term.pali}` : null,
-                          term.sanskrit ? `Sanskrit: ${term.sanskrit}` : null,
-                          term.hanViet ? `Hán: ${term.hanViet}` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
+                      {(term.sanskrit || term.hanViet) && (
+                        <p className="mt-1 text-xs text-[#5c5952] dark:text-[#9c9890] no-justify">
+                          {[
+                            term.sanskrit ? `Sanskrit: ${term.sanskrit}` : null,
+                            term.hanViet ? `Hán: ${term.hanViet}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"

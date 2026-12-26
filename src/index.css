@@ -218,9 +218,22 @@ main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
   color: #7c5824;
 }
 
+@media (max-width: 639px) {
+  main p,
+  main article p,
+  [role="dialog"] p,
+  main ul li,
+  main ol li,
+  blockquote,
+  .prose-reading {
+    text-align: left !important;
+  }
+}
+
 @media print {
   header,
   footer,
+  nav[aria-label="Điều hướng nhanh"],
   [role="region"][aria-label="Trình nghe nối tiếp kinh điển"],
   [role="status"] {
     display: none !important;
@@ -246,6 +259,13 @@ main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
   max-width: 68ch;
   text-align: justify;
   text-justify: inter-word;
+}
+
+@media (max-width: 639px) {
+  .prose-reading {
+    text-align: left;
+    line-height: 1.78;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

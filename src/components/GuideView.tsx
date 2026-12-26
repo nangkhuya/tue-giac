@@ -51,7 +51,6 @@ interface GuideViewProps {
   onCreateCustomCard: (card: CustomFlashcard) => void;
 }
 
-const GUIDE_TAGS_KEY = "tue-giac-guide-tags-v1";
 const TOPIC_TAG_OPTIONS = [
   "Tâm lý",
   "Kinh điển",
@@ -59,27 +58,6 @@ const TOPIC_TAG_OPTIONS = [
   "Thực tập",
   "Khác",
 ];
-
-function loadGuideTags(): Record<string, string> {
-  try {
-    const raw = localStorage.getItem(GUIDE_TAGS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === "object"
-      ? (parsed as Record<string, string>)
-      : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveGuideTags(map: Record<string, string>) {
-  try {
-    localStorage.setItem(GUIDE_TAGS_KEY, JSON.stringify(map));
-  } catch {
-    // ignore storage errors
-  }
-}
 
 const TEACHER_STARTERS = [
   "Mình mới tìm hiểu, nên bắt đầu đọc và thực tập thế nào để không bị ngợp?",
@@ -165,7 +143,6 @@ export function GuideView({
   const [showHistory, setShowHistory] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
   const [historyTagFilter, setHistoryTagFilter] = useState("all");
-  const [sessionTags, setSessionTags] = useState<Record<string, string>>(loadGuideTags);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -235,10 +212,12 @@ export function GuideView({
       mode: m.mode,
       ...(m.passage ? { passage: m.passage.slice(0, 800) } : {}),
     }));
+    const existingTag = sessions.find((s) => s.id === curSessionId)?.tag;
     onSaveSession({
       id: curSessionId,
       title,
       mode: curMode,
+      ...(existingTag ? { tag: existingTag } : {}),
       messages: cleanMessages,
       updatedAt: new Date().toISOString(),
     });
@@ -362,12 +341,13 @@ export function GuideView({
   };
 
   const setTagForSession = (sessId: string, tag: string) => {
-    setSessionTags((prev) => {
-      const next = { ...prev };
-      if (!tag) delete next[sessId];
-      else next[sessId] = tag;
-      saveGuideTags(next);
-      return next;
+    const target = sessions.find((s) => s.id === sessId);
+    if (!target) return;
+    const cleanTag = tag.trim().slice(0, 60);
+    onSaveSession({
+      ...target,
+      ...(cleanTag ? { tag: cleanTag } : { tag: undefined }),
+      updatedAt: new Date().toISOString(),
     });
   };
 
@@ -423,7 +403,7 @@ export function GuideView({
 
   const normalizedHistoryQuery = historySearch.trim().toLowerCase();
   const filteredSessions = sessions.filter((s) => {
-    const tag = sessionTags[s.id] || "";
+    const tag = s.tag || "";
     if (historyTagFilter !== "all" && tag !== historyTagFilter) return false;
     if (!normalizedHistoryQuery) return true;
     const inTitle = s.title.toLowerCase().includes(normalizedHistoryQuery);
@@ -547,7 +527,7 @@ export function GuideView({
                     <label className="inline-flex items-center gap-1 text-[11px] text-[#5c5952] dark:text-[#a8a49c]">
                       <Tag className="w-3 h-3" />
                       <select
-                        value={sessionTags[s.id] || ""}
+                        value={s.tag || ""}
                         onChange={(e) => setTagForSession(s.id, e.target.value)}
                         aria-label="Gắn chủ đề cho buổi hỏi đáp"
                         className="px-1.5 py-0.5 rounded border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-[11px] text-[#1e1d1a] dark:text-[#d6d1c7]"

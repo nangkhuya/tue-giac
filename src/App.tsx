@@ -15,6 +15,7 @@ import {
   where,
 } from "firebase/firestore";
 import { Header } from "./components/Header";
+import { BottomNav } from "./components/BottomNav";
 import { Footer } from "./components/Footer";
 import { HomeView } from "./components/HomeView";
 import { LibraryView } from "./components/LibraryView";
@@ -184,9 +185,9 @@ export default function App() {
         if (cancelled) return;
 
         if (!snap.exists()) {
-          // First-time cloud sign-in: gently carry over local preferences
+          // First-time cloud sign-in: gently carry over all local preferences
           const local = progressRef.current;
-          await setDoc(userDocRef, {
+          const initialDoc: Record<string, unknown> = {
             ownerId: uid,
             selectedLevel: local.selectedLevel,
             fontSize: local.fontSize,
@@ -194,9 +195,22 @@ export default function App() {
             completedSuttaIds: local.completedSuttaIds.slice(0, 100),
             savedTermIds: local.savedTermIds.slice(0, 200),
             flashcardMasteredIds: local.flashcardMasteredIds.slice(0, 200),
+            favoritePodcastIds: (local.favoritePodcastIds || []).slice(0, 50),
+            readingFont: local.readingPrefs.fontFamily,
+            readingLeading: local.readingPrefs.lineHeight,
+            readingWidth: local.readingPrefs.maxWidth,
+            autoSepiaEvening: local.readingPrefs.autoSepiaEvening,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          });
+          };
+          if (local.lastReading?.lessonId) {
+            initialDoc.lastLessonId = local.lastReading.lessonId.slice(0, 64);
+            initialDoc.lastScrollPct = Math.max(
+              0,
+              Math.min(100, Math.round(local.lastReading.scrollPct))
+            );
+          }
+          await setDoc(userDocRef, initialDoc);
         }
 
         cloudInitializedRef.current = true;
@@ -227,6 +241,11 @@ export default function App() {
               flashcardMasteredIds: Array.isArray(d.flashcardMasteredIds)
                 ? d.flashcardMasteredIds
                 : prev.flashcardMasteredIds,
+              favoritePodcastIds: Array.isArray(d.favoritePodcastIds)
+                ? d.favoritePodcastIds.filter(
+                    (id): id is string => typeof id === "string"
+                  )
+                : prev.favoritePodcastIds,
               lastReading:
                 typeof d.lastLessonId === "string" && d.lastLessonId
                   ? {
@@ -411,6 +430,9 @@ export default function App() {
                     ? d.title
                     : "Cuộc trò chuyện cùng Thầy",
                 mode: d.mode === "situation" ? "situation" : "teacher",
+                ...(typeof d.tag === "string" && d.tag.trim()
+                  ? { tag: d.tag.trim().slice(0, 60) }
+                  : {}),
                 messages,
                 updatedAt:
                   typeof d.updatedAt === "string"
@@ -961,14 +983,13 @@ export default function App() {
   };
 
   const handleToggleFavoritePodcast = (lessonId: string) => {
-    setProgress((prev) => {
-      const cur = prev.favoritePodcastIds || [];
-      const exists = cur.includes(lessonId);
-      const next = exists
-        ? cur.filter((id) => id !== lessonId)
-        : [lessonId, ...cur].slice(0, 50);
-      return { ...prev, favoritePodcastIds: next };
-    });
+    const cur = progress.favoritePodcastIds || [];
+    const exists = cur.includes(lessonId);
+    const next = exists
+      ? cur.filter((id) => id !== lessonId)
+      : [lessonId, ...cur].slice(0, 50);
+    setProgress((prev) => ({ ...prev, favoritePodcastIds: next }));
+    void pushPrefsUpdate({ favoritePodcastIds: next });
   };
 
   const handleDeleteEntry = async (id: string) => {
@@ -1019,10 +1040,16 @@ export default function App() {
       ...(m.passage ? { passage: m.passage.slice(0, 1200) } : {}),
     }));
 
+    const cleanTag =
+      typeof session.tag === "string" && session.tag.trim()
+        ? session.tag.trim().slice(0, 60)
+        : undefined;
+
     const sanitized: GuideSession = {
       id: session.id,
       title: (session.title || "Cuộc trò chuyện cùng Thầy").slice(0, 160),
       mode: session.mode,
+      ...(cleanTag ? { tag: cleanTag } : {}),
       messages: cleanMessages,
       updatedAt: (session.updatedAt || new Date().toISOString()).slice(0, 40),
     };
@@ -1059,18 +1086,21 @@ export default function App() {
           await updateDoc(ref, {
             title: sanitized.title,
             mode: sanitized.mode,
+            tag: cleanTag ?? "",
             messagesJson,
             updatedAt: sanitized.updatedAt,
           });
         } else {
-          await setDoc(ref, {
+          const payload: Record<string, unknown> = {
             ownerId: uid,
             title: sanitized.title,
             mode: sanitized.mode,
             messagesJson,
             updatedAt: sanitized.updatedAt,
             createdAt: serverTimestamp(),
-          });
+          };
+          if (cleanTag) payload.tag = cleanTag;
+          await setDoc(ref, payload);
         }
       } catch (error) {
         handleFirestoreError(error, OperationType.WRITE, `${path}/${safeId}`);
@@ -1184,26 +1214,125 @@ export default function App() {
       ])
     ).slice(0, 200);
 
+    const mergedFavorites = Array.from(
+      new Set([
+        ...(prev.favoritePodcastIds || []),
+        ...(Array.isArray(incoming.favoritePodcastIds)
+          ? incoming.favoritePodcastIds.filter(
+              (id): id is string => typeof id === "string"
+            )
+          : []),
+      ])
+    ).slice(0, 50);
+
     const existingIds = new Set(prev.journalEntries.map((e) => e.id));
     const newEntries = Array.isArray(incoming.journalEntries)
       ? incoming.journalEntries.filter((e) => e?.id && !existingIds.has(e.id))
       : [];
+
+    const existingCardIds = new Set(prev.customCards.map((c) => c.id));
+    const newCards = Array.isArray(incoming.customCards)
+      ? incoming.customCards.filter(
+          (c) => c?.id && c.front && c.back && !existingCardIds.has(c.id)
+        )
+      : [];
+
+    const existingMoodKeys = new Set(prev.moodLogs.map((m) => m.dateKey));
+    const newMoods = Array.isArray(incoming.moodLogs)
+      ? incoming.moodLogs.filter(
+          (m) => m?.dateKey && m.mood && !existingMoodKeys.has(m.dateKey)
+        )
+      : [];
+
+    const mergedLessonNotes = { ...prev.lessonNotes };
+    const newNoteIds: string[] = [];
+    if (incoming.lessonNotes && typeof incoming.lessonNotes === "object") {
+      Object.entries(incoming.lessonNotes).forEach(([lessonId, noteVal]) => {
+        if (!mergedLessonNotes[lessonId] && noteVal && typeof noteVal === "object") {
+          mergedLessonNotes[lessonId] = {
+            highlights: Array.isArray(noteVal.highlights)
+              ? noteVal.highlights.filter((x): x is string => typeof x === "string")
+              : [],
+            notes:
+              noteVal.notes && typeof noteVal.notes === "object"
+                ? noteVal.notes
+                : {},
+          };
+          newNoteIds.push(lessonId);
+        }
+      });
+    }
+
+    const nextReadingPrefs: ReadingPreferences = incoming.readingPrefs
+      ? {
+          fontFamily:
+            incoming.readingPrefs.fontFamily === "sans" ? "sans" : "serif",
+          lineHeight:
+            incoming.readingPrefs.lineHeight === "snug" ||
+            incoming.readingPrefs.lineHeight === "spacious"
+              ? incoming.readingPrefs.lineHeight
+              : "relaxed",
+          maxWidth:
+            incoming.readingPrefs.maxWidth === "narrow" ||
+            incoming.readingPrefs.maxWidth === "wide"
+              ? incoming.readingPrefs.maxWidth
+              : "medium",
+          autoSepiaEvening: Boolean(incoming.readingPrefs.autoSepiaEvening),
+        }
+      : prev.readingPrefs;
 
     setProgress({
       ...prev,
       completedSuttaIds: mergedCompleted,
       savedTermIds: mergedTerms,
       flashcardMasteredIds: mergedMastered,
+      favoritePodcastIds: mergedFavorites,
+      lessonNotes: mergedLessonNotes,
+      readingPrefs: nextReadingPrefs,
       journalEntries: [...newEntries, ...prev.journalEntries],
+      customCards: [...newCards, ...prev.customCards].slice(0, 80),
+      moodLogs: [...newMoods, ...prev.moodLogs]
+        .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
+        .slice(0, 60),
     });
 
     void pushPrefsUpdate({
       completedSuttaIds: mergedCompleted,
       savedTermIds: mergedTerms,
       flashcardMasteredIds: mergedMastered,
+      favoritePodcastIds: mergedFavorites,
+      readingFont: nextReadingPrefs.fontFamily,
+      readingLeading: nextReadingPrefs.lineHeight,
+      readingWidth: nextReadingPrefs.maxWidth,
+      autoSepiaEvening: nextReadingPrefs.autoSepiaEvening,
     });
     newEntries.slice(0, 20).forEach((entry) => {
       void pushJournalCreate(entry);
+    });
+    newCards.slice(0, 20).forEach((card) => {
+      void handleCreateCustomCard(card);
+    });
+    newNoteIds.slice(0, 20).forEach((lessonId) => {
+      void handleSaveLessonNote(lessonId, mergedLessonNotes[lessonId]);
+    });
+    newMoods.slice(0, 20).forEach((moodLog) => {
+      if (uid && cloudInitializedRef.current) {
+        const ref = doc(db, "users", uid, "moodLogs", moodLog.dateKey);
+        const payload: Record<string, unknown> = {
+          ownerId: uid,
+          dateKey: moodLog.dateKey,
+          mood: moodLog.mood,
+          updatedAt: serverTimestamp(),
+        };
+        if (moodLog.note) payload.note = moodLog.note.slice(0, 300);
+        void setDoc(ref, payload).catch((error) => {
+          handleFirestoreError(
+            error,
+            OperationType.CREATE,
+            `users/${uid}/moodLogs/${moodLog.dateKey}`
+          );
+        });
+      }
     });
   };
 
@@ -1219,11 +1348,21 @@ export default function App() {
   return (
     <div
       className={`min-h-screen flex flex-col bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] ${
-        podcastQueue ? "pb-24" : ""
+        hideChrome
+          ? podcastQueue
+            ? "pb-28"
+            : ""
+          : podcastQueue
+          ? "pb-[calc(11.5rem+env(safe-area-inset-bottom))] md:pb-24"
+          : "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
       }`}
     >
       {!hideChrome && (
-        <Header activeTab={activeTab} onNavigate={handleNavigate} />
+        <Header
+          activeTab={activeTab}
+          onNavigate={handleNavigate}
+          onOpenSearch={() => setShowSearch(true)}
+        />
       )}
 
       <main className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-10">
@@ -1391,10 +1530,15 @@ export default function App() {
           playlist={podcastQueue.playlist}
           startIndex={podcastQueue.startIndex}
           favoriteIds={progress.favoritePodcastIds}
+          hasBottomNav={!hideChrome}
           onToggleFavorite={handleToggleFavoritePodcast}
           onClose={() => setPodcastQueue(null)}
           onOpenLesson={handleOpenLesson}
         />
+      )}
+
+      {!hideChrome && (
+        <BottomNav activeTab={activeTab} onNavigate={handleNavigate} />
       )}
 
       <OfflineIndicator />

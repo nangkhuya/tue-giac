@@ -53,6 +53,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'selectedLevel', 'fontSize', 'themeMode',
           'completedSuttaIds', 'savedTermIds', 'flashcardMasteredIds',
+          'favoritePodcastIds',
           'lastLessonId', 'lastScrollPct',
           'readingFont', 'readingLeading', 'readingWidth', 'autoSepiaEvening',
           'createdAt', 'updatedAt'
@@ -64,6 +65,7 @@ service cloud.firestore {
         && isValidStringArray(data.completedSuttaIds, 100)
         && isValidStringArray(data.savedTermIds, 200)
         && isValidStringArray(data.flashcardMasteredIds, 200)
+        && (!('favoritePodcastIds' in data) || isValidStringArray(data.favoritePodcastIds, 50))
         && (!('lastLessonId' in data) || (data.lastLessonId is string && data.lastLessonId.size() <= 64))
         && (!('lastScrollPct' in data) || (data.lastScrollPct is int && data.lastScrollPct >= 0 && data.lastScrollPct <= 100))
         && (!('readingFont' in data) || data.readingFont in ['serif', 'sans'])
@@ -197,10 +199,11 @@ service cloud.firestore {
 
     function isValidGuideSession(data, userId) {
       return data.keys().hasAll(['ownerId', 'title', 'mode', 'messagesJson', 'updatedAt', 'createdAt'])
-        && data.keys().hasOnly(['ownerId', 'title', 'mode', 'messagesJson', 'updatedAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'mode', 'tag', 'messagesJson', 'updatedAt', 'createdAt'])
         && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.mode in ['teacher', 'situation']
+        && (!('tag' in data) || (data.tag is string && data.tag.size() <= 60))
         && data.messagesJson is string && data.messagesJson.size() >= 2 && data.messagesJson.size() <= 24000
         && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 40
         && data.createdAt is timestamp;
@@ -237,6 +240,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'selectedLevel', 'fontSize', 'themeMode',
           'completedSuttaIds', 'savedTermIds', 'flashcardMasteredIds',
+          'favoritePodcastIds',
           'lastLessonId', 'lastScrollPct',
           'readingFont', 'readingLeading', 'readingWidth', 'autoSepiaEvening',
           'updatedAt'
@@ -340,7 +344,7 @@ service cloud.firestore {
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
           && incoming().diff(existing()).affectedKeys().hasOnly([
-            'title', 'mode', 'messagesJson', 'updatedAt'
+            'title', 'mode', 'tag', 'messagesJson', 'updatedAt'
           ]);
 
         allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);

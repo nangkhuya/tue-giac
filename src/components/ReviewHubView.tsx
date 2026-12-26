@@ -46,7 +46,7 @@ export function ReviewHubView({
         <div
           role="tablist"
           aria-label="Công cụ ôn tập"
-          className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start md:self-auto"
+          className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start md:self-auto max-w-full overflow-x-auto"
         >
           {(
             [

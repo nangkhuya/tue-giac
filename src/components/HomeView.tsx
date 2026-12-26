@@ -101,10 +101,17 @@ export function HomeView({
     setQuickDone(true);
   };
 
+  const resumeLesson =
+    progress.lastReading &&
+    progress.lastReading.scrollPct >= 10 &&
+    progress.lastReading.scrollPct < 96
+      ? SUTTA_LESSONS.find((l) => l.id === progress.lastReading?.lessonId) || null
+      : null;
+
   return (
-    <div className="space-y-16 lg:space-y-24 pb-16">
+    <div className="space-y-12 sm:space-y-16 lg:space-y-20 pb-10 sm:pb-16">
       {/* Split Hero */}
-      <section className="pt-8 lg:pt-12">
+      <section className="pt-6 sm:pt-8 lg:pt-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
             <div className="space-y-1.5">
@@ -154,12 +161,28 @@ export function HomeView({
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] whitespace-nowrap shrink-0 cursor-pointer py-2"
+                className="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] whitespace-nowrap shrink-0 cursor-pointer py-2"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Tìm nhanh (⌘K)</span>
               </button>
             </div>
+
+            {resumeLesson && progress.lastReading && (
+              <button
+                type="button"
+                onClick={() => onOpenLesson(resumeLesson)}
+                className="inline-flex items-center gap-2 self-start px-3.5 py-2 rounded-lg bg-[#f2efe9] dark:bg-[#202622] border border-[#e4dfd6] dark:border-[#2a2f2b] text-xs text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c] transition-colors cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e] shrink-0" />
+                <span className="truncate max-w-[230px] sm:max-w-none">
+                  Đọc tiếp: <strong>{resumeLesson.title}</strong>
+                </span>
+                <span className="font-mono tabular-nums text-[#1f4a3c] dark:text-[#89bda8] shrink-0">
+                  {progress.lastReading.scrollPct}%
+                </span>
+              </button>
+            )}
 
             {/* Quiet Sync Status Strip */}
             <div className="pt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5c5952] dark:text-[#9c9890]">
@@ -342,8 +365,13 @@ export function HomeView({
                   <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1] group-hover:text-[#1f4a3c] dark:group-hover:text-[#89bda8]">
                     {lesson.title}
                   </p>
-                  <p className="text-xs text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
+                  <p className="text-xs text-[#5c5952] dark:text-[#a8a49c] tabular-nums no-justify">
                     {lesson.durationMinutes} phút · {lesson.wordDensity}
+                    {lesson.excerptPali && (
+                      <span className="ml-1.5 font-serif italic text-[#1f4a3c] dark:text-[#89bda8]">
+                        · Pāli–Việt
+                      </span>
+                    )}
                   </p>
                 </button>
               );
@@ -452,6 +480,14 @@ export function HomeView({
                       <span>{lesson.themeName}</span>
                       <span aria-hidden="true">·</span>
                       <span>{lesson.wordDensity}</span>
+                      {lesson.excerptPali && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-serif italic text-[#1f4a3c] dark:text-[#89bda8]">
+                            Pāli–Việt
+                          </span>
+                        </>
+                      )}
                     </div>
                     <h3 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] group-hover:text-[#1f4a3c] dark:group-hover:text-[#89bda8] transition-colors">
                       {lesson.title}
