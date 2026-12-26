@@ -1,0 +1,355 @@
+import { ArrowRight, Check, Clock, BookOpen } from "lucide-react";
+import { STUDY_LEVELS, SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
+import {
+  ActiveTab,
+  StudyLevel,
+  SuttaLesson,
+  ThemeId,
+  UserProgress,
+} from "../types/dharma";
+import { SafeImage } from "./SafeImage";
+
+interface HomeViewProps {
+  progress: UserProgress;
+  onSelectLevel: (level: StudyLevel) => void;
+  onOpenLesson: (lesson: SuttaLesson) => void;
+  onNavigate: (tab: ActiveTab) => void;
+  onOpenTheme: (themeId: ThemeId) => void;
+}
+
+export function HomeView({
+  progress,
+  onSelectLevel,
+  onOpenLesson,
+  onNavigate,
+  onOpenTheme,
+}: HomeViewProps) {
+  const currentTier =
+    STUDY_LEVELS.find((l) => l.id === progress.selectedLevel) || STUDY_LEVELS[0];
+
+  const tierLessons = SUTTA_LESSONS.filter(
+    (l) => l.level === progress.selectedLevel
+  );
+
+  const nextLesson =
+    tierLessons.find((l) => !progress.completedSuttaIds.includes(l.id)) ||
+    SUTTA_LESSONS.find((l) => !progress.completedSuttaIds.includes(l.id)) ||
+    SUTTA_LESSONS[0];
+
+  const completedCount = progress.completedSuttaIds.length;
+  const totalCount = SUTTA_LESSONS.length;
+  const featuredThemes = SUTTA_THEMES.filter((t) =>
+    ["mindfulness", "impermanence", "compassion"].includes(t.id)
+  );
+
+  return (
+    <div className="space-y-16 lg:space-y-24 pb-16">
+      {/* Split Hero */}
+      <section className="pt-8 lg:pt-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+          <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+            <p className="text-xs tracking-[0.14em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium">
+              Không gian học Pháp · Dưới 30 phút mỗi ngày
+            </p>
+            <h1 className="font-serif text-[clamp(2.15rem,4vw,3.35rem)] leading-[1.16] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+              Học kinh nhẹ nhàng, ứng dụng ngay trong đời sống
+            </h1>
+            <p className="text-[15px] sm:text-base leading-[1.75] text-[#5c5952] dark:text-[#b4b0a8] max-w-[52ch]">
+              Một lộ trình rõ ràng từ bài đọc ngắn dễ nhớ đến kinh điển nền tảng — kèm tóm tắt, bài giảng dễ hiểu, ví dụ tránh hiểu sai, từ điển thuật ngữ và Thầy đồng hành 1:1.
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center gap-5">
+              <button
+                type="button"
+                onClick={() => onOpenLesson(nextLesson)}
+                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1f4a3c]"
+              >
+                <span>
+                  {completedCount === 0
+                    ? "Bắt đầu bài đầu tiên"
+                    : "Học bài tiếp theo"}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate("guide")}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer py-2"
+              >
+                <span>Hỏi đáp 1:1 cùng Thầy</span>
+              </button>
+            </div>
+
+            <div className="pt-2 text-xs text-[#5c5952] dark:text-[#9c9890] flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>Gợi ý hôm nay:</span>
+              <span className="font-medium text-[#1e1d1a] dark:text-[#ece8e1]">
+                {nextLesson.title}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">{nextLesson.refCode}</span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">{nextLesson.durationMinutes} phút</span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <figure className="h-full flex flex-col">
+              <div className="relative overflow-hidden rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[380px]">
+                <SafeImage
+                  src="/src/assets/images/hero_zen_sanctuary_1798292994600.jpg"
+                  alt="Bàn học yên tĩnh cạnh khung cửa gỗ với tách trà và ánh nắng sớm"
+                  className="w-full h-full object-cover"
+                  fallbackLabel="Không gian tĩnh lặng học Pháp"
+                />
+              </div>
+            </figure>
+          </div>
+        </div>
+
+        {/* Full-width quiet summary ribbon */}
+        <div className="mt-10 lg:mt-12 border-y border-[#e4dfd6] dark:border-[#2a2f2b] py-5 grid grid-cols-2 md:grid-cols-4 gap-6">
+          <div>
+            <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">Bậc học hiện tại</p>
+            <p className="mt-1 font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+              {currentTier.step} · {currentTier.title}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">Bài kinh đã học</p>
+            <p className="mt-1 font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+              {completedCount} / {totalCount} bài
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">Thuật ngữ đang ôn</p>
+            <p className="mt-1 font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+              {progress.savedTermIds.length} từ
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">Ghi chép sổ tay</p>
+            <p className="mt-1 font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+              {progress.journalEntries.length} mục
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Progressive Level Selector & Lesson Path */}
+      <section className="space-y-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-2">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+              Lộ trình theo căn cơ
+            </h2>
+            <p className="text-sm sm:text-[15px] text-[#5c5952] dark:text-[#a8a49c] max-w-[60ch]">
+              Không có đồng hồ đếm ngược hay áp lực mất chuỗi. Bạn chọn bậc phù hợp với nhịp sống hôm nay và đi chậm mà chắc.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate("quiz")}
+            className="text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap shrink-0 self-start md:self-auto cursor-pointer"
+          >
+            Ôn tập trắc nghiệm tuần →
+          </button>
+        </div>
+
+        {/* 3 Tier Selector */}
+        <div
+          role="tablist"
+          aria-label="Chọn bậc học"
+          className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        >
+          {STUDY_LEVELS.map((lvl) => {
+            const isActive = progress.selectedLevel === lvl.id;
+            const lvlLessons = SUTTA_LESSONS.filter((s) => s.level === lvl.id);
+            const lvlDone = lvlLessons.filter((s) =>
+              progress.completedSuttaIds.includes(s.id)
+            ).length;
+
+            return (
+              <button
+                key={lvl.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onSelectLevel(lvl.id)}
+                className={`text-left p-6 rounded-xl border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4a3c] ${
+                  isActive
+                    ? "bg-[#f2efe9] dark:bg-[#202622] border-[#1f4a3c] dark:border-[#78ad98]"
+                    : "bg-white dark:bg-[#1b1f1c] border-[#e4dfd6] dark:border-[#2a2f2b] hover:border-[#b8b1a4] dark:hover:border-[#424943]"
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890]">
+                  <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                    {lvl.step} · {lvl.dailyPace}
+                  </span>
+                  <span className="tabular-nums">
+                    {lvlDone}/{lvlLessons.length}
+                  </span>
+                </div>
+                <h3 className="mt-2 font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                  {lvl.title}
+                </h3>
+                <p className="mt-1 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                  {lvl.subtitle}
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+                  {lvl.description}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Tier Lessons List */}
+        <div className="divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b] border-y border-[#e4dfd6] dark:border-[#2a2f2b]">
+          {tierLessons.map((lesson, idx) => {
+            const done = progress.completedSuttaIds.includes(lesson.id);
+            return (
+              <button
+                key={lesson.id}
+                type="button"
+                onClick={() => onOpenLesson(lesson)}
+                className="w-full py-6 px-2 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left hover:bg-[#f2efe9]/60 dark:hover:bg-[#1f2320]/70 transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4a3c]"
+              >
+                <div className="flex items-start gap-4 sm:gap-6">
+                  <span
+                    className={`mt-1 w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-mono tabular-nums border ${
+                      done
+                        ? "bg-[#1f4a3c] border-[#1f4a3c] text-[#faf8f4] dark:bg-[#2f6b57] dark:border-[#2f6b57]"
+                        : "border-[#c9c2b5] dark:border-[#3c423d] text-[#5c5952] dark:text-[#a8a49c]"
+                    }`}
+                  >
+                    {done ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      String(idx + 1).padStart(2, "0")
+                    )}
+                  </span>
+
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#5c5952] dark:text-[#9c9890]">
+                      <span className="font-mono">{lesson.refCode}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{lesson.themeName}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{lesson.wordDensity}</span>
+                    </div>
+                    <h3 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] group-hover:text-[#1f4a3c] dark:group-hover:text-[#89bda8] transition-colors">
+                      {lesson.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[66ch]">
+                      {lesson.summary}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4 pl-12 sm:pl-0 shrink-0 text-xs text-[#5c5952] dark:text-[#9c9890]">
+                  <span className="inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap">
+                    <Clock className="w-3.5 h-3.5" />
+                    {lesson.durationMinutes} phút
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] whitespace-nowrap">
+                    {done ? "Đọc lại" : "Học bài"}
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Curated Thematic Showcase */}
+      <section className="space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-2">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+              Kinh điển theo chủ đề đời sống
+            </h2>
+            <p className="text-sm sm:text-[15px] text-[#5c5952] dark:text-[#a8a49c] max-w-[56ch]">
+              Chọn đúng chủ đề bạn đang quan tâm để tìm lời kinh ngắn gọn, giải thích sáng rõ và bài tập nhỏ.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate("library")}
+            className="text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+          >
+            Xem tất cả 8 chủ đề →
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {featuredThemes.map((theme) => (
+            <button
+              key={theme.id}
+              type="button"
+              onClick={() => onOpenTheme(theme.id)}
+              className="group text-left flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4a3c] rounded-xl"
+            >
+              <div className="w-full overflow-hidden rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] aspect-[4/3]">
+                <SafeImage
+                  src={theme.imageUrl}
+                  alt={theme.name}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  fallbackLabel={theme.name}
+                />
+              </div>
+              <h3 className="mt-4 font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] group-hover:text-[#1f4a3c] dark:group-hover:text-[#89bda8] transition-colors">
+                {theme.name}
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+                {theme.shortDesc}
+              </p>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Quiet Invitation to 1:1 Dharma Teacher */}
+      <section className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <div className="lg:col-span-5">
+          <SafeImage
+            src="/src/assets/images/guide_quiet_courtyard_1798292998206.jpg"
+            alt="Không gian thiền thất thanh tịnh nhìn ra vườn sỏi"
+            className="w-full h-full object-cover aspect-[16/10] lg:aspect-auto lg:min-h-[280px]"
+            fallbackLabel="Trò chuyện 1:1 cùng Thầy"
+          />
+        </div>
+        <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-4">
+          <p className="text-xs tracking-[0.12em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium">
+            Đồng hành 1:1 & Soi chiếu tình huống
+          </p>
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+            Đang gặp một điều khó gỡ trong đời sống?
+          </h2>
+          <p className="text-sm sm:text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[54ch]">
+            Bạn có thể chia sẻ câu chuyện thực tế hoặc hỏi về một đoạn kinh chưa rõ. Trợ lý 1:1 gợi mở giáo lý phù hợp với bậc học của bạn, chỉ ra điều dễ hiểu nhầm, và đề xuất 2 bước thực tập nhẹ nhàng.
+          </p>
+          <div className="pt-2 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => onNavigate("guide")}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Mở phòng học 1:1</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("glossary")}
+              className="text-sm font-medium text-[#5c5952] dark:text-[#b4b0a8] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] transition-colors cursor-pointer py-2"
+            >
+              Tra nhanh từ điển thuật ngữ →
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
