@@ -1,6 +1,8 @@
 import "dotenv/config";
+import crypto from "crypto";
 import express from "express";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { GoogleGenAI } from "@google/genai";
@@ -56,6 +58,73 @@ interface TtsRequestBody {
 }
 
 const ALLOWED_TTS_VOICES = new Set(["Kore", "Charon", "Zephyr"]);
+
+interface CachedTtsEntry {
+  audioBase64: string;
+  mimeType: string;
+}
+
+const TTS_CACHE_DIR = path.join(os.tmpdir(), "tue-giac-tts-cache");
+const TTS_MEMORY_CACHE_MAX = 60;
+const ttsMemoryCache = new Map<string, CachedTtsEntry>();
+const ttsInFlight = new Map<string, Promise<CachedTtsEntry>>();
+
+try {
+  fs.mkdirSync(TTS_CACHE_DIR, { recursive: true });
+} catch {
+  // Non-fatal if tmp directory is unavailable
+}
+
+function getTtsCacheKey(voice: string, text: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(`${voice}:${text}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+function readTtsCache(key: string): CachedTtsEntry | null {
+  const mem = ttsMemoryCache.get(key);
+  if (mem) {
+    // Refresh LRU order
+    ttsMemoryCache.delete(key);
+    ttsMemoryCache.set(key, mem);
+    return mem;
+  }
+  const filePath = path.join(TTS_CACHE_DIR, `${key}.json`);
+  try {
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, "utf-8")) as CachedTtsEntry;
+      if (parsed?.audioBase64) {
+        setTtsMemoryCache(key, parsed);
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore corrupt cache file
+  }
+  return null;
+}
+
+function setTtsMemoryCache(key: string, entry: CachedTtsEntry) {
+  if (ttsMemoryCache.has(key)) ttsMemoryCache.delete(key);
+  ttsMemoryCache.set(key, entry);
+  while (ttsMemoryCache.size > TTS_MEMORY_CACHE_MAX) {
+    const oldestKey = ttsMemoryCache.keys().next().value;
+    if (oldestKey) ttsMemoryCache.delete(oldestKey);
+    else break;
+  }
+}
+
+function writeTtsCache(key: string, entry: CachedTtsEntry) {
+  setTtsMemoryCache(key, entry);
+  const filePath = path.join(TTS_CACHE_DIR, `${key}.json`);
+  try {
+    fs.writeFileSync(filePath, JSON.stringify(entry), "utf-8");
+  } catch {
+    // Ignore disk write failure; memory cache still works
+  }
+}
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -283,59 +352,100 @@ app.post("/api/tts", async (req, res) => {
     }
 
     const safeText = text.slice(0, 2600);
+    const cacheKey = getTtsCacheKey(voice, safeText);
 
-    const interaction = await audioAi.interactions.create({
-      model: "gemini-3.8-flash-lite-tts",
-      input: [
-        {
-          type: "text",
-          text: safeText,
-          annotations: [
+    const cached = readTtsCache(cacheKey);
+    if (cached) {
+      res.json({ ...cached, cached: true });
+      return;
+    }
+
+    let pending = ttsInFlight.get(cacheKey);
+    if (!pending) {
+      pending = (async () => {
+        const interaction = await audioAi.interactions.create({
+          model: "gemini-3.8-flash-lite-tts",
+          input: [
             {
-              type: "speech_metadata",
-              style:
-                "Warm, calm, gentle Vietnamese teacher reading clearly at a peaceful, unhurried pace",
+              type: "text",
+              text: safeText,
+              annotations: [
+                {
+                  type: "speech_metadata",
+                  style:
+                    "Warm, calm, gentle Vietnamese teacher reading clearly at a peaceful, unhurried pace",
+                },
+              ],
             },
           ],
-        },
-      ],
-      response_format: { type: "audio" },
-      generation_config: {
-        speech_config: [
-          {
-            language: "vi-VN",
-            voice,
+          response_format: { type: "audio" },
+          generation_config: {
+            speech_config: [
+              {
+                language: "vi-VN",
+                voice,
+              },
+            ],
           },
-        ],
-      },
-      store: false,
-    });
+          store: false,
+        });
 
-    const audioData = interaction.output_audio?.data;
-    if (!audioData) {
+        const audioData = interaction.output_audio?.data;
+        if (!audioData) {
+          throw new Error("EMPTY_TTS_AUDIO");
+        }
+        const entry: CachedTtsEntry = {
+          audioBase64: audioData,
+          mimeType: interaction.output_audio?.mime_type || "audio/wav",
+        };
+        writeTtsCache(cacheKey, entry);
+        return entry;
+      })();
+
+      ttsInFlight.set(cacheKey, pending);
+      pending.finally(() => ttsInFlight.delete(cacheKey)).catch(() => {});
+    }
+
+    const result = await pending;
+    res.json(result);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+
+    if (errMsg === "EMPTY_TTS_AUDIO") {
       res.status(502).json({
         error: "Chưa tạo được âm thanh đọc cho đoạn này. Bạn thử lại nhé.",
       });
       return;
     }
 
-    res.json({
-      audioBase64: audioData,
-      mimeType: interaction.output_audio?.mime_type || "audio/wav",
-    });
-  } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    console.error("TTS API error:", errMsg);
-
     if (errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED")) {
+      console.warn("TTS API rate limit reached (429):", errMsg);
       res.status(429).json({
-        error: "Dịch vụ đọc giọng nói đang bận. Bạn vui lòng đợi ít giây rồi thử lại.",
+        code: "TTS_RATE_LIMIT",
+        error:
+          "Giọng đọc AI (Gemini Free Tier) đã hết lượt hôm nay (10 lượt/ngày). Bạn có thể chuyển sang giọng đọc trình duyệt ngay bên dưới, hoặc chọn API key trả phí trong Settings > Secrets để tăng hạn mức.",
       });
       return;
     }
 
+    if (
+      errMsg.includes("API_KEY_INVALID") ||
+      errMsg.includes("PERMISSION_DENIED") ||
+      errMsg.includes("403")
+    ) {
+      console.warn("TTS API key/permission error:", errMsg);
+      res.status(502).json({
+        code: "TTS_KEY_ERROR",
+        error:
+          "Không thể kết nối giọng đọc AI. Vui lòng kiểm tra GEMINI_API_KEY trong Settings > Secrets hoặc dùng giọng đọc trình duyệt.",
+      });
+      return;
+    }
+
+    console.error("TTS API error:", errMsg);
     res.status(500).json({
-      error: "Không thể tạo giọng đọc lúc này. Bạn có thể đọc văn bản trực tiếp hoặc thử lại sau giây lát.",
+      error:
+        "Không thể tạo giọng đọc AI lúc này. Bạn có thể đọc bằng giọng trình duyệt hoặc thử lại sau giây lát.",
     });
   }
 });

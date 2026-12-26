@@ -23,6 +23,13 @@ import {
   TraditionFilter,
 } from "../types/dharma";
 import { SafeImage } from "./SafeImage";
+import {
+  isBrowserSpeechSupported,
+  pauseBrowserSpeech,
+  resumeBrowserSpeech,
+  speakWithBrowser,
+  stopBrowserSpeech,
+} from "../utils/browserSpeech";
 
 function getLessonTradition(lesson: SuttaLesson): Exclude<TraditionFilter, "all"> {
   if (lesson.id === "truc-lam-cu-tran" || lesson.id === "vn-heritage-overview") {
@@ -79,6 +86,7 @@ export function LibraryView({
   const [storyAudioLoading, setStoryAudioLoading] = useState(false);
   const [storyAudioPlaying, setStoryAudioPlaying] = useState(false);
   const [storyAudioError, setStoryAudioError] = useState<string | null>(null);
+  const [storyUsingBrowser, setStoryUsingBrowser] = useState(false);
   const storyAudioRef = useRef<HTMLAudioElement | null>(null);
   const storyAudioUrlRef = useRef<string | null>(null);
 
@@ -91,6 +99,8 @@ export function LibraryView({
       storyAudioRef.current.pause();
       storyAudioRef.current = null;
     }
+    stopBrowserSpeech();
+    setStoryUsingBrowser(false);
     setStoryAudioPlaying(false);
   };
 
@@ -124,6 +134,16 @@ export function LibraryView({
 
   const handlePlayStory = async (story: FamilyStory) => {
     setStoryAudioError(null);
+    if (storyUsingBrowser) {
+      if (storyAudioPlaying) {
+        pauseBrowserSpeech();
+        setStoryAudioPlaying(false);
+      } else {
+        resumeBrowserSpeech();
+        setStoryAudioPlaying(true);
+      }
+      return;
+    }
     if (storyAudioRef.current && storyAudioPlaying) {
       storyAudioRef.current.pause();
       setStoryAudioPlaying(false);
@@ -175,6 +195,26 @@ export function LibraryView({
     } finally {
       setStoryAudioLoading(false);
     }
+  };
+
+  const handlePlayStoryBrowserSpeech = (story: FamilyStory) => {
+    stopStoryAudio();
+    setStoryAudioError(null);
+    const fullText = `${story.title}. ${story.paragraphs.join(" ")} Bài học nhỏ: ${story.lesson}`;
+    setStoryUsingBrowser(true);
+    setStoryAudioPlaying(true);
+    speakWithBrowser(fullText, {
+      rate: storyRate,
+      onEnd: () => {
+        setStoryUsingBrowser(false);
+        setStoryAudioPlaying(false);
+      },
+      onError: (msg) => {
+        setStoryUsingBrowser(false);
+        setStoryAudioPlaying(false);
+        setStoryAudioError(msg);
+      },
+    });
   };
 
   const filtered = useMemo(() => {
@@ -325,7 +365,7 @@ export function LibraryView({
                       : "Nghe kể chuyện"}
                   </span>
                 </button>
-                {storyAudioRef.current && (
+                {(storyAudioRef.current || storyUsingBrowser) && (
                   <button
                     type="button"
                     onClick={stopStoryAudio}
@@ -338,10 +378,28 @@ export function LibraryView({
               </div>
             </div>
 
-            {storyAudioError && (
-              <p role="alert" className="text-xs text-[#8b4531] dark:text-[#d88f7a]">
-                {storyAudioError}
+            {storyUsingBrowser && (
+              <p className="text-[11px] text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                Đang kể bằng giọng đọc trình duyệt (vi-VN).
               </p>
+            )}
+
+            {storyAudioError && (
+              <div role="alert" className="space-y-1.5">
+                <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] no-justify">
+                  {storyAudioError}
+                </p>
+                {isBrowserSpeechSupported() && (
+                  <button
+                    type="button"
+                    onClick={() => handlePlayStoryBrowserSpeech(activeStory)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#1f4a3c]/40 dark:border-[#89bda8]/40 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/10 cursor-pointer"
+                  >
+                    <Headphones className="w-3.5 h-3.5" />
+                    <span>Nghe bằng giọng trình duyệt</span>
+                  </button>
+                )}
+              </div>
             )}
 
             <header className="space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">

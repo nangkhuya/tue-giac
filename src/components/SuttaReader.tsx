@@ -25,6 +25,11 @@ import {
   SuttaLesson,
 } from "../types/dharma";
 import { InteractiveGlossaryText } from "./InteractiveGlossaryText";
+import {
+  isBrowserSpeechSupported,
+  speakWithBrowser,
+  stopBrowserSpeech,
+} from "../utils/browserSpeech";
 
 interface SuttaReaderProps {
   lesson: SuttaLesson;
@@ -135,6 +140,9 @@ export function SuttaReader({
   const [loadingAudio, setLoadingAudio] = useState<AudioSection | null>(null);
   const [playingSection, setPlayingSection] = useState<AudioSection | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [failedAudioSection, setFailedAudioSection] =
+    useState<AudioSection | null>(null);
+  const [usingBrowserSpeech, setUsingBrowserSpeech] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
 
@@ -144,6 +152,8 @@ export function SuttaReader({
       audioRef.current.currentTime = 0;
       audioRef.current = null;
     }
+    stopBrowserSpeech();
+    setUsingBrowserSpeech(false);
     setPlayingSection(null);
   };
 
@@ -155,6 +165,7 @@ export function SuttaReader({
     setEditingParaKey(null);
     setParaDraft("");
     setAudioError(null);
+    setFailedAudioSection(null);
     stopAudio();
   }, [lesson.id]);
 
@@ -171,6 +182,7 @@ export function SuttaReader({
         audioRef.current.pause();
         audioRef.current = null;
       }
+      stopBrowserSpeech();
       audioCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
       audioCacheRef.current.clear();
     };
@@ -214,6 +226,7 @@ export function SuttaReader({
 
     stopAudio();
     setAudioError(null);
+    setFailedAudioSection(null);
 
     const cacheKey = `${lesson.id}:${section}:${voice}`;
     const cachedUrl = audioCacheRef.current.get(cacheKey);
@@ -251,6 +264,7 @@ export function SuttaReader({
       };
 
       if (!res.ok || !data.audioBase64) {
+        setFailedAudioSection(section);
         setAudioError(
           data.error || "Chưa tạo được giọng đọc cho phần này. Bạn thử lại nhé."
         );
@@ -277,10 +291,34 @@ export function SuttaReader({
       };
       await audio.play().catch(() => setPlayingSection(null));
     } catch {
+      setFailedAudioSection(section);
       setAudioError("Kết nối tạm gián đoạn khi tải giọng đọc tiếng Việt.");
     } finally {
       setLoadingAudio(null);
     }
+  };
+
+  const playSectionWithBrowserSpeech = (section: AudioSection) => {
+    stopAudio();
+    setAudioError(null);
+    const textToRead =
+      section === "excerpt"
+        ? `${lesson.title}. Tóm tắt cốt lõi: ${lesson.summary}. Trích yếu lời kinh: ${lesson.excerptVi}`
+        : `Giải thích bài ${lesson.title}. ${lesson.teacherExplanation.join(" ")} Bài thực tập hôm nay: ${lesson.dailyPractice.title}. ${lesson.dailyPractice.steps.join(" ")}`;
+    setUsingBrowserSpeech(true);
+    setPlayingSection(section);
+    speakWithBrowser(textToRead, {
+      rate: playbackRate,
+      onEnd: () => {
+        setUsingBrowserSpeech(false);
+        setPlayingSection(null);
+      },
+      onError: (msg) => {
+        setUsingBrowserSpeech(false);
+        setPlayingSection(null);
+        setAudioError(msg);
+      },
+    });
   };
 
   const handleToggleHighlight = (key: string, text: string) => {
@@ -593,10 +631,30 @@ export function SuttaReader({
                 </div>
               </div>
 
-              {audioError && (
-                <p role="alert" className="text-xs text-[#8b4531] dark:text-[#d88f7a]">
-                  {audioError}
+              {usingBrowserSpeech && playingSection && (
+                <p className="text-[11px] text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                  Đang đọc bằng giọng trình duyệt (vi-VN).
                 </p>
+              )}
+
+              {audioError && (
+                <div role="alert" className="space-y-1.5">
+                  <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] no-justify">
+                    {audioError}
+                  </p>
+                  {failedAudioSection && isBrowserSpeechSupported() && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        playSectionWithBrowserSpeech(failedAudioSection)
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#1f4a3c]/40 dark:border-[#89bda8]/40 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/10 cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                      <span>Đọc bằng giọng trình duyệt</span>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </header>

@@ -10,6 +10,13 @@ import {
   X,
 } from "lucide-react";
 import { SuttaLesson } from "../types/dharma";
+import {
+  isBrowserSpeechSupported,
+  pauseBrowserSpeech,
+  resumeBrowserSpeech,
+  speakWithBrowser,
+  stopBrowserSpeech,
+} from "../utils/browserSpeech";
 
 interface PodcastPlayerBarProps {
   playlist: SuttaLesson[];
@@ -32,6 +39,7 @@ export function PodcastPlayerBar({
   const [loading, setLoading] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [usingBrowser, setUsingBrowser] = useState(false);
   const [sleepMinutes, setSleepMinutes] = useState<0 | 10 | 20 | 30>(0);
   const [sleepLeftSec, setSleepLeftSec] = useState<number>(0);
 
@@ -46,6 +54,8 @@ export function PodcastPlayerBar({
       audioRef.current.pause();
       audioRef.current = null;
     }
+    stopBrowserSpeech();
+    setUsingBrowser(false);
     setPlaying(false);
   };
 
@@ -57,6 +67,7 @@ export function PodcastPlayerBar({
         audioRef.current.pause();
         audioRef.current = null;
       }
+      stopBrowserSpeech();
       cacheRef.current.forEach((url) => URL.revokeObjectURL(url));
       cacheRef.current.clear();
     };
@@ -167,6 +178,36 @@ export function PodcastPlayerBar({
     }
   };
 
+  const playWithBrowserSpeech = (targetIdx: number) => {
+    const lesson = playlist[targetIdx];
+    if (!lesson) return;
+    stopAudio();
+    setError(null);
+    setUsingBrowser(true);
+    setPlaying(true);
+    const text = `${lesson.title}. ${lesson.summary} Lời kinh: ${lesson.excerptVi} Một ý mang theo: ${lesson.keyTakeaways[0]}`;
+    speakWithBrowser(text, {
+      rate,
+      onEnd: () => {
+        if (!mountedRef.current) return;
+        if (targetIdx < playlist.length - 1) {
+          const nextIdx = targetIdx + 1;
+          setIndex(nextIdx);
+          playWithBrowserSpeech(nextIdx);
+        } else {
+          setUsingBrowser(false);
+          setPlaying(false);
+        }
+      },
+      onError: (msg) => {
+        if (!mountedRef.current) return;
+        setUsingBrowser(false);
+        setPlaying(false);
+        setError(msg);
+      },
+    });
+  };
+
   useEffect(() => {
     setIndex(startIndex);
     void loadAndPlay(startIndex, voice);
@@ -174,6 +215,16 @@ export function PodcastPlayerBar({
   }, [startIndex]);
 
   const togglePlayPause = () => {
+    if (usingBrowser) {
+      if (playing) {
+        pauseBrowserSpeech();
+        setPlaying(false);
+      } else {
+        resumeBrowserSpeech();
+        setPlaying(true);
+      }
+      return;
+    }
     if (audioRef.current) {
       if (playing) {
         audioRef.current.pause();
@@ -189,7 +240,11 @@ export function PodcastPlayerBar({
   const handleStep = (delta: number) => {
     const nextIdx = (index + delta + playlist.length) % playlist.length;
     setIndex(nextIdx);
-    void loadAndPlay(nextIdx, voice);
+    if (usingBrowser) {
+      playWithBrowserSpeech(nextIdx);
+    } else {
+      void loadAndPlay(nextIdx, voice);
+    }
   };
 
   if (!current) return null;
@@ -213,17 +268,33 @@ export function PodcastPlayerBar({
             >
               {current.title}
             </button>
-            <p className="text-[11px] text-[#5c5952] dark:text-[#9c9890] truncate">
+            <p className="text-[11px] text-[#5c5952] dark:text-[#9c9890] truncate no-justify">
               <span className="font-mono">{current.refCode}</span> · Tập{" "}
-              {index + 1}/{playlist.length} · Tự chuyển bài kế
+              {index + 1}/{playlist.length} ·{" "}
+              {usingBrowser ? "Giọng trình duyệt" : "Tự chuyển bài kế"}
               {sleepLeftSec > 0
                 ? ` · Tự tắt sau ${String(Math.floor(sleepLeftSec / 60)).padStart(
                     2,
                     "0"
                   )}:${String(sleepLeftSec % 60).padStart(2, "0")}`
                 : ""}
-              {error ? ` · ${error}` : ""}
             </p>
+            {error && (
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <p className="text-[11px] text-[#8b4531] dark:text-[#d88f7a] no-justify">
+                  {error}
+                </p>
+                {isBrowserSpeechSupported() && (
+                  <button
+                    type="button"
+                    onClick={() => playWithBrowserSpeech(index)}
+                    className="text-[11px] font-medium px-2 py-0.5 rounded border border-[#1f4a3c]/40 dark:border-[#89bda8]/40 text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/10 cursor-pointer whitespace-nowrap"
+                  >
+                    Dùng giọng trình duyệt
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
