@@ -156,4 +156,61 @@ export const PALI_COMPARISON_NOTES: Record<string, PaliNote[]> = {
       nuance: "Āna là hơi thở vào, apāna là hơi thở ra — bài thực hành gần gũi nhất vì hơi thở luôn đi cùng ta.",
     },
   ],
+  "truc-lam-cu-tran": [
+    {
+      term: "Cư trần lạc đạo (居塵樂道)",
+      plainVi: "Ở giữa đời thường mà vui với đạo",
+      nuance: "‘Trần’ chỉ cuộc đời bụi bặm bận rộn; ‘lạc đạo’ là niềm an vui tĩnh lặng ngay giữa sinh hoạt hằng ngày.",
+    },
+    {
+      term: "Tùy duyên (隨緣)",
+      plainVi: "Thuận theo hoàn cảnh với trí tuệ",
+      nuance: "Không phải sống buông trôi, mà là linh hoạt ứng xử hợp thời mà không cưỡng cầu nóng giận.",
+    },
+  ],
+  "diamond-sutra-32": [
+    {
+      term: "Hữu vi pháp (Saṃskṛta-dharma)",
+      plainVi: "Những gì do điều kiện hợp thành",
+      nuance: "Mọi sự vật, suy nghĩ, cảm xúc sinh lên từ nhân duyên nên đều thay đổi không đứng yên.",
+    },
+    {
+      term: "Ưng tác như thị quán",
+      plainVi: "Nên nhìn nhận / quán chiếu như vậy",
+      nuance: "Lời nhắc thực tập cách nhìn thoáng nhẹ thay vì bám chặt lấy hình tướng bên ngoài.",
+    },
+  ],
+  "lotus-expedient": [
+    {
+      term: "Phương tiện (Upāya-kauśalya)",
+      plainVi: "Cách giúp đỡ khéo léo, hợp người hợp lúc",
+      nuance: "Upāya mang nghĩa con đường tiếp cận phù hợp; luôn đi cùng lòng từ và trí tuệ.",
+    },
+  ],
+  "platform-sutra-mind": [
+    {
+      term: "Tự tánh (Svabhāva / Phật tánh)",
+      plainVi: "Tiềm năng sáng suốt sẵn có nơi mỗi người",
+      nuance: "Trong ngữ cảnh Thiền tông, nhấn mạnh khả năng tỉnh thức có sẵn, không cần tìm kiếm đâu xa ngoài tâm.",
+    },
+  ],
+  "heart-sutra": [
+    {
+      term: "Tánh Không (Śūnyatā)",
+      plainVi: "Không có tự thể tách biệt độc lập",
+      nuance: "Gần nghĩa với Vô ngã và Duyên khởi: mọi thứ liên kết tương tức, không phải trống trơn vô nghĩa.",
+    },
+    {
+      term: "Sắc (Rūpa)",
+      plainVi: "Hình sắc / thế giới vật chất cảm nhận được",
+      nuance: "Thế giới quanh ta vừa hiện hữu sống động, vừa luôn biến chuyển do duyên hợp.",
+    },
+  ],
+  "vn-heritage-overview": [
+    {
+      term: "Nhập thế",
+      plainVi: "Đi vào đời sống cộng đồng để giúp ích",
+      nuance: "Nét đẹp xuyên suốt lịch sử Phật giáo Việt Nam — không tách rời gia đình, văn hóa và xã hội.",
+    },
+  ],
 };

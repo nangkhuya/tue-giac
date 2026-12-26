@@ -1,0 +1,207 @@
+import { useEffect } from "react";
+import { SlidersHorizontal, X } from "lucide-react";
+import {
+  ReadingFont,
+  ReadingLeading,
+  ReadingPreferences,
+  ReadingWidth,
+} from "../types/dharma";
+
+interface ReadingComfortModalProps {
+  prefs: ReadingPreferences;
+  fontSize: "normal" | "large";
+  onChangePrefs: (next: ReadingPreferences) => void;
+  onToggleFontSize: () => void;
+  onClose: () => void;
+}
+
+export function ReadingComfortModal({
+  prefs,
+  fontSize,
+  onChangePrefs,
+  onToggleFontSize,
+  onClose,
+}: ReadingComfortModalProps) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const setField = <K extends keyof ReadingPreferences>(
+    key: K,
+    value: ReadingPreferences[K]
+  ) => {
+    onChangePrefs({ ...prefs, [key]: value });
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reading-comfort-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-2xl bg-[#faf8f4] dark:bg-[#1b1f1c] border border-[#e4dfd6] dark:border-[#2a2f2b] p-6 sm:p-7 space-y-6 shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Tùy chỉnh trang đọc</span>
+            </p>
+            <h2
+              id="reading-comfort-title"
+              className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]"
+            >
+              Êm mắt trên Laptop & iPad
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng tùy chỉnh"
+            className="p-1.5 text-[#5c5952] cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-5 text-sm">
+          {/* Font Family */}
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] no-justify">
+              Kiểu chữ đọc bài
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["serif", "Chữ sách cổ điển", "font-serif"],
+                  ["sans", "Chữ tròn dễ đọc (8+)", "font-sans"],
+                ] as [ReadingFont, string, string][]
+              ).map(([id, label, cls]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setField("fontFamily", id)}
+                  className={`px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${cls} ${
+                    prefs.fontFamily === id
+                      ? "border-[#1f4a3c] bg-[#f4f7f5] text-[#1f4a3c] dark:border-[#89bda8] dark:bg-[#1a221e] dark:text-[#89bda8]"
+                      : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Font Size */}
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+              Cỡ chữ đọc
+            </span>
+            <button
+              type="button"
+              onClick={onToggleFontSize}
+              className="px-3.5 py-1.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] cursor-pointer"
+            >
+              {fontSize === "large" ? "Cỡ Lớn (dễ đọc)" : "Cỡ Vừa"}
+            </button>
+          </div>
+
+          {/* Line Height */}
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] no-justify">
+              Giãn dòng
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["snug", "Gọn (1.68)"],
+                  ["relaxed", "Thư thái (1.86)"],
+                  ["spacious", "Rất thoáng (2.1)"],
+                ] as [ReadingLeading, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setField("lineHeight", id)}
+                  className={`px-2 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                    prefs.lineHeight === id
+                      ? "border-[#1f4a3c] bg-[#f4f7f5] text-[#1f4a3c] dark:border-[#89bda8] dark:bg-[#1a221e] dark:text-[#89bda8]"
+                      : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Reading Width */}
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] no-justify">
+              Độ rộng lề trang đọc
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["narrow", "Gọn (60ch)"],
+                  ["medium", "Vừa (70ch)"],
+                  ["wide", "Rộng (88ch)"],
+                ] as [ReadingWidth, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setField("maxWidth", id)}
+                  className={`px-2 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                    prefs.maxWidth === id
+                      ? "border-[#1f4a3c] bg-[#f4f7f5] text-[#1f4a3c] dark:border-[#89bda8] dark:bg-[#1a221e] dark:text-[#89bda8]"
+                      : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Auto Evening Sepia Toggle */}
+          <label className="flex items-start justify-between gap-4 pt-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b] cursor-pointer">
+            <span className="space-y-0.5">
+              <span className="block text-xs font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                Tự chuyển nền giấy ấm buổi tối
+              </span>
+              <span className="block text-[11px] text-[#5c5952] dark:text-[#9c9890]">
+                Tự bật tông sepia dịu mắt từ 18:30 đến 06:00 theo giờ máy.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={prefs.autoSepiaEvening}
+              onChange={(e) => setField("autoSepiaEvening", e.target.checked)}
+              className="mt-1 h-4 w-4 accent-[#1f4a3c] shrink-0"
+            />
+          </label>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+          >
+            Xong
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

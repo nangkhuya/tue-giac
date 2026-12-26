@@ -6,6 +6,7 @@ import {
   Play,
   SkipBack,
   SkipForward,
+  Timer,
   X,
 } from "lucide-react";
 import { SuttaLesson } from "../types/dharma";
@@ -31,6 +32,8 @@ export function PodcastPlayerBar({
   const [loading, setLoading] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sleepMinutes, setSleepMinutes] = useState<0 | 10 | 20 | 30>(0);
+  const [sleepLeftSec, setSleepLeftSec] = useState<number>(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cacheRef = useRef<Map<string, string>>(new Map());
@@ -64,6 +67,29 @@ export function PodcastPlayerBar({
       audioRef.current.playbackRate = rate;
     }
   }, [rate]);
+
+  useEffect(() => {
+    if (sleepMinutes === 0) {
+      setSleepLeftSec(0);
+      return;
+    }
+    setSleepLeftSec(sleepMinutes * 60);
+  }, [sleepMinutes]);
+
+  useEffect(() => {
+    if (!playing || sleepLeftSec <= 0) return;
+    const id = window.setInterval(() => {
+      setSleepLeftSec((prev) => {
+        if (prev <= 1) {
+          stopAudio();
+          setSleepMinutes(0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [playing, sleepLeftSec]);
 
   const loadAndPlay = async (targetIdx: number, selectedVoice: VoiceId) => {
     const lesson = playlist[targetIdx];
@@ -190,12 +216,35 @@ export function PodcastPlayerBar({
             <p className="text-[11px] text-[#5c5952] dark:text-[#9c9890] truncate">
               <span className="font-mono">{current.refCode}</span> · Tập{" "}
               {index + 1}/{playlist.length} · Tự chuyển bài kế
+              {sleepLeftSec > 0
+                ? ` · Tự tắt sau ${String(Math.floor(sleepLeftSec / 60)).padStart(
+                    2,
+                    "0"
+                  )}:${String(sleepLeftSec % 60).padStart(2, "0")}`
+                : ""}
               {error ? ` · ${error}` : ""}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">
+          <div className="inline-flex items-center gap-1 text-xs text-[#5c5952] dark:text-[#a8a49c]">
+            <Timer className="w-3.5 h-3.5 shrink-0" />
+            <select
+              value={sleepMinutes}
+              aria-label="Hẹn giờ tắt tự động"
+              onChange={(e) =>
+                setSleepMinutes(Number(e.target.value) as 0 | 10 | 20 | 30)
+              }
+              className="text-xs px-2 py-1 rounded border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
+            >
+              <option value={0}>Không hẹn tắt</option>
+              <option value={10}>Tắt sau 10p</option>
+              <option value={20}>Tắt sau 20p</option>
+              <option value={30}>Tắt sau 30p</option>
+            </select>
+          </div>
+
           <select
             value={voice}
             aria-label="Chọn giọng đọc"

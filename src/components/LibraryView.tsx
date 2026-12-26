@@ -1,14 +1,62 @@
-import { useMemo, useState } from "react";
-import { ArrowRight, BookOpen, Check, Clock, Headphones, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowRight,
+  BookmarkPlus,
+  BookOpen,
+  Check,
+  Clock,
+  Headphones,
+  Loader2,
+  Pause,
+  Play,
+  Search,
+  Square,
+  X,
+} from "lucide-react";
 import { FAMILY_STORIES } from "../data/stories";
 import { STUDY_LEVELS, SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
-import { FamilyStory, StudyLevel, SuttaLesson, ThemeId } from "../types/dharma";
+import {
+  FamilyStory,
+  StudyLevel,
+  SuttaLesson,
+  ThemeId,
+  TraditionFilter,
+} from "../types/dharma";
+import { SafeImage } from "./SafeImage";
+
+function getLessonTradition(lesson: SuttaLesson): Exclude<TraditionFilter, "all"> {
+  if (lesson.id === "truc-lam-cu-tran" || lesson.id === "vn-heritage-overview") {
+    return "vietnam";
+  }
+  if (lesson.id === "platform-sutra-mind") {
+    return "zen";
+  }
+  if (
+    lesson.id === "heart-sutra" ||
+    lesson.id === "diamond-sutra-32" ||
+    lesson.id === "lotus-expedient"
+  ) {
+    return "mahayana";
+  }
+  return "nikaya";
+}
+
+const TRADITION_OPTIONS: { id: TraditionFilter; label: string }[] = [
+  { id: "all", label: "Mọi truyền thống" },
+  { id: "nikaya", label: "Nikāya / Pāli" },
+  { id: "mahayana", label: "Đại thừa" },
+  { id: "zen", label: "Thiền tông" },
+  { id: "vietnam", label: "Phật giáo Việt Nam" },
+];
+
+type StoryVoice = "Kore" | "Charon" | "Zephyr";
 
 interface LibraryViewProps {
   completedIds: string[];
   initialTheme: ThemeId | "all";
   onOpenLesson: (lesson: SuttaLesson) => void;
   onStartPodcast: (lessons: SuttaLesson[], startIndex: number) => void;
+  onSaveFamilyNote?: (title: string, content: string, prompt: string) => void;
 }
 
 export function LibraryView({
@@ -16,28 +64,138 @@ export function LibraryView({
   initialTheme,
   onOpenLesson,
   onStartPodcast,
+  onSaveFamilyNote,
 }: LibraryViewProps) {
   const [section, setSection] = useState<"suttas" | "stories">("suttas");
   const [query, setQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<StudyLevel | "all">("all");
   const [themeFilter, setThemeFilter] = useState<ThemeId | "all">(initialTheme);
+  const [traditionFilter, setTraditionFilter] = useState<TraditionFilter>("all");
   const [activeStory, setActiveStory] = useState<FamilyStory | null>(null);
+
+  // Story TTS read-aloud state
+  const [storyVoice, setStoryVoice] = useState<StoryVoice>("Kore");
+  const [storyRate, setStoryRate] = useState(0.95);
+  const [storyAudioLoading, setStoryAudioLoading] = useState(false);
+  const [storyAudioPlaying, setStoryAudioPlaying] = useState(false);
+  const [storyAudioError, setStoryAudioError] = useState<string | null>(null);
+  const storyAudioRef = useRef<HTMLAudioElement | null>(null);
+  const storyAudioUrlRef = useRef<string | null>(null);
+
+  // Family discussion reflection state
+  const [familyNote, setFamilyNote] = useState("");
+  const [familySaved, setFamilySaved] = useState(false);
+
+  const stopStoryAudio = () => {
+    if (storyAudioRef.current) {
+      storyAudioRef.current.pause();
+      storyAudioRef.current = null;
+    }
+    setStoryAudioPlaying(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopStoryAudio();
+      if (storyAudioUrlRef.current) {
+        URL.revokeObjectURL(storyAudioUrlRef.current);
+        storyAudioUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (storyAudioRef.current) {
+      storyAudioRef.current.playbackRate = storyRate;
+    }
+  }, [storyRate]);
+
+  const handleCloseStory = () => {
+    stopStoryAudio();
+    if (storyAudioUrlRef.current) {
+      URL.revokeObjectURL(storyAudioUrlRef.current);
+      storyAudioUrlRef.current = null;
+    }
+    setStoryAudioError(null);
+    setFamilyNote("");
+    setFamilySaved(false);
+    setActiveStory(null);
+  };
+
+  const handlePlayStory = async (story: FamilyStory) => {
+    setStoryAudioError(null);
+    if (storyAudioRef.current && storyAudioPlaying) {
+      storyAudioRef.current.pause();
+      setStoryAudioPlaying(false);
+      return;
+    }
+    if (storyAudioRef.current && !storyAudioPlaying) {
+      await storyAudioRef.current.play().then(() => setStoryAudioPlaying(true));
+      return;
+    }
+
+    setStoryAudioLoading(true);
+    const fullText = `${story.title}. ${story.paragraphs.join(" ")} Bài học nhỏ: ${story.lesson}`;
+    try {
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: fullText, voice: storyVoice }),
+      });
+      const data = (await res.json()) as {
+        audioBase64?: string;
+        mimeType?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.audioBase64) {
+        setStoryAudioError(data.error || "Chưa tạo được giọng kể chuyện lúc này.");
+        return;
+      }
+      const binary = atob(data.audioBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: data.mimeType || "audio/wav" });
+      if (storyAudioUrlRef.current) URL.revokeObjectURL(storyAudioUrlRef.current);
+      const url = URL.createObjectURL(blob);
+      storyAudioUrlRef.current = url;
+      const audio = new Audio(url);
+      audio.playbackRate = storyRate;
+      audio.onended = () => setStoryAudioPlaying(false);
+      audio.onerror = () => {
+        setStoryAudioPlaying(false);
+        setStoryAudioError("Không phát được âm thanh câu chuyện.");
+      };
+      storyAudioRef.current = audio;
+      setStoryAudioPlaying(true);
+      await audio.play().catch(() => setStoryAudioPlaying(false));
+    } catch {
+      setStoryAudioError("Chưa kết nối được máy chủ giọng đọc. Bạn kiểm tra mạng nhé.");
+    } finally {
+      setStoryAudioLoading(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return SUTTA_LESSONS.filter((lesson) => {
       if (levelFilter !== "all" && lesson.level !== levelFilter) return false;
       if (themeFilter !== "all" && lesson.themeId !== themeFilter) return false;
+      if (traditionFilter !== "all" && getLessonTradition(lesson) !== traditionFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         lesson.title.toLowerCase().includes(q) ||
         lesson.paliTitle.toLowerCase().includes(q) ||
         lesson.refCode.toLowerCase().includes(q) ||
         lesson.summary.toLowerCase().includes(q) ||
-        lesson.themeName.toLowerCase().includes(q)
+        lesson.themeName.toLowerCase().includes(q) ||
+        lesson.collection.toLowerCase().includes(q)
       );
     });
-  }, [query, levelFilter, themeFilter]);
+  }, [query, levelFilter, themeFilter, traditionFilter]);
 
   const filteredStories = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -95,62 +253,193 @@ export function LibraryView({
         </div>
       </div>
 
-      {/* Story detail modal / reader */}
+      {/* Story detail reader with ink illustration, Vietnamese TTS audio & family discussion */}
       {activeStory ? (
-        <article className="max-w-[720px] mx-auto p-6 sm:p-10 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-6">
-          <button
-            type="button"
-            onClick={() => setActiveStory(null)}
-            className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
-          >
-            ← Quay lại danh sách chuyện kể
-          </button>
+        <article className="max-w-[760px] mx-auto overflow-hidden rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c]">
+          {activeStory.imageUrl && (
+            <div className="aspect-[16/9] w-full overflow-hidden bg-[#f2efe9] dark:bg-[#232724]">
+              <SafeImage
+                src={activeStory.imageUrl}
+                alt={`Minh họa thủy mặc câu chuyện ${activeStory.title}`}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
 
-          <header className="space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
-            <p className="text-xs text-[#8a6a33] dark:text-[#c9a96e] font-medium">
-              {activeStory.themeName} · {activeStory.ageHint} ·{" "}
-              {activeStory.readMinutes} phút đọc
-            </p>
-            <h2 className="font-serif text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-              {activeStory.title}
-            </h2>
-          </header>
-
-          <div className="space-y-4 font-serif text-[17px] leading-[1.88] text-[#2b2926] dark:text-[#dbd6ce]">
-            {activeStory.paragraphs.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </div>
-
-          <div className="p-5 rounded-xl bg-[#f4f7f5] dark:bg-[#1a221e] space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1f4a3c] dark:text-[#89bda8]">
-              Một ý nhỏ mang theo
-            </p>
-            <p className="text-sm sm:text-[15px] text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed">
-              {activeStory.lesson}
-            </p>
-            <p className="text-sm font-serif italic text-[#5c5952] dark:text-[#a8a49c] pt-2 border-t border-[#1f4a3c]/15">
-              Câu hỏi trò chuyện cùng gia đình: {activeStory.familyPrompt}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-[#5c5952] dark:text-[#9c9890]">
-            <span>{activeStory.sourceNote}</span>
-            {activeStory.relatedSuttaId && (
+          <div className="p-6 sm:p-10 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  const found = SUTTA_LESSONS.find(
-                    (s) => s.id === activeStory.relatedSuttaId
-                  );
-                  if (found) onOpenLesson(found);
-                }}
-                className="inline-flex items-center gap-1 font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline whitespace-nowrap cursor-pointer"
+                onClick={handleCloseStory}
+                className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
               >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Đọc bài kinh liên quan →</span>
+                ← Quay lại danh sách chuyện kể
               </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={storyVoice}
+                  aria-label="Chọn giọng kể chuyện"
+                  onChange={(e) => {
+                    stopStoryAudio();
+                    if (storyAudioUrlRef.current) {
+                      URL.revokeObjectURL(storyAudioUrlRef.current);
+                      storyAudioUrlRef.current = null;
+                    }
+                    setStoryVoice(e.target.value as StoryVoice);
+                  }}
+                  className="text-xs px-2 py-1.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1]"
+                >
+                  <option value="Kore">Giọng ấm dịu</option>
+                  <option value="Charon">Giọng trầm tĩnh</option>
+                  <option value="Zephyr">Giọng sáng nhẹ</option>
+                </select>
+                <select
+                  value={storyRate}
+                  aria-label="Chọn tốc độ kể chuyện"
+                  onChange={(e) => setStoryRate(Number(e.target.value))}
+                  className="text-xs px-2 py-1.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] font-mono tabular-nums"
+                >
+                  <option value={0.85}>0.85x</option>
+                  <option value={0.95}>0.95x</option>
+                  <option value={1.05}>1.05x</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={storyAudioLoading}
+                  onClick={() => void handlePlayStory(activeStory)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer disabled:opacity-60"
+                >
+                  {storyAudioLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : storyAudioPlaying ? (
+                    <Pause className="w-3.5 h-3.5" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {storyAudioLoading
+                      ? "Đang chuẩn bị..."
+                      : storyAudioPlaying
+                      ? "Tạm dừng"
+                      : "Nghe kể chuyện"}
+                  </span>
+                </button>
+                {storyAudioRef.current && (
+                  <button
+                    type="button"
+                    onClick={stopStoryAudio}
+                    aria-label="Dừng nghe"
+                    className="p-1.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] cursor-pointer"
+                  >
+                    <Square className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {storyAudioError && (
+              <p role="alert" className="text-xs text-[#8b4531] dark:text-[#d88f7a]">
+                {storyAudioError}
+              </p>
             )}
+
+            <header className="space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+              <p className="text-xs text-[#8a6a33] dark:text-[#c9a96e] font-medium no-justify">
+                {activeStory.themeName} · {activeStory.ageHint} ·{" "}
+                {activeStory.readMinutes} phút đọc
+              </p>
+              <h2 className="font-serif text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                {activeStory.title}
+              </h2>
+            </header>
+
+            <div className="space-y-4 font-serif text-[17px] leading-[1.88] text-[#2b2926] dark:text-[#dbd6ce]">
+              {activeStory.paragraphs.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+
+            <div className="p-5 sm:p-6 rounded-xl bg-[#f4f7f5] dark:bg-[#1a221e] space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1f4a3c] dark:text-[#89bda8]">
+                Một ý nhỏ mang theo
+              </p>
+              <p className="text-sm sm:text-[15px] text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed">
+                {activeStory.lesson}
+              </p>
+
+              <div className="pt-3 border-t border-[#1f4a3c]/15 space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8a6a33] dark:text-[#c9a96e]">
+                  Câu hỏi trò chuyện cả nhà (8+)
+                </p>
+                <p className="text-sm font-serif italic text-[#1e1d1a] dark:text-[#ece8e1]">
+                  “{activeStory.familyPrompt}”
+                </p>
+
+                {onSaveFamilyNote && (
+                  <div className="space-y-2 pt-1">
+                    <textarea
+                      rows={2}
+                      value={familyNote}
+                      onChange={(e) => {
+                        setFamilyNote(e.target.value);
+                        if (familySaved) setFamilySaved(false);
+                      }}
+                      placeholder="Ghi lại điều cả nhà vừa chia sẻ cùng nhau (không bắt buộc)..."
+                      className="w-full px-3 py-2 rounded-lg border border-[#d6ded8] dark:border-[#2a332d] bg-white dark:bg-[#161816] text-xs sm:text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                    />
+                    <div className="flex items-center justify-end">
+                      <button
+                        type="button"
+                        disabled={!familyNote.trim()}
+                        onClick={() => {
+                          onSaveFamilyNote(
+                            `Đọc cùng nhà: ${activeStory.title}`,
+                            familyNote.trim(),
+                            activeStory.familyPrompt
+                          );
+                          setFamilyNote("");
+                          setFamilySaved(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium disabled:opacity-45 cursor-pointer"
+                      >
+                        {familySaved ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Đã lưu vào Sổ tay</span>
+                          </>
+                        ) : (
+                          <>
+                            <BookmarkPlus className="w-3.5 h-3.5" />
+                            <span>Lưu chia sẻ gia đình</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-[#5c5952] dark:text-[#9c9890]">
+              <span>{activeStory.sourceNote}</span>
+              {activeStory.relatedSuttaId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopStoryAudio();
+                    const found = SUTTA_LESSONS.find(
+                      (s) => s.id === activeStory.relatedSuttaId
+                    );
+                    if (found) onOpenLesson(found);
+                  }}
+                  className="inline-flex items-center gap-1 font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Đọc bài kinh liên quan →</span>
+                </button>
+              )}
+            </div>
           </div>
         </article>
       ) : (
@@ -236,35 +525,60 @@ export function LibraryView({
             </div>
 
             {section === "suttas" && (
-              <div className="flex flex-wrap gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
-                <button
-                  type="button"
-                  onClick={() => setThemeFilter("all")}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
-                    themeFilter === "all"
-                      ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
-                      : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#5c5952] dark:text-[#a8a49c]"
-                  }`}
-                >
-                  Tất cả chủ đề
-                </button>
-                {SUTTA_THEMES.map((theme) => {
-                  const active = themeFilter === theme.id;
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      onClick={() => setThemeFilter(theme.id)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
-                        active
-                          ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
-                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#5c5952] dark:text-[#a8a49c]"
-                      }`}
-                    >
-                      {theme.name}
-                    </button>
-                  );
-                })}
+              <div className="space-y-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] uppercase tracking-[0.08em] text-[#868178] mr-1">
+                    Dòng văn bản:
+                  </span>
+                  {TRADITION_OPTIONS.map((tr) => {
+                    const active = traditionFilter === tr.id;
+                    return (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        onClick={() => setTraditionFilter(tr.id)}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                          active
+                            ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
+                            : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#5c5952] dark:text-[#a8a49c]"
+                        }`}
+                      >
+                        {tr.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setThemeFilter("all")}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                      themeFilter === "all"
+                        ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                        : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#5c5952] dark:text-[#a8a49c]"
+                    }`}
+                  >
+                    Tất cả chủ đề
+                  </button>
+                  {SUTTA_THEMES.map((theme) => {
+                    const active = themeFilter === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => setThemeFilter(theme.id)}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                          active
+                            ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                            : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#5c5952] dark:text-[#a8a49c]"
+                        }`}
+                      >
+                        {theme.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -275,27 +589,46 @@ export function LibraryView({
                 <button
                   key={story.id}
                   type="button"
-                  onClick={() => setActiveStory(story)}
-                  className="text-left flex flex-col justify-between p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer space-y-4"
+                  onClick={() => {
+                    stopStoryAudio();
+                    setStoryAudioError(null);
+                    setFamilySaved(false);
+                    setActiveStory(story);
+                  }}
+                  className="group text-left flex flex-col justify-between overflow-hidden rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer"
                 >
-                  <div className="space-y-2">
-                    <p className="text-xs text-[#8a6a33] dark:text-[#c9a96e] font-medium">
-                      {story.themeName} · {story.readMinutes} phút
-                    </p>
-                    <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                      {story.title}
-                    </h2>
-                    <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-                      {story.ageHint}
-                    </p>
-                    <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#b4b0a8] pt-1">
-                      {story.lesson}
-                    </p>
+                  <div>
+                    {story.imageUrl && (
+                      <div className="aspect-[16/9] w-full overflow-hidden bg-[#f2efe9] dark:bg-[#232724]">
+                        <SafeImage
+                          src={story.imageUrl}
+                          alt={`Minh họa thủy mặc câu chuyện ${story.title}`}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                        />
+                      </div>
+                    )}
+                    <div className="p-5 sm:p-6 space-y-2">
+                      <p className="text-xs text-[#8a6a33] dark:text-[#c9a96e] font-medium no-justify">
+                        {story.themeName} · {story.readMinutes} phút
+                      </p>
+                      <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                        {story.title}
+                      </h2>
+                      <p className="text-xs text-[#5c5952] dark:text-[#9c9890] no-justify">
+                        {story.ageHint}
+                      </p>
+                      <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#b4b0a8] pt-1">
+                        {story.lesson}
+                      </p>
+                    </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                    <span>Đọc câu chuyện</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
+                  <div className="px-5 sm:px-6 pb-5 flex items-center justify-between text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                    <span className="inline-flex items-center gap-1">
+                      <span>Đọc & nghe</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                    <Headphones className="w-3.5 h-3.5 opacity-75" />
+                  </div>
                 </button>
               ))}
             </div>
@@ -310,6 +643,7 @@ export function LibraryView({
                   setQuery("");
                   setLevelFilter("all");
                   setThemeFilter("all");
+                  setTraditionFilter("all");
                 }}
                 className="mt-2 px-4 py-2 text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
               >

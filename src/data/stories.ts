@@ -9,6 +9,7 @@ export const FAMILY_STORIES: FamilyStory[] = [
     sourceNote:
       "Truyện ngụ ngôn Thiền phổ biến (dạng kể lại hiện đại để tự quán chiếu, không phải trích dẫn nguyên văn kinh điển).",
     readMinutes: 3,
+    imageUrl: "/src/assets/images/story_river_crossing_1798298854138.jpg",
     paragraphs: [
       "Sau cơn mưa lớn, hai vị thầy đi bộ về chùa thì gặp một người phụ nữ đứng bối rối bên bờ suối chảy xiết vì sợ ướt áo và trượt ngã.",
       "Vị thầy lớn tuổi liền cúi xuống, nhẹ nhàng đỡ và cõng cô ấy qua bờ bên kia rồi đặt xuống, chào nhẹ và tiếp tục đi.",
@@ -29,6 +30,7 @@ export const FAMILY_STORIES: FamilyStory[] = [
     sourceNote:
       "Gợi ý từ hình ảnh ẩn dụ kinh điển trong Tăng Chi Bộ (AN 3.99, Loṇakapalla Sutta), kể lại bằng giọng văn gần gũi cho mọi lứa tuổi.",
     readMinutes: 3,
+    imageUrl: "/src/assets/images/story_salt_lake_1798298854773.jpg",
     paragraphs: [
       "Một cậu bé buồn bã vì lỡ làm vỡ chậu cây yêu thích của mẹ nên cứ tự trách mình suốt cả buổi sáng. Ông nội đưa cho cậu một nắm muối nhỏ và bảo cậu thả vào ly nước uống.",
       "Cậu bé nhấp một ngụm rồi nhăn mặt kêu lên: “Mặn đắng quá ông ơi, không uống nổi!”",
@@ -49,6 +51,7 @@ export const FAMILY_STORIES: FamilyStory[] = [
     sourceNote:
       "Truyện ngụ ngôn Thiền nổi tiếng (dạng kể lại hiện đại để suy ngẫm về thái độ học hỏi).",
     readMinutes: 2,
+    imageUrl: "/src/assets/images/story_tea_cup_1798298855790.jpg",
     paragraphs: [
       "Một vị học giả rất giỏi tìm đến thăm một ông thầy nổi tiếng để hỏi về sự bình an. Thế nhưng vừa ngồi xuống, ông ta đã nói liền một mạch về tất cả những gì mình từng đọc và khẳng định.",
       "Ông thầy lặng lẽ rót trà vào tách của khách. Trà đầy đến miệng tách mà ông vẫn tiếp tục rót, nước nóng tràn ra cả bàn.",
@@ -69,6 +72,7 @@ export const FAMILY_STORIES: FamilyStory[] = [
     sourceNote:
       "Phỏng theo tinh thần đối thoại trong Tương Ưng Bộ (SN 7.2, Akkosa Sutta), biên soạn lại thành truyện ngắn dễ đọc cho lứa tuổi 8+.",
     readMinutes: 3,
+    imageUrl: "/src/assets/images/story_quiet_gift_1798298855686.jpg",
     paragraphs: [
       "Một người đàn ông rất nóng tính chạy đến mắng mỏ Đức Phật bằng đủ lời cay nghiệt. Thế nhưng Đức Phật vẫn ngồi yên, nhìn ông bằng ánh mắt điềm tĩnh, không hề cãi lại một câu.",
       "Khi người kia thấm mệt và im lặng, Đức Phật hỏi rất nhẹ nhàng: “Này bạn, nếu nhà bạn có khách và bạn mang bánh kẹo mời, nhưng khách từ chối không nhận — thì số bánh kẹo ấy thuộc về ai?”",
@@ -89,6 +93,7 @@ export const FAMILY_STORIES: FamilyStory[] = [
     sourceNote:
       "Truyện ngụ ngôn dân gian hiện đại mang tinh thần chấp nhận sự không hoàn hảo và lòng từ bi với bản thân.",
     readMinutes: 3,
+    imageUrl: "/src/assets/images/story_cracked_pot_1798298856822.jpg",
     paragraphs: [
       "Mỗi sáng, người gánh nước mang hai chiếc bình ra suối. Một chiếc lành lặn chở đầy nước về nhà, còn chiếc kia có một vết nứt nhỏ nên về đến cổng chỉ còn một nửa.",
       "Chiếc bình nứt xấu hổ lắm, một hôm buồn bã nói với bác gánh nước: “Con xin lỗi bác, vì con khiếm khuyết nên bác mất bao công sức mà nước vẫn rơi hết nửa đường.”",
@@ -109,6 +114,7 @@ export const FAMILY_STORIES: FamilyStory[] = [
     sourceNote:
       "Truyện ngắn biên soạn mới minh họa tinh thần 'gieo điều lành nhỏ mỗi ngày' của Pháp Cú Dhp 183.",
     readMinutes: 2,
+    imageUrl: "/src/assets/images/story_small_seeds_1798298856489.jpg",
     paragraphs: [
       "Cô bé Minh luôn nghĩ phải lớn thật nhanh, kiếm thật nhiều tiền thì mới làm được việc tốt giúp đời. Hôm nọ đi dạo với bà ngoại, Minh thấy bà cứ hay cúi xuống nhặt những mảnh kính vụn bỏ vào thùng rác.",
       "Minh hỏi: “Có tí xíu vậy có thấm gì đâu hả bà?” Bà đáp nhẹ: “Đủ để một bạn nhỏ đi chân trần hoặc chú cún nào đó không bị đau chiều nay đấy con.”",

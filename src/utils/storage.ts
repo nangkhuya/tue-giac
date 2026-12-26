@@ -3,13 +3,23 @@ import {
   GuideSession,
   JournalEntry,
   LessonMarginNote,
+  MoodLog,
   QuizAttempt,
+  ReadingPreferences,
+  ReadingResume,
   StudyLevel,
   ThemeMode,
   UserProgress,
 } from "../types/dharma";
 
 const STORAGE_KEY = "tue-giac-progress-v1";
+
+export const DEFAULT_READING_PREFS: ReadingPreferences = {
+  fontFamily: "serif",
+  lineHeight: "relaxed",
+  maxWidth: "medium",
+  autoSepiaEvening: false,
+};
 
 export const DEFAULT_PROGRESS: UserProgress = {
   selectedLevel: "beginner",
@@ -21,6 +31,9 @@ export const DEFAULT_PROGRESS: UserProgress = {
   quizAttempts: [],
   customCards: [],
   guideSessions: [],
+  moodLogs: [],
+  lastReading: null,
+  readingPrefs: DEFAULT_READING_PREFS,
   fontSize: "normal",
   themeMode: "light",
 };
@@ -72,6 +85,48 @@ export function loadProgress(): UserProgress {
         )
       : [];
 
+    const safeMoodLogs: MoodLog[] = Array.isArray(parsed.moodLogs)
+      ? parsed.moodLogs.filter(
+          (m): m is MoodLog =>
+            Boolean(
+              m &&
+                typeof m === "object" &&
+                typeof m.dateKey === "string" &&
+                (m.mood === "peaceful" ||
+                  m.mood === "stressed" ||
+                  m.mood === "grateful" ||
+                  m.mood === "reflective")
+            )
+        )
+      : [];
+
+    const rp = parsed.readingPrefs as Partial<ReadingPreferences> | undefined;
+    const safeReadingPrefs: ReadingPreferences = {
+      fontFamily: rp?.fontFamily === "sans" ? "sans" : "serif",
+      lineHeight:
+        rp?.lineHeight === "snug" || rp?.lineHeight === "spacious"
+          ? rp.lineHeight
+          : "relaxed",
+      maxWidth:
+        rp?.maxWidth === "narrow" || rp?.maxWidth === "wide"
+          ? rp.maxWidth
+          : "medium",
+      autoSepiaEvening: Boolean(rp?.autoSepiaEvening),
+    };
+
+    const lr = parsed.lastReading as Partial<ReadingResume> | null | undefined;
+    const safeLastReading: ReadingResume | null =
+      lr && typeof lr.lessonId === "string" && typeof lr.scrollPct === "number"
+        ? {
+            lessonId: lr.lessonId,
+            scrollPct: Math.max(0, Math.min(100, Math.round(lr.scrollPct))),
+            updatedAt:
+              typeof lr.updatedAt === "string"
+                ? lr.updatedAt
+                : new Date().toISOString(),
+          }
+        : null;
+
     return {
       selectedLevel: level,
       completedSuttaIds: Array.isArray(parsed.completedSuttaIds)
@@ -92,6 +147,9 @@ export function loadProgress(): UserProgress {
         : [],
       customCards: safeCustomCards,
       guideSessions: safeGuideSessions,
+      moodLogs: safeMoodLogs,
+      lastReading: safeLastReading,
+      readingPrefs: safeReadingPrefs,
       fontSize: parsed.fontSize === "large" ? "large" : "normal",
       themeMode: safeTheme,
     };

@@ -928,4 +928,305 @@ export const SUTTA_LESSONS: SuttaLesson[] = [
     },
     termIds: ["sati", "samadhi", "vedana", "anicca", "upekha"],
   },
+  {
+    id: "truc-lam-cu-tran",
+    order: 16,
+    level: "beginner",
+    levelLabel: "Bậc 1 · Sơ tâm",
+    themeId: "mindfulness",
+    themeName: "Sống chánh niệm",
+    title: "Ở đời vui đạo hãy tùy duyên",
+    paliTitle: "Cư Trần Lạc Đạo Phú — Trần Nhân Tông",
+    refCode: "Trúc Lâm",
+    collection: "Di sản Phật giáo Việt Nam (Thiền phái Trúc Lâm Yên Tử)",
+    traditionNote:
+      "Tác phẩm chữ Nôm nổi tiếng cuối thế kỷ XIII gắn với Điều Ngự Giác Hoàng Trần Nhân Tông (1258–1308), đại diện cho tinh thần Thiền nhập thế đặc sắc của Việt Nam.",
+    sourceNote:
+      "Trích dẫn kệ kết (bài kệ bốn câu) truyền tụng rộng rãi của Cư Trần Lạc Đạo Phú, kèm giải thích gần gũi cho đời sống hiện đại.",
+    durationMinutes: 12,
+    wordDensity: "Ngắn gọn",
+    summary:
+      "Người Việt không nhất thiết phải lên núi xa xôi mới thực tập được bình an. Bài kệ dạy ta sống thuận theo hoàn cảnh có trí tuệ: đói thì ăn, mệt thì ngủ, giữ tâm sáng ngay giữa gia đình và công việc.",
+    excerptVi:
+      "Cư trần lạc đạo thả tùy duyên,\nCơ tắc xan hề khốn tắc miên.\nGia trung hữu bảo hưu tầm mịch,\nĐối cảnh vô tâm mạc vấn thiền.",
+    excerptLabel: "Kệ kết trong Cư Trần Lạc Đạo Phú (bản truyền tụng chữ Hán–Nôm)",
+    teacherExplanation: [
+      "Câu thơ giản dị này là món quà tinh thần rất đẹp của lịch sử Việt Nam. Khi một vị vua từng hai lần bảo vệ đất nước, sau đó buông ngôi báu lên núi Yên Tử tu hành, ngài vẫn nhắc hậu thế rằng: đạo không trốn chạy khỏi đời sống.",
+      "‘Đói thì ăn, mệt thì ngủ’ nghe tưởng như chuyện trẻ con ai chẳng làm! Nhưng thực ra khi ăn ta hay lo chuyện ngày mai, khi ngủ ta hay dằn vặt chuyện hôm qua. ‘Trong nhà sẵn có báu vật’ nhắc rằng sự sáng suốt và lòng tử tế đã nằm sẵn nơi mỗi người — chỉ cần bớt xao nhãng để nhận ra.",
+    ],
+    keyTakeaways: [
+      "‘Tùy duyên’ là linh hoạt ứng xử hợp hoàn cảnh chứ không phải sống buông trôi thụ động.",
+      "Chăm sóc bữa ăn, giấc ngủ trọn vẹn chính là nền tảng thực tế của sự tĩnh lặng.",
+      "Bình an có thể bắt đầu ngay trong căn nhà và công việc hiện tại.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "‘Tùy duyên’ nghĩa là mặc kệ, không cần cố gắng hay có kế hoạch.",
+        wrongPractice: "Lười biếng, thoái thác trách nhiệm rồi nói ‘duyên nó vậy’.",
+        rightUnderstanding:
+          "Tùy duyên đúng nghĩa là làm hết sức chân thành trong hoàn cảnh hiện tại, rồi nhẹ lòng chấp nhận kết quả thay đổi.",
+      },
+    ],
+    dailyPractice: {
+      title: "Ăn một bữa cơm không lướt điện thoại",
+      duration: "10 phút",
+      steps: [
+        "Trong một bữa ăn hôm nay, đặt điện thoại úp xuống ở bàn khác.",
+        "Nhận biết hương vị thật của món ăn và cảm giác ấm bụng khi ăn xong.",
+      ],
+      reflectionPrompt: "Hôm nay có việc bình thường nào (ăn, rửa bát, ngủ) mình đã làm vội vàng mà chưa thật sự có mặt không?",
+    },
+    termIds: ["sati", "citta", "upekha"],
+  },
+  {
+    id: "diamond-sutra-32",
+    order: 17,
+    level: "intermediate",
+    levelLabel: "Bậc 2 · Tiến tu",
+    themeId: "impermanence",
+    themeName: "Vô thường & Buông xả",
+    title: "Như sương mai và tia chớp",
+    paliTitle: "Vajracchedikā Prajñāpāramitā (Kinh Kim Cang)",
+    refCode: "T.235 · §32",
+    collection: "Hệ thống Bát-nhã, Đại thừa (bản dịch Cưu-ma-la-thập)",
+    traditionNote:
+      "Kinh điển Đại thừa trọng yếu (niên đại văn bản khoảng thế kỷ IV–V TL khi dịch sang Hán văn tại Trung Hoa), ảnh hưởng sâu rộng đến Thiền tông Đông Á và Việt Nam.",
+    sourceNote:
+      "Kệ kết phần 32 bản dịch Hán văn của Ngài Cưu-ma-la-thập (Taishō Tripiṭaka T.235), kèm diễn giải Việt ngữ gần gũi.",
+    durationMinutes: 16,
+    wordDensity: "Vừa phải",
+    summary:
+      "Mọi sự vật được tạo thành từ các điều kiện (hữu vi pháp) đều thoáng qua như giấc mộng, bọt nước, giọt sương hay tia chớp. Nhìn thấy sự mong manh đó không làm ta bi quan, mà giúp ta thương nhau dịu dàng và bớt bám chấp nặng nề.",
+    excerptVi:
+      "Nhất thiết hữu vi pháp,\nNhư mộng, huyễn, bào, ảnh,\nNhư lộ, diệc như điện,\nƯng tác như thị quán.",
+    excerptLabel: "Bốn câu kệ kết (bản Hán-Việt truyền thống, T.235)",
+    teacherExplanation: [
+      "Nếu dịch thật mộc mạc, bài kệ nói rằng: ‘Mọi hiện tượng do duyên hợp mà thành đều giống giấc mơ, ảo ảnh, bọt nước, cái bóng, giọt sương và tia chớp — hãy quán chiếu chúng như vậy.’",
+      "Tại sao kinh dùng những hình ảnh thơ mộng mà thoáng qua đến thế? Vì con người hay đau nhất khi cố đóng băng những thứ đang trôi đi: một lời khen, một giai đoạn thành công, một mối quan hệ không đổi. Khi ta nhớ chúng giống giọt sương buổi sáng, ta biết cúi xuống ngắm nó cho trọn vẹn khi còn lấp lánh, và biết mỉm cười tiễn nó khi nắng lên.",
+    ],
+    keyTakeaways: [
+      "‘Hữu vi pháp’ là mọi thứ hình thành nhờ nhân duyên nên luôn đổi thay.",
+      "Nhìn đời thoáng qua như mộng không phải để lạnh lùng, mà để bớt cố chấp và trân quý hơn.",
+      "Một cơn giận hay nỗi buồn nặng đến đâu cũng chỉ thoáng qua như bọt nước trên sông.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Mọi thứ như mộng nên chẳng cần sống tử tế hay giữ lời hứa.",
+        wrongPractice: "Thờ ơ với cảm xúc của người thân vì nghĩ ‘chuyện gì cũng giả’.",
+        rightUnderstanding:
+          "Kinh Kim Cang dạy ta hành xử tận tâm nhưng không bám chặt vào cái tôi hay kết quả.",
+      },
+    ],
+    dailyPractice: {
+      title: "Ghi nhận một khoảnh khắc đẹp đang có mặt",
+      duration: "5 phút",
+      steps: [
+        "Dừng lại nhìn một thứ giản dị dễ tan biến: ánh nắng chiều, tiếng cười trong nhà, tách trà còn ấm.",
+        "Thầm biết ơn rằng khoảnh khắc này đang có mặt ngay đây.",
+      ],
+      reflectionPrompt: "Hôm nay có chuyện khó chịu nào mình đang phóng đại lên như thể nó sẽ kéo dài mãi mãi không?",
+    },
+    termIds: ["anicca", "anatta", "paticcasamuppada"],
+  },
+  {
+    id: "lotus-expedient",
+    order: 18,
+    level: "intermediate",
+    levelLabel: "Bậc 2 · Tiến tu",
+    themeId: "compassion",
+    themeName: "Tình thương & Quan hệ",
+    title: "Phương tiện thiện xảo — Tôn trọng nhiều con đường",
+    paliTitle: "Saddharmapuṇḍarīka (Kinh Pháp Hoa — Phẩm Phương Tiện)",
+    refCode: "T.262 · Ch.2",
+    collection: "Kinh Diệu Pháp Liên Hoa, Đại thừa",
+    traditionNote:
+      "Kinh điển Đại thừa tiêu biểu nhấn mạnh lòng từ bi uyển chuyển và niềm tin vào tiềm năng tỉnh thức nơi mọi người.",
+    sourceNote:
+      "Tóm lược tư tưởng Upāya-kauśalya (Phương tiện thiện xảo) trong phẩm 2 của Kinh Pháp Hoa (T.262), không trích nguyên văn dài để tránh sai lệch bản dịch.",
+    durationMinutes: 18,
+    wordDensity: "Vừa phải",
+    summary:
+      "Không phải ai cũng học được bằng cùng một cách, và không phải người nào cũng đang ở cùng một bậc thang. ‘Phương tiện thiện xảo’ (Upāya) là khả năng dùng ngôn từ và cách giúp đỡ phù hợp với hoàn cảnh thật của người đối diện.",
+    excerptVi:
+      "Giống như cơn mưa rơi xuống một vùng đất rộng: cùng một làn nước mưa mát lành, nhưng cỏ nhỏ nhận vừa đủ phần cỏ nhỏ, cây lớn hút vừa đủ phần cây lớn — mỗi loài đều lớn lên theo cách riêng của mình.",
+    excerptLabel: "Diễn ý hình ảnh ‘một cơn mưa — nhiều loài cây’ theo tinh thần Kinh Pháp Hoa",
+    teacherExplanation: [
+      "Trong gia đình và công việc, chúng ta rất hay mắc một lỗi: lấy cách đúng với mình để ép người khác phải sống y hệt. Người thích nói thẳng lại bực khi người kia trầm lặng; cha mẹ quen kỷ luật cứng lại khó hiểu con trẻ cần sự khích lệ.",
+      "Kinh Pháp Hoa gợi mở một cách nhìn cực kỳ nhân văn: giúp ai thì gặp họ ngay chỗ họ đang đứng. Với người đang hoảng loạn, một cái ôm yên lặng đôi khi quý hơn mười bài lý luận sâu xa. Với trẻ 8 tuổi, một câu chuyện nhỏ về hạt giống dễ hiểu hơn cả trang sách triết học.",
+    ],
+    keyTakeaways: [
+      "Nói đúng điều thật thôi chưa đủ — còn cần đúng lúc, đúng cách và đúng sức tiếp nhận của người nghe.",
+      "Tôn trọng sự khác biệt trong cách học và cách tu của mỗi truyền thống, mỗi lứa tuổi.",
+      "Trong mọi người đều có tiềm năng sáng suốt và tử tế đang chờ đủ duyên để lớn lên.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "‘Phương tiện’ nghĩa là nói dối tùy tiện để đạt mục đích riêng.",
+        wrongPractice: "Lợi dụng niềm tin người khác hoặc né tránh sự thật vì ngại va chạm.",
+        rightUnderstanding:
+          "Phương tiện thiện xảo luôn xuất phát từ lòng từ không vụ lợi và trí tuệ giúp người bớt khổ.",
+      },
+    ],
+    dailyPractice: {
+      title: "Điều chỉnh cách lắng nghe một người thân",
+      duration: "5 phút",
+      steps: [
+        "Trước khi khuyên ai, thử tự hỏi: ‘Lúc này họ đang cần một lời khuyên, hay chỉ cần một người ngồi nghe?’",
+        "Hỏi nhẹ một câu mở: ‘Bạn muốn mình chỉ nghe thôi hay cùng tìm cách?’",
+      ],
+      reflectionPrompt: "Mình có đang áp đặt nhịp sống hoặc tiêu chuẩn của mình lên ai trong gia đình không?",
+    },
+    termIds: ["metta", "karuna", "panna"],
+  },
+  {
+    id: "platform-sutra-mind",
+    order: 19,
+    level: "intermediate",
+    levelLabel: "Bậc 2 · Tiến tu",
+    themeId: "wisdom",
+    themeName: "Trí tuệ & Tự kiểm chứng",
+    title: "Tự tánh sáng rõ — Không đợi bên ngoài",
+    paliTitle: "Pháp Bảo Đàn Kinh (Thiền tông)",
+    refCode: "T.2007 · T.2008",
+    collection: "Văn học Thiền tông Đông Á (gắn với Lục tổ Huệ Năng)",
+    traditionNote:
+      "Phân biệt học thuật: Bản Đôn Hoàng (T.2007) là văn bản sớm nhất còn lưu giữ (thế kỷ VIII–IX), bên cạnh các bản lưu truyền đời sau (T.2008).",
+    sourceNote:
+      "Tóm lược tinh thần đối chiếu hai bài kệ nổi tiếng được truyền tụng trong truyền thống Thiền tông, nêu rõ sắc thái lịch sử và giáo dục.",
+    durationMinutes: 16,
+    wordDensity: "Vừa phải",
+    summary:
+      "Một mặt là siêng năng lau chùi tâm như lau chiếc gương bám bụi; mặt kia là nhận ra bản chất sáng suốt vẫn sẵn có, không nên đóng khung nó vào một khuôn cứng. Hai tinh thần này nâng đỡ nhau chứ không loại trừ nhau.",
+    excerptVi:
+      "Người học đạo thường dễ rơi vào hai thái cực: hoặc quá căng thẳng sửa mình như lau một vật cứng nhắc bên ngoài; hoặc ỷ lại rằng ‘tôi vốn sẵn sáng’ rồi không chịu thực tập mỗi ngày. Tinh thần Thiền tông mời ta vừa giữ gìn cẩn thận, vừa không bám chấp vào hình tướng.",
+    excerptLabel: "Tóm lược học thuật tinh thần Pháp Bảo Đàn Kinh (không thay thế nguyên văn)",
+    teacherExplanation: [
+      "Truyện về Lục tổ Huệ Năng — một người đốn củi ít chữ nhưng có trực giác sáng suốt — mang một thông điệp rất ấm áp: trí tuệ không phải đặc quyền của bằng cấp, tuổi tác hay địa vị.",
+      "Trong đời sống hiện đại, bài học này giúp chúng ta thoát khỏi áp lực ‘phải trở thành một phiên bản hoàn hảo ở tương lai xa’. Vừa tiếp tục học hỏi, sửa từng thói quen nhỏ hằng ngày (tiệm tu), vừa nhớ rằng ngay lúc ta dừng lại thở một hơi thật tỉnh táo, sự bình an đã có mặt (không phải đợi kiếm đủ mọi thứ bên ngoài mới có).",
+    ],
+    keyTakeaways: [
+      "Trí tuệ và sự sáng suốt không phụ thuộc địa vị hay học vấn cao thấp.",
+      "Đừng lấy lý thuyết cao siêu để bỏ qua việc thực hành từng hành động nhỏ mỗi ngày.",
+      "Thiền thực thụ là giữ tâm không mắc kẹt ngay giữa sinh hoạt ồn ào.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Chỉ cần nói ‘tôi vốn sáng suốt rồi’ là không cần học, không cần sửa lỗi.",
+        wrongPractice: "Tự mãn, xem nhẹ kinh điển và người khác.",
+        rightUnderstanding:
+          "Thấy rõ tiềm năng sáng suốt càng khiến ta khiêm tốn và chăm sóc từng suy nghĩ, lời nói hơn.",
+      },
+    ],
+    dailyPractice: {
+      title: "Một phút quay về quan sát ngay khi bận rộn",
+      duration: "3–5 phút",
+      steps: [
+        "Giữa lúc làm việc, dừng tay gõ phím 30 giây và nhìn quanh không gian thật.",
+        "Tự nhắc: ‘Mình không cần tìm sự bình yên ở nơi nào khác xa hơn hơi thở này.’",
+      ],
+      reflectionPrompt: "Mình đang đợi điều kiện bên ngoài nào xảy ra thì mới cho phép bản thân được thư thái?",
+    },
+    termIds: ["citta", "panna", "sati"],
+  },
+  {
+    id: "heart-sutra",
+    order: 20,
+    level: "advanced",
+    levelLabel: "Bậc 3 · Quán chiếu",
+    themeId: "dependent-origination",
+    themeName: "Nghiệp & Duyên khởi",
+    title: "Tánh Không và sự tương tức",
+    paliTitle: "Prajñāpāramitā Hṛdaya Sūtra (Bát Nhã Tâm Kinh)",
+    refCode: "T.251",
+    collection: "Hệ thống Bát-nhã, Đại thừa (bản dịch Huyền Trang)",
+    traditionNote:
+      "Bản kinh ngắn khoảng 260 chữ Hán cực kỳ phổ biến trong truyền thống Đại thừa Đông Á, Việt Nam và Tây Tạng; về mặt nghiên cứu văn bản học, các học giả lưu ý sự liên hệ giữa Tánh Không (Śūnyatā) Đại thừa và Vô ngã/Duyên khởi sơ kỳ.",
+    sourceNote:
+      "Trích câu cốt lõi nổi tiếng từ bản dịch Huyền Trang (T.251), giải thích thận trọng để tránh hiểu nhầm ‘Không’ thành ‘không có gì’.",
+    durationMinutes: 20,
+    wordDensity: "Chuyên sâu",
+    summary:
+      "‘Sắc tức thị Không, Không tức thị Sắc.’ Chữ ‘Không’ (Śūnyatā) không hề nói cuộc đời trống trơn vô nghĩa — nó nói mọi thứ đều ‘không’ có một bản thể đứng riêng rẽ một mình, mà luôn nương tựa vào nhau (tương tức) để hiện hữu.",
+    excerptVi:
+      "Sắc bất dị Không, Không bất dị Sắc.\nSắc tức thị Không, Không tức thị Sắc.",
+    excerptLabel: "Trích Bát Nhã Tâm Kinh (bản Hán-Việt Huyền Trang, T.251)",
+    teacherExplanation: [
+      "Trong Bát Nhã Tâm Kinh, chữ ‘Không’ (Sanskrit: Śūnyatā) là một trong những khái niệm dễ bị hiểu sai nhất! Nhiều người mới nghe tưởng đạo Phật bảo ‘mọi thứ chẳng có gì thật cả, vô nghĩa hết’.",
+      "Thực ra hãy nhìn một tờ giấy trên bàn: trong tờ giấy đó có ánh nắng, đám mây, cơn mưa, đất rừng, người trồng cây và người làm giấy. Vì chứa đầy tất cả những yếu tố ‘không phải tờ giấy’, nên tờ giấy không thể tồn tại tách biệt một mình — đó chính là ý nghĩa ‘trống rỗng một tự tánh độc lập’ (Tánh Không). Khi nhìn sâu như vậy, lòng ta mở ra thấy sự kết nối sâu xa với mọi người và thiên nhiên.",
+    ],
+    keyTakeaways: [
+      "Tánh Không (Śūnyatā) là cách diễn đạt sâu sắc của Duyên khởi và Vô ngã, không phải hư vô.",
+      "Không có ai và không có gì tồn tại độc lập tuyệt đối một mình.",
+      "Nhìn thấy sự tương tức làm giảm bớt nỗi cô đơn và tâm phân biệt đối kháng.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "‘Không’ nghĩa là không còn đúng sai, không còn trách nhiệm hay tình thương.",
+        wrongPractice: "Phủ nhận cảm xúc thật của người khác hoặc thờ ơ với nỗi đau xã hội.",
+        rightUnderstanding:
+          "Vì mọi sự tương tức nên giúp đỡ người khác cũng chính là chăm sóc cuộc đời chung của mình.",
+      },
+    ],
+    dailyPractice: {
+      title: "Quán chiếu mạng lưới kết nối trong một vật quen thuộc",
+      duration: "5 phút",
+      steps: [
+        "Cầm một tách nước, chiếc áo hoặc cuốn sổ trên tay.",
+        "Lần lượt nhớ tới ít nhất 5 yếu tố (nước, đất, con người, thời gian, lao động) đã góp phần tạo ra nó.",
+      ],
+      reflectionPrompt: "Hôm nay mình có vô tình cảm thấy ‘một mình đối đầu với cả thế giới’ không? Nhớ về sự kết nối làm lòng mình dịu đi thế nào?",
+    },
+    termIds: ["anatta", "paticcasamuppada", "panna", "karuna"],
+  },
+  {
+    id: "vn-heritage-overview",
+    order: 21,
+    level: "advanced",
+    levelLabel: "Bậc 3 · Quán chiếu",
+    themeId: "wisdom",
+    themeName: "Trí tuệ & Tự kiểm chứng",
+    title: "Dòng chảy lịch sử Phật giáo Việt Nam",
+    paliTitle: "Từ Luy Lâu đến Trúc Lâm Yên Tử và hiện đại",
+    refCode: "Lịch sử VN",
+    collection: "Tổng quan lịch sử – văn hóa Phật giáo Việt Nam",
+    traditionNote:
+      "Tổng hợp tiếp cận liên ngành (sử học, văn bản học). Phân biệt rõ các dữ kiện lịch sử được xác nhận (bia ký, sử liệu Lý–Trần) với truyền thuyết dân gian.",
+    sourceNote:
+      "Biên soạn tóm lược từ các mốc chính thống trong lịch sử Phật giáo Việt Nam nhằm giúp người học mọi lứa tuổi hiểu cội nguồn văn hóa.",
+    durationMinutes: 22,
+    wordDensity: "Chuyên sâu",
+    summary:
+      "Phật giáo có mặt tại Việt Nam từ những thế kỷ đầu Công nguyên qua cả đường biển và đường bộ, hòa quyện sâu sắc với văn hóa bản địa để hình thành bản sắc ‘từ bi – trí tuệ – đồng hành cùng cộng đồng’ xuyên suốt lịch sử.",
+    excerptVi:
+      "Các mốc lịch sử tiêu biểu thường được giới nghiên cứu ghi nhận:\n• Thời kỳ đầu (khoảng thế kỷ II–III TL): Trung tâm Luy Lâu (Bắc Ninh ngày nay) trở thành điểm giao lưu Phật giáo sớm trong khu vực.\n• Thời Lý–Trần (thế kỷ XI–XIV): Thời kỳ hưng thịnh, kết nối ba dòng Thiền (Tỳ-ni-đa-lưu-chi, Vô Ngôn Thông, Thảo Đường) và khai sáng Thiền phái Trúc Lâm Yên Tử mang đậm tinh thần Việt Nam.\n• Cận đại và hiện đại: Phong trào chấn hưng Phật giáo đầu thế kỷ XX và sự phát triển song hành nhiều truyền thống (Bắc tông, Nam tông Kinh/Khmer, Khất sĩ).",
+    excerptLabel: "Tổng hợp lịch sử ngắn gọn (biên soạn mới phục vụ học tập)",
+    teacherExplanation: [
+      "Điều đặc sắc nhất của Phật giáo Việt Nam là khả năng dung hợp hiền hòa mà không đánh mất chiều sâu thực hành. Một ngôi làng Việt xưa thường có mái chùa ở đầu làng — vừa là nơi học chữ, tìm sự an ủi khi thiên tai khó khăn, vừa là nơi nhắc nhở nhau sống hiếu thảo và đùm bọc.",
+      "Đến thời nhà Trần, Thiền phái Trúc Lâm Yên Tử do Phật hoàng Trần Nhân Tông sáng lập là một dấu son độc đáo của lịch sử Đông Á: thống nhất các dòng thiền, đề cao tinh thần ‘cư trần lạc đạo’ — làm tròn bổn phận với đất nước, gia đình và xã hội rồi vẫn giữ tâm tĩnh lặng.",
+      "Ngày nay tại Việt Nam có đầy đủ các hệ phái (Bắc truyền, Nam truyền Theravāda, Khất sĩ...) cùng chung sống và đóng góp cho giáo dục, văn hóa, thiện nguyện. Hiểu rõ lịch sử giúp ta trân trọng sự đa dạng mà không rơi vào định kiến chia rẽ.",
+    ],
+    keyTakeaways: [
+      "Phật giáo vào Việt Nam rất sớm qua cả giao lưu hàng hải (từ Ấn Độ) lẫn văn hóa đất liền.",
+      "Tinh thần đặc trưng xuyên suốt của Phật giáo Việt Nam là nhập thế, khoan dung và gắn bó cộng đồng.",
+      "Trân trọng mọi truyền thống lịch sử giúp người học hiện đại có cái nhìn mở rộng và công bằng.",
+    ],
+    misconceptions: [
+      {
+        wrongThought: "Phật giáo Việt Nam chỉ có một truyền thống duy nhất hoặc đồng nhất với phong tục dân gian mê tín.",
+        wrongPractice: "Đánh đồng tập tục cầu cúng dân gian với cốt lõi giáo lý Phật học.",
+        rightUnderstanding:
+          "Cần phân biệt rõ lớp giáo lý cốt lõi, bản sắc văn hóa dân tộc và các yếu tố tín ngưỡng dân gian giao thoa theo thời gian.",
+      },
+    ],
+    dailyPractice: {
+      title: "Trò chuyện hoặc ghi lại một ký ức đẹp về văn hóa hiếu nghĩa",
+      duration: "5–10 phút",
+      steps: [
+        "Nhớ lại một câu ca dao, lời dạy của ông bà hoặc một kỷ niệm ở mái chùa quê hương gắn với lòng tử tế.",
+        "Ghi ngắn gọn điều bạn muốn giữ gìn cho thế hệ nhỏ trong gia đình.",
+      ],
+      reflectionPrompt: "Giá trị đẹp nào của văn hóa Phật giáo Việt Nam vẫn còn rất gần gũi và thiết thực với nhịp sống hiện đại của mình?",
+    },
+    termIds: ["dhamma", "metta", "karuna", "sati"],
+  },
 ];

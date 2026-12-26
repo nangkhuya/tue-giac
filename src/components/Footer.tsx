@@ -1,4 +1,4 @@
-import { BookOpen, Moon, Search, Sun, Type } from "lucide-react";
+import { BookOpen, Moon, Search, SlidersHorizontal, Sun, Type } from "lucide-react";
 import { ActiveTab, ThemeMode } from "../types/dharma";
 import { PWAInstallButton } from "./PWAInstallButton";
 
@@ -7,6 +7,7 @@ interface FooterProps {
   fontSize: "normal" | "large";
   onCycleTheme: () => void;
   onToggleFontSize: () => void;
+  onOpenComfort: () => void;
   onOpenSearch: () => void;
   onNavigate: (tab: ActiveTab) => void;
 }
@@ -16,6 +17,7 @@ export function Footer({
   fontSize,
   onCycleTheme,
   onToggleFontSize,
+  onOpenComfort,
   onOpenSearch,
   onNavigate,
 }: FooterProps) {
@@ -46,6 +48,15 @@ export function Footer({
           >
             <Search className="w-3.5 h-3.5" />
             <span>Tìm nhanh (⌘K)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenComfort}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Trang đọc</span>
           </button>
 
           <button

@@ -123,9 +123,9 @@
 }
 
 /* Auspicious Tibetan opening symbol (yig mgo) before major headings */
-main h1:not(.tabular-nums)::before,
-main h2.font-serif:not(.tabular-nums)::before,
-[role="dialog"] h2.font-serif:not(.tabular-nums)::before,
+main h1:not(.tabular-nums):not(.no-ornament)::before,
+main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
+[role="dialog"] h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
 .heading-ornament::before {
   content: "༄༅";
   font-family: var(--font-ornament);
@@ -141,18 +141,44 @@ main h2.font-serif:not(.tabular-nums)::before,
   letter-spacing: 0;
 }
 
-.dark main h1:not(.tabular-nums)::before,
-.dark main h2.font-serif:not(.tabular-nums)::before,
-.dark [role="dialog"] h2.font-serif:not(.tabular-nums)::before,
+.no-ornament::before {
+  content: none !important;
+}
+
+.no-justify {
+  text-align: left !important;
+}
+
+.dark main h1:not(.tabular-nums):not(.no-ornament)::before,
+.dark main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
+.dark [role="dialog"] h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
 .dark .heading-ornament::before {
   color: #c9a96e;
 }
 
-.sepia main h1:not(.tabular-nums)::before,
-.sepia main h2.font-serif:not(.tabular-nums)::before,
-.sepia [role="dialog"] h2.font-serif:not(.tabular-nums)::before,
+.sepia main h1:not(.tabular-nums):not(.no-ornament)::before,
+.sepia main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
+.sepia [role="dialog"] h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
 .sepia .heading-ornament::before {
   color: #7c5824;
+}
+
+@media print {
+  header,
+  footer,
+  [role="region"][aria-label="Trình nghe nối tiếp kinh điển"],
+  [role="status"] {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1e1d1a !important;
+  }
+
+  main {
+    display: none !important;
+  }
 }
 
 .tabular-nums {

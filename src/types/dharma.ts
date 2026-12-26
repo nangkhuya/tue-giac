@@ -132,6 +132,13 @@ export interface PaliNote {
   nuance: string;
 }
 
+export type TraditionFilter =
+  | "all"
+  | "nikaya"
+  | "mahayana"
+  | "zen"
+  | "vietnam";
+
 export interface FamilyStory {
   id: string;
   title: string;
@@ -139,6 +146,7 @@ export interface FamilyStory {
   themeName: string;
   sourceNote: string;
   readMinutes: number;
+  imageUrl?: string;
   paragraphs: string[];
   lesson: string;
   familyPrompt: string;
@@ -169,6 +177,32 @@ export interface GuideSession {
   updatedAt: string;
 }
 
+export type MoodType = "peaceful" | "stressed" | "grateful" | "reflective";
+
+export interface MoodLog {
+  dateKey: string; // YYYY-MM-DD
+  mood: MoodType;
+  note?: string;
+  updatedAt: string;
+}
+
+export type ReadingFont = "serif" | "sans";
+export type ReadingLeading = "snug" | "relaxed" | "spacious";
+export type ReadingWidth = "narrow" | "medium" | "wide";
+
+export interface ReadingPreferences {
+  fontFamily: ReadingFont;
+  lineHeight: ReadingLeading;
+  maxWidth: ReadingWidth;
+  autoSepiaEvening: boolean;
+}
+
+export interface ReadingResume {
+  lessonId: string;
+  scrollPct: number;
+  updatedAt: string;
+}
+
 export interface UserProgress {
   selectedLevel: StudyLevel;
   completedSuttaIds: string[];
@@ -179,6 +213,9 @@ export interface UserProgress {
   quizAttempts: QuizAttempt[];
   customCards: CustomFlashcard[];
   guideSessions: GuideSession[];
+  moodLogs: MoodLog[];
+  lastReading: ReadingResume | null;
+  readingPrefs: ReadingPreferences;
   fontSize: "normal" | "large";
   themeMode: ThemeMode;
 }

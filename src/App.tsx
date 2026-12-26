@@ -27,6 +27,8 @@ import { GlobalSearchModal } from "./components/GlobalSearchModal";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import { PodcastPlayerBar } from "./components/PodcastPlayerBar";
 import { QuickCalmModal } from "./components/QuickCalmModal";
+import { ReadingComfortModal } from "./components/ReadingComfortModal";
+import { getTodayDateKey } from "./components/MoodCheckCard";
 import {
   auth,
   db,
@@ -43,7 +45,10 @@ import {
   GuideSessionMessage,
   JournalEntry,
   LessonMarginNote,
+  MoodLog,
+  MoodType,
   QuizAttempt,
+  ReadingPreferences,
   StudyLevel,
   SuttaLesson,
   ThemeId,
@@ -61,6 +66,7 @@ export default function App() {
   const [guidePrefill, setGuidePrefill] = useState<string>("");
   const [showSearch, setShowSearch] = useState(false);
   const [showQuickCalm, setShowQuickCalm] = useState(false);
+  const [showComfort, setShowComfort] = useState(false);
   const [podcastQueue, setPodcastQueue] = useState<{
     playlist: SuttaLesson[];
     startIndex: number;
@@ -87,16 +93,37 @@ export default function App() {
     saveProgress(progress);
   }, [progress]);
 
-  // Apply light / sepia / dark theme class cleanly
+  // Apply light / sepia / dark theme class cleanly (with optional evening auto-sepia 18:30–06:00)
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.remove("dark", "sepia");
-    if (progress.themeMode === "dark") {
-      root.classList.add("dark");
-    } else if (progress.themeMode === "sepia") {
-      root.classList.add("sepia");
+    const applyTheme = () => {
+      const root = document.documentElement;
+      root.classList.remove("dark", "sepia");
+
+      if (progress.themeMode === "dark") {
+        root.classList.add("dark");
+        return;
+      }
+      if (progress.themeMode === "sepia") {
+        root.classList.add("sepia");
+        return;
+      }
+      if (progress.readingPrefs?.autoSepiaEvening) {
+        const now = new Date();
+        const mins = now.getHours() * 60 + now.getMinutes();
+        const isEvening = mins >= 18 * 60 + 30 || mins < 6 * 60;
+        if (isEvening) {
+          root.classList.add("sepia");
+        }
+      }
+    };
+
+    applyTheme();
+    if (!progress.readingPrefs?.autoSepiaEvening || progress.themeMode !== "light") {
+      return;
     }
-  }, [progress.themeMode]);
+    const timer = window.setInterval(applyTheme, 60_000);
+    return () => window.clearInterval(timer);
+  }, [progress.themeMode, progress.readingPrefs?.autoSepiaEvening]);
 
   // Global quick search shortcut (Cmd/Ctrl + K)
   useEffect(() => {
@@ -139,6 +166,7 @@ export default function App() {
     const attemptsPath = `users/${uid}/quizAttempts`;
     const guideSessionsPath = `users/${uid}/guideSessions`;
     const customCardsPath = `users/${uid}/customCards`;
+    const moodLogsPath = `users/${uid}/moodLogs`;
 
     let unsubPref: (() => void) | undefined;
     let unsubJournal: (() => void) | undefined;
@@ -146,6 +174,7 @@ export default function App() {
     let unsubAttempts: (() => void) | undefined;
     let unsubGuideSessions: (() => void) | undefined;
     let unsubCustomCards: (() => void) | undefined;
+    let unsubMoodLogs: (() => void) | undefined;
 
     const bootstrapAndListen = async () => {
       try {
@@ -196,6 +225,17 @@ export default function App() {
               flashcardMasteredIds: Array.isArray(d.flashcardMasteredIds)
                 ? d.flashcardMasteredIds
                 : prev.flashcardMasteredIds,
+              lastReading:
+                typeof d.lastLessonId === "string" && d.lastLessonId
+                  ? {
+                      lessonId: d.lastLessonId,
+                      scrollPct:
+                        typeof d.lastScrollPct === "number"
+                          ? Math.max(0, Math.min(100, Math.round(d.lastScrollPct)))
+                          : 0,
+                      updatedAt: new Date().toISOString(),
+                    }
+                  : prev.lastReading,
             }));
             setSyncStatus("synced");
           },
@@ -388,6 +428,43 @@ export default function App() {
             handleFirestoreError(error, OperationType.LIST, customCardsPath);
           }
         );
+
+        const moodLogsQuery = query(
+          collection(db, moodLogsPath),
+          where("ownerId", "==", uid),
+          limit(90)
+        );
+        unsubMoodLogs = onSnapshot(
+          moodLogsQuery,
+          (snapshot) => {
+            const items: MoodLog[] = snapshot.docs
+              .map((docSnap) => {
+                const d = docSnap.data();
+                const mood: MoodType =
+                  d.mood === "stressed" ||
+                  d.mood === "grateful" ||
+                  d.mood === "reflective"
+                    ? d.mood
+                    : "peaceful";
+                return {
+                  dateKey:
+                    typeof d.dateKey === "string" ? d.dateKey : docSnap.id,
+                  mood,
+                  note:
+                    typeof d.note === "string" && d.note.trim()
+                      ? d.note.trim()
+                      : undefined,
+                  updatedAt: new Date().toISOString(),
+                };
+              })
+              .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
+              .slice(0, 60);
+            setProgress((prev) => ({ ...prev, moodLogs: items }));
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, moodLogsPath);
+          }
+        );
       } catch (error) {
         if (!cancelled) {
           setSyncStatus("error");
@@ -409,6 +486,7 @@ export default function App() {
       unsubAttempts?.();
       unsubGuideSessions?.();
       unsubCustomCards?.();
+      unsubMoodLogs?.();
     };
   }, [authReady, uid]);
 
@@ -514,6 +592,94 @@ export default function App() {
     const next = progress.fontSize === "large" ? "normal" : "large";
     setProgress((prev) => ({ ...prev, fontSize: next }));
     void pushPrefsUpdate({ fontSize: next });
+  };
+
+  const handleChangeReadingPrefs = (next: ReadingPreferences) => {
+    setProgress((prev) => ({ ...prev, readingPrefs: next }));
+  };
+
+  const handleUpdateResume = async (lessonId: string, scrollPct: number) => {
+    const safeLessonId = lessonId.slice(0, 64);
+    const safePct = Math.max(0, Math.min(100, Math.round(scrollPct)));
+    setProgress((prev) => ({
+      ...prev,
+      lastReading: {
+        lessonId: safeLessonId,
+        scrollPct: safePct,
+        updatedAt: new Date().toISOString(),
+      },
+    }));
+    await pushPrefsUpdate({
+      lastLessonId: safeLessonId,
+      lastScrollPct: safePct,
+    });
+  };
+
+  const handleSaveMood = async (mood: MoodType, note: string) => {
+    const dateKey = getTodayDateKey();
+    const trimmedNote = note.trim().slice(0, 300);
+    const entry: MoodLog = {
+      dateKey,
+      mood,
+      ...(trimmedNote ? { note: trimmedNote } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+    setProgress((prev) => {
+      const rest = (prev.moodLogs || []).filter((m) => m.dateKey !== dateKey);
+      return {
+        ...prev,
+        moodLogs: [entry, ...rest]
+          .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
+          .slice(0, 60),
+      };
+    });
+
+    if (uid && cloudInitializedRef.current) {
+      const path = `users/${uid}/moodLogs/${dateKey}`;
+      const ref = doc(db, "users", uid, "moodLogs", dateKey);
+      try {
+        const existing = await getDoc(ref);
+        if (existing.exists()) {
+          await updateDoc(ref, {
+            mood,
+            note: trimmedNote,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          const payload: Record<string, unknown> = {
+            ownerId: uid,
+            dateKey,
+            mood,
+            updatedAt: serverTimestamp(),
+          };
+          if (trimmedNote) payload.note = trimmedNote;
+          await setDoc(ref, payload);
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, path);
+      }
+    }
+  };
+
+  const handleSaveFamilyNote = (
+    title: string,
+    content: string,
+    prompt: string
+  ) => {
+    const newEntry: JournalEntry = {
+      id: `family-${Date.now()}`,
+      date: new Date().toISOString(),
+      type: "reflection",
+      title: title.slice(0, 200),
+      content: content.slice(0, 8000),
+      application: prompt.slice(0, 600),
+      tag: "Gia đình",
+    };
+    setProgress((prev) => ({
+      ...prev,
+      journalEntries: [newEntry, ...prev.journalEntries],
+    }));
+    void pushJournalCreate(newEntry);
   };
 
   const handleToggleSaveTerm = (termId: string) => {
@@ -991,6 +1157,12 @@ export default function App() {
             lesson={activeLesson}
             isCompleted={progress.completedSuttaIds.includes(activeLesson.id)}
             fontSize={progress.fontSize}
+            readingPrefs={progress.readingPrefs}
+            initialResumePct={
+              progress.lastReading?.lessonId === activeLesson.id
+                ? progress.lastReading.scrollPct
+                : undefined
+            }
             focusMode={focusMode}
             savedTermIds={progress.savedTermIds}
             lessonNote={
@@ -1007,6 +1179,7 @@ export default function App() {
             }
             onSaveQuote={handleSaveQuote}
             onCompleteLesson={handleCompleteLesson}
+            onUpdateResume={(id, pct) => void handleUpdateResume(id, pct)}
             onBack={() => {
               setActiveLesson(null);
               setFocusMode(false);
@@ -1037,6 +1210,7 @@ export default function App() {
             onStartPodcast={(playlist, startIndex) =>
               setPodcastQueue({ playlist, startIndex })
             }
+            onSaveFamilyNote={handleSaveFamilyNote}
           />
         ) : activeTab === "guide" ? (
           <GuideView
@@ -1082,6 +1256,7 @@ export default function App() {
             onAddEntry={handleAddJournalEntry}
             onUpdateEntry={(id, patch) => void handleUpdateJournalEntry(id, patch)}
             onDeleteEntry={(id) => void handleDeleteEntry(id)}
+            onSaveMood={(mood, note) => void handleSaveMood(mood, note)}
             onOpenLesson={handleOpenLesson}
           />
         )}
@@ -1093,8 +1268,19 @@ export default function App() {
           fontSize={progress.fontSize}
           onCycleTheme={handleCycleTheme}
           onToggleFontSize={handleToggleFontSize}
+          onOpenComfort={() => setShowComfort(true)}
           onOpenSearch={() => setShowSearch(true)}
           onNavigate={handleNavigate}
+        />
+      )}
+
+      {showComfort && (
+        <ReadingComfortModal
+          prefs={progress.readingPrefs}
+          fontSize={progress.fontSize}
+          onChangePrefs={handleChangeReadingPrefs}
+          onToggleFontSize={handleToggleFontSize}
+          onClose={() => setShowComfort(false)}
         />
       )}
 

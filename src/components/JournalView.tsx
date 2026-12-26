@@ -4,8 +4,10 @@ import {
   Cloud,
   Download,
   LogOut,
+  Mail,
   Pencil,
   Plus,
+  Printer,
   Search,
   Sparkles,
   Trash2,
@@ -14,8 +16,16 @@ import {
 } from "lucide-react";
 import { WEEKEND_REFLECTIONS } from "../data/focusPaths";
 import { SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
-import { JournalEntry, SuttaLesson, UserProgress } from "../types/dharma";
+import {
+  JournalEntry,
+  MoodType,
+  SuttaLesson,
+  UserProgress,
+} from "../types/dharma";
 import { exportProgressJson, formatViTime } from "../utils/storage";
+import { MoodCheckCard } from "./MoodCheckCard";
+import { MonthlyLetterModal } from "./MonthlyLetterModal";
+import { PrintableBookletModal } from "./PrintableBookletModal";
 import { RichText } from "./RichText";
 import { StudyGroupsView } from "./StudyGroupsView";
 
@@ -40,6 +50,7 @@ interface JournalViewProps {
     patch: { title: string; content: string; application: string; tag: string }
   ) => void;
   onDeleteEntry: (id: string) => void;
+  onSaveMood: (mood: MoodType, note: string) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
 }
 
@@ -56,6 +67,7 @@ export function JournalView({
   onAddEntry,
   onUpdateEntry,
   onDeleteEntry,
+  onSaveMood,
   onOpenLesson,
 }: JournalViewProps) {
   const [sectionTab, setSectionTab] = useState<"personal" | "groups">(
@@ -83,6 +95,8 @@ export function JournalView({
   const [editTag, setEditTag] = useState("");
 
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [showLetter, setShowLetter] = useState(false);
+  const [showPrint, setShowPrint] = useState(false);
   const importRef = useRef<HTMLInputElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -265,6 +279,22 @@ export function JournalView({
               />
               <button
                 type="button"
+                onClick={() => setShowLetter(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f8f3e3] dark:bg-[#272318] text-xs font-medium text-[#3a2f22] dark:text-[#ece8e1] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
+                <span>Thư cuối tháng</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPrint(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>In / Lưu PDF</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => importRef.current?.click()}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
@@ -340,6 +370,9 @@ export function JournalView({
               )}
             </div>
           </section>
+
+          {/* Daily Mindful Mood Check-in */}
+          <MoodCheckCard moodLogs={progress.moodLogs} onSaveMood={onSaveMood} />
 
           {/* Gentle Weekly / Monthly Journey Summary + Weekend Reflection */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -772,6 +805,21 @@ export function JournalView({
             )}
           </section>
         </div>
+      )}
+
+      {showLetter && (
+        <MonthlyLetterModal
+          progress={progress}
+          onClose={() => setShowLetter(false)}
+          onSaveLetterToJournal={(t, c) => onAddEntry(t, c, "", "Tổng kết tháng")}
+        />
+      )}
+
+      {showPrint && (
+        <PrintableBookletModal
+          progress={progress}
+          onClose={() => setShowPrint(false)}
+        />
       )}
     </div>
   );

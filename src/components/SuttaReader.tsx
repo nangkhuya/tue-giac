@@ -18,12 +18,20 @@ import {
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { PALI_COMPARISON_NOTES } from "../data/paliNotes";
 import { SUTTA_LESSONS } from "../data/suttas";
-import { GlossaryTerm, LessonMarginNote, SuttaLesson } from "../types/dharma";
+import {
+  GlossaryTerm,
+  LessonMarginNote,
+  ReadingPreferences,
+  SuttaLesson,
+} from "../types/dharma";
+import { InteractiveGlossaryText } from "./InteractiveGlossaryText";
 
 interface SuttaReaderProps {
   lesson: SuttaLesson;
   isCompleted: boolean;
   fontSize: "normal" | "large";
+  readingPrefs?: ReadingPreferences;
+  initialResumePct?: number;
   focusMode: boolean;
   savedTermIds: string[];
   lessonNote: LessonMarginNote;
@@ -33,6 +41,7 @@ interface SuttaReaderProps {
   onSaveLessonNote: (lessonId: string, next: LessonMarginNote) => void;
   onSaveQuote: (lesson: SuttaLesson, quoteText: string) => void;
   onCompleteLesson: (lesson: SuttaLesson, note: string, application: string) => void;
+  onUpdateResume?: (lessonId: string, scrollPct: number) => void;
   onBack: () => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
   onAskTeacher: (prompt: string) => void;
@@ -57,6 +66,8 @@ export function SuttaReader({
   lesson,
   isCompleted,
   fontSize,
+  readingPrefs,
+  initialResumePct,
   focusMode,
   savedTermIds,
   lessonNote,
@@ -66,6 +77,7 @@ export function SuttaReader({
   onSaveLessonNote,
   onSaveQuote,
   onCompleteLesson,
+  onUpdateResume,
   onBack,
   onOpenLesson,
   onAskTeacher,
@@ -75,6 +87,43 @@ export function SuttaReader({
   const [savedNotice, setSavedNotice] = useState(false);
   const [quoteSavedKey, setQuoteSavedKey] = useState<string | null>(null);
   const [activeTerm, setActiveTerm] = useState<GlossaryTerm | null>(null);
+  const [showResumeBanner, setShowResumeBanner] = useState(
+    Boolean(initialResumePct && initialResumePct >= 10 && initialResumePct < 96)
+  );
+  const lastSavedPctRef = useRef(0);
+
+  useEffect(() => {
+    setShowResumeBanner(
+      Boolean(initialResumePct && initialResumePct >= 10 && initialResumePct < 96)
+    );
+    lastSavedPctRef.current = 0;
+  }, [lesson.id, initialResumePct]);
+
+  // Throttled scroll tracking so user can resume right where they left off on Laptop/iPad
+  useEffect(() => {
+    if (!onUpdateResume) return;
+    let timer: number | undefined;
+    const onScroll = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const docEl = document.documentElement;
+        const maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
+        const pct = Math.max(
+          0,
+          Math.min(100, Math.round((window.scrollY / maxScroll) * 100))
+        );
+        if (Math.abs(pct - lastSavedPctRef.current) >= 8 && pct >= 8) {
+          lastSavedPctRef.current = pct;
+          onUpdateResume(lesson.id, pct);
+        }
+      }, 900);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [lesson.id, onUpdateResume]);
 
   // Inline paragraph margin note editing
   const [editingParaKey, setEditingParaKey] = useState<string | null>(null);
@@ -285,10 +334,24 @@ export function SuttaReader({
       ? SUTTA_LESSONS[currentIndex + 1]
       : null;
 
-  const bodySizeClass =
-    fontSize === "large"
-      ? "text-[18px] leading-[1.92]"
-      : "text-[16px] leading-[1.84]";
+  const fontFamClass =
+    readingPrefs?.fontFamily === "sans" ? "font-sans" : "font-serif";
+  const leadingClass =
+    readingPrefs?.lineHeight === "snug"
+      ? "leading-[1.68]"
+      : readingPrefs?.lineHeight === "spacious"
+      ? "leading-[2.12]"
+      : "leading-[1.86]";
+  const maxWidthClass =
+    readingPrefs?.maxWidth === "narrow"
+      ? "max-w-[60ch]"
+      : readingPrefs?.maxWidth === "wide"
+      ? "max-w-[88ch]"
+      : "max-w-[70ch]";
+
+  const bodySizeClass = `${fontFamClass} ${
+    fontSize === "large" ? "text-[18px]" : "text-[16px]"
+  } ${leadingClass} ${maxWidthClass}`;
 
   const handleSave = () => {
     onCompleteLesson(lesson, note.trim(), application.trim());
@@ -299,7 +362,52 @@ export function SuttaReader({
   };
 
   return (
-    <div className={`${focusMode ? "pt-8 pb-24 max-w-[780px] mx-auto" : "pt-6 pb-20"} space-y-8`}>
+    <div
+      className={`${
+        focusMode
+          ? `pt-8 pb-24 mx-auto ${
+              readingPrefs?.maxWidth === "wide"
+                ? "max-w-[960px]"
+                : readingPrefs?.maxWidth === "narrow"
+                ? "max-w-[680px]"
+                : "max-w-[800px]"
+            }`
+          : "pt-6 pb-20"
+      } space-y-8`}
+    >
+      {showResumeBanner && initialResumePct !== undefined && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#f8f3e3] dark:bg-[#272318] border border-[#e4dfd6] dark:border-[#3c3424] text-xs text-[#1e1d1a] dark:text-[#ece8e1]">
+          <p className="no-justify">
+            Bạn đang đọc dở bài này ở khoảng{" "}
+            <strong className="font-mono tabular-nums">{initialResumePct}%</strong> trang.
+          </p>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const docEl = document.documentElement;
+                const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+                window.scrollTo({
+                  top: Math.round((maxScroll * initialResumePct) / 100),
+                  behavior: "smooth",
+                });
+                setShowResumeBanner(false);
+              }}
+              className="font-semibold text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
+            >
+              Cuộn tới chỗ cũ
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowResumeBanner(false)}
+              className="text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
+            >
+              Ẩn
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top reader utility bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
         <button
@@ -499,7 +607,7 @@ export function SuttaReader({
               Tóm tắt cốt lõi
             </h2>
             <p className={`prose-reading text-[#1e1d1a] dark:text-[#ece8e1] ${bodySizeClass}`}>
-              {lesson.summary}
+              <InteractiveGlossaryText text={lesson.summary} termIds={lesson.termIds} />
             </p>
           </section>
 
@@ -531,13 +639,13 @@ export function SuttaReader({
               </button>
             </div>
             <blockquote
-              className={`font-serif italic text-[#1e1d1a] dark:text-[#f0ece4] max-w-[65ch] ${
+              className={`${fontFamClass} italic text-[#1e1d1a] dark:text-[#f0ece4] ${maxWidthClass} whitespace-pre-line ${
                 fontSize === "large"
-                  ? "text-[20px] leading-[1.8]"
-                  : "text-[18px] leading-[1.78]"
+                  ? `text-[20px] ${leadingClass}`
+                  : `text-[18px] ${leadingClass}`
               }`}
             >
-              “{lesson.excerptVi}”
+              “<InteractiveGlossaryText text={lesson.excerptVi} termIds={lesson.termIds} />”
             </blockquote>
             {lesson.excerptPali && (
               <p className="text-xs sm:text-[13px] font-serif text-[#5c5952] dark:text-[#9c9890] leading-relaxed max-w-[65ch]">
@@ -547,7 +655,9 @@ export function SuttaReader({
             {PALI_COMPARISON_NOTES[lesson.id] && (
               <div className="pt-3 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] space-y-2.5">
                 <p className="text-[11px] tracking-[0.1em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
-                  Đối chiếu bản dịch giản dị & thuật ngữ gốc Pāli
+                  {lesson.excerptPali
+                    ? "Đối chiếu bản dịch giản dị & thuật ngữ gốc Pāli"
+                    : "Đối chiếu thuật ngữ gốc & ý nghĩa gần gũi"}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {PALI_COMPARISON_NOTES[lesson.id].map((item) => (
@@ -580,7 +690,7 @@ export function SuttaReader({
               Giải thích ý nghĩa & Bài giảng dễ hiểu
             </h2>
             <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-              Bạn có thể tô sáng câu tâm đắc hoặc viết ghi chú ngắn ngay bên cạnh từng đoạn.
+              Chạm vào các từ có gạch chấm mảnh để xem giải nghĩa ngắn; bạn cũng có thể tô sáng câu tâm đắc hoặc viết ghi chú bên cạnh từng đoạn.
             </p>
             <div className="space-y-6 pt-1">
               {lesson.teacherExplanation.map((para, idx) => {
@@ -601,7 +711,7 @@ export function SuttaReader({
                       <p
                         className={`prose-reading text-[#2b2926] dark:text-[#dbd6ce] ${bodySizeClass}`}
                       >
-                        {para}
+                        <InteractiveGlossaryText text={para} termIds={lesson.termIds} />
                       </p>
 
                       <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#868178] dark:text-[#9c9890]">
