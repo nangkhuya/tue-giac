@@ -18,6 +18,7 @@ import {
   speakWithBrowser,
   stopBrowserSpeech,
 } from "../utils/browserSpeech";
+import { SearchableSelect } from "./SearchableSelect";
 
 interface PodcastPlayerBarProps {
   playlist: SuttaLesson[];
@@ -333,49 +334,64 @@ export function PodcastPlayerBar({
         </div>
 
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">
-          <div className="inline-flex items-center gap-1 text-xs text-[#5c5952] dark:text-[#a8a49c]">
-            <Timer className="w-3.5 h-3.5 shrink-0" />
-            <select
-              value={sleepMinutes}
-              aria-label="Hẹn giờ tắt tự động"
-              onChange={(e) =>
-                setSleepMinutes(Number(e.target.value) as 0 | 10 | 20 | 30)
-              }
-              className="text-xs px-2 py-1 rounded border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
-            >
-              <option value={0}>Không hẹn tắt</option>
-              <option value={10}>Tắt sau 10p</option>
-              <option value={20}>Tắt sau 20p</option>
-              <option value={30}>Tắt sau 30p</option>
-            </select>
-          </div>
+          <SearchableSelect
+            value={String(sleepMinutes)}
+            ariaLabel="Hẹn giờ tắt tự động"
+            searchable={false}
+            showClear={false}
+            placement="overlay-up"
+            size="xs"
+            leftIcon={<Timer className="w-3.5 h-3.5" />}
+            className="w-36"
+            onChange={(val) =>
+              setSleepMinutes(Number(val) as 0 | 10 | 20 | 30)
+            }
+            options={[
+              { value: "0", label: "Không hẹn tắt" },
+              { value: "10", label: "Tắt sau 10p" },
+              { value: "20", label: "Tắt sau 20p" },
+              { value: "30", label: "Tắt sau 30p" },
+            ]}
+          />
 
-          <select
+          <SearchableSelect
             value={voice}
-            aria-label="Chọn giọng đọc"
-            onChange={(e) => {
-              const v = e.target.value as VoiceId;
+            ariaLabel="Chọn giọng đọc"
+            searchable={false}
+            showClear={false}
+            placement="overlay-up"
+            size="xs"
+            className="w-28"
+            onChange={(val) => {
+              const v = val as VoiceId;
               setVoice(v);
               void loadAndPlay(index, v);
             }}
-            className="text-xs px-2 py-1 rounded border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
-          >
-            <option value="Charon">Trầm tĩnh</option>
-            <option value="Kore">Ấm dịu</option>
-            <option value="Zephyr">Sáng nhẹ</option>
-          </select>
+            options={[
+              { value: "Charon", label: "Trầm tĩnh" },
+              { value: "Kore", label: "Ấm dịu" },
+              { value: "Zephyr", label: "Sáng nhẹ" },
+            ]}
+          />
 
-          <select
-            value={rate}
-            aria-label="Chọn tốc độ đọc"
-            onChange={(e) => setRate(Number(e.target.value))}
-            className="text-xs px-2 py-1 rounded border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] font-mono tabular-nums"
-          >
-            <option value={0.85}>0.85x</option>
-            <option value={0.95}>0.95x</option>
-            <option value={1.0}>1.0x</option>
-            <option value={1.15}>1.15x</option>
-          </select>
+          <SearchableSelect
+            value={String(rate)}
+            ariaLabel="Chọn tốc độ đọc"
+            searchable={false}
+            showClear={false}
+            placement="overlay-up"
+            align="right"
+            mono
+            size="xs"
+            className="w-22"
+            onChange={(val) => setRate(Number(val))}
+            options={[
+              { value: "0.85", label: "0.85x" },
+              { value: "0.95", label: "0.95x" },
+              { value: "1", label: "1.0x" },
+              { value: "1.15", label: "1.15x" },
+            ]}
+          />
 
           <div className="flex items-center gap-1">
             <button

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { ActiveTab, GlossaryTerm, SuttaLesson } from "../types/dharma";
+import { SearchableSelect } from "./SearchableSelect";
 
 interface GlobalSelectionAnnotatorProps {
   activeTab: ActiveTab;
@@ -831,18 +832,18 @@ export function GlobalSelectionAnnotator({
                     >
                       Nhóm
                     </label>
-                    <select
+                    <SearchableSelect
                       id="annotator-term-cat"
                       value={termCategory}
-                      onChange={(e) => setTermCategory(e.target.value)}
-                      className="w-full h-9 px-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/50"
-                    >
-                      {categoryOptions.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setTermCategory}
+                      ariaLabel="Chọn nhóm từ vựng"
+                      placeholder="Gõ để chọn nhóm..."
+                      showClear={false}
+                      options={categoryOptions.map((cat) => ({
+                        value: cat,
+                        label: cat,
+                      }))}
+                    />
                   </div>
                 </div>
 

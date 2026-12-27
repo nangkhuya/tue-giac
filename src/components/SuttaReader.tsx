@@ -28,6 +28,7 @@ import { HAN_PALI_COMPARISONS } from "../data/hanPaliComparisons";
 import { PALI_COMPARISON_NOTES } from "../data/paliNotes";
 import { SUTTA_LESSONS } from "../data/suttas";
 import { TRANSLATION_COMPARISONS } from "../data/translationComparisons";
+import { SearchableSelect } from "./SearchableSelect";
 import {
   GlossaryTerm,
   LessonMarginNote,
@@ -771,42 +772,38 @@ export function SuttaReader({
                   </span>
                 </button>
 
-                <div className="relative shrink-0 ml-auto">
-                  <select
-                    aria-label="Chọn giọng đọc"
-                    title="Chọn giọng đọc"
-                    value={voice}
-                    onChange={(e) => {
-                      stopAudio();
-                      setVoice(e.target.value as VoiceId);
-                    }}
-                    className="appearance-none h-8 sm:h-9 pl-2.5 pr-6 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/60 focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/35 cursor-pointer truncate max-w-[116px] sm:max-w-none"
-                  >
-                    {VOICE_OPTIONS.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
-                </div>
+                <SearchableSelect
+                  ariaLabel="Chọn giọng đọc"
+                  value={voice}
+                  searchable={false}
+                  showClear={false}
+                  size="xs"
+                  className="shrink-0 ml-auto w-32 sm:w-36"
+                  onChange={(val) => {
+                    stopAudio();
+                    setVoice(val as VoiceId);
+                  }}
+                  options={VOICE_OPTIONS.map((v) => ({
+                    value: v.id,
+                    label: v.label,
+                  }))}
+                />
 
-                <div className="relative shrink-0">
-                  <select
-                    aria-label="Chọn tốc độ đọc"
-                    title="Chọn tốc độ đọc"
-                    value={playbackRate}
-                    onChange={(e) => setPlaybackRate(Number(e.target.value))}
-                    className="appearance-none h-8 sm:h-9 pl-2.5 pr-6 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-xs font-mono font-medium tabular-nums text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/60 focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/35 cursor-pointer"
-                  >
-                    {SPEED_OPTIONS.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
-                </div>
+                <SearchableSelect
+                  ariaLabel="Chọn tốc độ đọc"
+                  value={String(playbackRate)}
+                  searchable={false}
+                  showClear={false}
+                  mono
+                  align="right"
+                  size="xs"
+                  className="shrink-0 w-24"
+                  onChange={(val) => setPlaybackRate(Number(val))}
+                  options={SPEED_OPTIONS.map((s) => ({
+                    value: String(s.value),
+                    label: s.label,
+                  }))}
+                />
               </div>
 
               {usingBrowserSpeech && playingSection && (

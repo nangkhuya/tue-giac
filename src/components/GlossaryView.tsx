@@ -13,6 +13,7 @@ import {
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { SUTTA_LESSONS } from "../data/suttas";
 import { GlossaryTerm, SuttaLesson } from "../types/dharma";
+import { SearchableSelect } from "./SearchableSelect";
 
 interface GlossaryViewProps {
   savedTermIds: string[];
@@ -312,47 +313,37 @@ export function GlossaryView({
       {/* Controls */}
       <div className="space-y-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="relative">
-              <select
-                aria-label="Lọc theo nhóm thuật ngữ"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className={`appearance-none h-10 pl-3 pr-7 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
-                  category !== "all"
-                    ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                    : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
-                }`}
-              >
-                <option value="all">Tất cả nhóm</option>
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
-            </div>
+          <div className="flex flex-wrap items-start gap-2 shrink-0 w-full sm:w-auto">
+            <SearchableSelect
+              ariaLabel="Lọc theo nhóm thuật ngữ"
+              value={category}
+              onChange={setCategory}
+              clearValue="all"
+              placeholder="Tất cả nhóm"
+              activeTone={category !== "all" ? "forest" : "neutral"}
+              className="w-full sm:w-52"
+              options={[
+                { value: "all", label: "Tất cả nhóm" },
+                ...categories.map((cat) => ({ value: cat, label: cat })),
+              ]}
+            />
 
-            <div className="relative">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <select
-                aria-label="Sắp xếp danh sách từ vựng"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as GlossarySort)}
-                className={`appearance-none h-10 pl-8 pr-7 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
-                  sortBy !== "oldest"
-                    ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
-                    : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
-                }`}
-              >
-                <option value="oldest">Cũ nhất trước</option>
-                <option value="newest">Mới nhất trước</option>
-                <option value="az">A → Z</option>
-                <option value="za">Z → A</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
-            </div>
+            <SearchableSelect
+              ariaLabel="Sắp xếp danh sách từ vựng"
+              value={sortBy}
+              onChange={(val) => setSortBy(val as GlossarySort)}
+              searchable={false}
+              showClear={false}
+              leftIcon={<ArrowUpDown className="w-3.5 h-3.5" />}
+              activeTone={sortBy !== "oldest" ? "gold" : "neutral"}
+              className="w-40"
+              options={[
+                { value: "oldest", label: "Cũ nhất trước" },
+                { value: "newest", label: "Mới nhất trước" },
+                { value: "az", label: "A → Z" },
+                { value: "za", label: "Z → A" },
+              ]}
+            />
 
             <button
               type="button"
@@ -585,20 +576,15 @@ export function GlossaryView({
                               placeholder="Pāli / Gốc từ (tùy chọn)"
                               className="w-full h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs font-serif italic text-[#1e1d1a] dark:text-[#ece8e1] placeholder:font-sans placeholder:not-italic focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
                             />
-                            <select
+                            <SearchableSelect
                               value={editCategory}
-                              onChange={(e) => setEditCategory(e.target.value)}
-                              aria-label="Sửa nhóm thuật ngữ"
-                              className="w-full h-9 px-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
-                            >
-                              {Array.from(new Set(["Từ vựng tự thêm", ...categories])).map(
-                                (cat) => (
-                                  <option key={cat} value={cat}>
-                                    {cat}
-                                  </option>
-                                )
-                              )}
-                            </select>
+                              onChange={setEditCategory}
+                              ariaLabel="Sửa nhóm thuật ngữ"
+                              placeholder="Chọn nhóm..."
+                              options={Array.from(
+                                new Set(["Từ vựng tự thêm", ...categories])
+                              ).map((cat) => ({ value: cat, label: cat }))}
+                            />
                           </div>
                           <textarea
                             rows={2}

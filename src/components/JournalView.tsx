@@ -46,6 +46,7 @@ import { MonthlyLetterModal } from "./MonthlyLetterModal";
 import { PrintableBookletModal } from "./PrintableBookletModal";
 import { QuoteCardModal } from "./QuoteCardModal";
 import { RichText } from "./RichText";
+import { SearchableSelect } from "./SearchableSelect";
 import { StudyGroupsView } from "./StudyGroupsView";
 import { WeeklySummaryCardModal } from "./WeeklySummaryCardModal";
 
@@ -561,6 +562,7 @@ export function JournalView({
                     <Mail className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
                     <span>Thư cuối tháng</span>
                   </button>
+                  <div className="my-1 border-t border-[#e4dfd6] dark:border-[#343934]" />
                   <button
                     type="button"
                     role="menuitem"
@@ -585,7 +587,6 @@ export function JournalView({
                     <FileText className="w-3.5 h-3.5 text-[#5c5952] dark:text-[#a5a097]" />
                     <span>Xuất Markdown (.md)</span>
                   </button>
-                  <div className="my-1 border-t border-[#e4dfd6] dark:border-[#343934]" />
                   <button
                     type="button"
                     role="menuitem"
@@ -1361,36 +1362,40 @@ export function JournalView({
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+                  <div className="flex flex-wrap items-start gap-2.5 shrink-0 self-start sm:self-auto">
                     {availableTags.length > 0 && (
-                      <div className="relative">
-                        <select
-                          aria-label={
-                            filterType === "quote"
-                              ? "Lọc theo bộ sưu tập"
-                              : "Lọc theo chủ đề"
-                          }
-                          value={tagFilter}
-                          onChange={(e) => setTagFilter(e.target.value)}
-                          className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors max-w-[220px] ${
-                            tagFilter !== "all"
-                              ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                              : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
-                          }`}
-                        >
-                          <option value="all">
-                            {filterType === "quote"
-                              ? "Tất cả bộ sưu tập"
-                              : "Tất cả chủ đề"}
-                          </option>
-                          {availableTags.map(([t, count]) => (
-                            <option key={t} value={t}>
-                              {t} ({count})
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-                      </div>
+                      <SearchableSelect
+                        ariaLabel={
+                          filterType === "quote"
+                            ? "Lọc theo bộ sưu tập"
+                            : "Lọc theo chủ đề"
+                        }
+                        value={tagFilter}
+                        onChange={setTagFilter}
+                        clearValue="all"
+                        align="right"
+                        placeholder={
+                          filterType === "quote"
+                            ? "Tất cả bộ sưu tập"
+                            : "Tất cả chủ đề"
+                        }
+                        activeTone={tagFilter !== "all" ? "forest" : "neutral"}
+                        className="w-52 max-w-[240px]"
+                        options={[
+                          {
+                            value: "all",
+                            label:
+                              filterType === "quote"
+                                ? "Tất cả bộ sưu tập"
+                                : "Tất cả chủ đề",
+                          },
+                          ...availableTags.map(([t, count]) => ({
+                            value: t,
+                            label: t,
+                            badge: `(${count})`,
+                          })),
+                        ]}
+                      />
                     )}
 
                     {(filterType !== "all" ||

@@ -1,0 +1,391 @@
+import { ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
+import { normalizeVi } from "../utils/localNotebook";
+
+export interface SearchableOption {
+  value: string;
+  label: string;
+  badge?: string;
+  group?: string;
+  searchText?: string;
+}
+
+interface SearchableSelectProps {
+  options: SearchableOption[];
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  ariaLabel?: string;
+  id?: string;
+  clearValue?: string;
+  showClear?: boolean;
+  searchable?: boolean;
+  placement?: "inline" | "overlay-down" | "overlay-up";
+  align?: "left" | "right";
+  activeTone?: "neutral" | "forest" | "gold";
+  mono?: boolean;
+  size?: "xs" | "sm";
+  className?: string;
+  dropdownClassName?: string;
+  leftIcon?: ReactNode;
+  emptyText?: string;
+  showSearchIcon?: boolean;
+}
+
+export function SearchableSelect({
+  options,
+  value,
+  onChange,
+  placeholder = "Chọn hoặc gõ để tìm...",
+  ariaLabel,
+  id,
+  clearValue,
+  showClear = true,
+  searchable,
+  placement = "overlay-down",
+  align = "left",
+  activeTone = "neutral",
+  mono = false,
+  size = "sm",
+  className = "",
+  dropdownClassName = "",
+  leftIcon,
+  emptyText = "Không tìm thấy kết quả phù hợp.",
+  showSearchIcon = false,
+}: SearchableSelectProps) {
+  const autoId = useId();
+  const listboxId = `${id || autoId}-listbox`;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const isSearchable = searchable ?? options.length >= 4;
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  const selectedOption = useMemo(
+    () => options.find((opt) => opt.value === value) || null,
+    [options, value]
+  );
+
+  const filteredOptions = useMemo(() => {
+    if (!isSearchable || !query.trim()) return options;
+    const qNorm = normalizeVi(query);
+    if (!qNorm) return options;
+    return options.filter((opt) => {
+      const hay = normalizeVi(
+        `${opt.badge || ""} ${opt.label} ${opt.group || ""} ${opt.searchText || ""}`
+      );
+      return hay.includes(qNorm);
+    });
+  }, [options, query, isSearchable]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+        setQuery("");
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setQuery("");
+        inputRef.current?.blur();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // Keep highlighted option scrolled into view when navigating with arrow keys
+  useEffect(() => {
+    if (!open || !listRef.current) return;
+    const el = listRef.current.querySelector<HTMLElement>(
+      `[data-opt-idx="${activeIdx}"]`
+    );
+    el?.scrollIntoView({ block: "nearest" });
+  }, [activeIdx, open]);
+
+  const handleSelect = (opt: SearchableOption) => {
+    onChange(opt.value);
+    setOpen(false);
+    setQuery("");
+  };
+
+  const canClear =
+    showClear &&
+    ((query.trim().length > 0 && open) ||
+      (clearValue !== undefined && value !== clearValue && value !== ""));
+
+  const handleClear = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setQuery("");
+    setActiveIdx(0);
+    if (clearValue !== undefined && !open) {
+      onChange(clearValue);
+    } else if (clearValue !== undefined && value !== clearValue) {
+      onChange(clearValue);
+    }
+    if (isSearchable) {
+      setOpen(true);
+      inputRef.current?.focus();
+    }
+  };
+
+  const toneClass =
+    activeTone === "forest"
+      ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+      : activeTone === "gold"
+      ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+      : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1]";
+
+  const heightClass = size === "xs" ? "min-h-[32px] h-8 text-xs" : "min-h-[38px] h-9 sm:h-[40px] text-xs sm:text-sm";
+  const displayValue = selectedOption
+    ? selectedOption.badge && !selectedOption.label.startsWith(selectedOption.badge)
+      ? `${selectedOption.badge} · ${selectedOption.label}`
+      : selectedOption.label
+    : "";
+
+  const hasLeftIcon = Boolean(leftIcon) || showSearchIcon;
+  const leftPadding = hasLeftIcon ? "pl-8" : "pl-3";
+  const rightPadding = canClear ? "pr-12" : "pr-7";
+
+  const alignClass = align === "right" ? "right-0" : "left-0";
+  const panelPositionClass =
+    placement === "overlay-up"
+      ? `absolute ${alignClass} bottom-full mb-1.5 z-50 shadow-lg min-w-full w-max max-w-[min(280px,calc(100vw-2rem))]`
+      : placement === "overlay-down"
+      ? `absolute ${alignClass} top-full mt-1.5 z-40 shadow-lg min-w-full w-max max-w-[min(320px,calc(100vw-2rem))]`
+      : "mt-1.5 w-full shadow-sm";
+
+  // Precompute group headings order
+  let lastGroup = "";
+
+  return (
+    <div ref={containerRef} className={`relative ${className}`}>
+      {isSearchable ? (
+        <div className="relative flex items-center">
+          {hasLeftIcon && (
+            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#868178] flex items-center">
+              {leftIcon || <Search className="w-3.5 h-3.5" />}
+            </span>
+          )}
+          <input
+            ref={inputRef}
+            id={id}
+            type="text"
+            role="combobox"
+            aria-expanded={open}
+            aria-autocomplete="list"
+            aria-controls={listboxId}
+            aria-label={ariaLabel || placeholder}
+            value={open ? query : displayValue}
+            placeholder={open ? placeholder : displayValue || placeholder}
+            onFocus={() => {
+              setOpen(true);
+              setQuery("");
+              const idx = options.findIndex((o) => o.value === value);
+              setActiveIdx(idx >= 0 ? idx : 0);
+            }}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIdx(0);
+              if (!open) setOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                if (!open) {
+                  setOpen(true);
+                  setActiveIdx(0);
+                } else {
+                  setActiveIdx((i) =>
+                    Math.min(i + 1, Math.max(0, filteredOptions.length - 1))
+                  );
+                }
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActiveIdx((i) => Math.max(0, i - 1));
+              } else if (e.key === "Enter") {
+                if (open && filteredOptions[activeIdx]) {
+                  e.preventDefault();
+                  handleSelect(filteredOptions[activeIdx]);
+                }
+              } else if (e.key === "Escape") {
+                setOpen(false);
+                setQuery("");
+                inputRef.current?.blur();
+              }
+            }}
+            className={`w-full rounded-lg border font-medium truncate placeholder:text-[#868178] placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors cursor-text ${heightClass} ${leftPadding} ${rightPadding} ${toneClass} ${
+              mono ? "font-mono tabular-nums" : ""
+            }`}
+          />
+          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+            {canClear && (
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleClear}
+                aria-label="Xóa lựa chọn"
+                className="p-0.5 text-[#868178] hover:text-[#8b2635] dark:hover:text-[#e07b87] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              tabIndex={-1}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                if (open) {
+                  setOpen(false);
+                  setQuery("");
+                } else {
+                  setOpen(true);
+                  inputRef.current?.focus();
+                }
+              }}
+              aria-label={open ? "Thu gọn danh sách" : "Mở danh sách"}
+              className="p-0.5 text-[#868178] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
+            >
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${
+                  open ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          id={id}
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listboxId}
+          aria-label={ariaLabel || placeholder}
+          onClick={() => {
+            const next = !open;
+            setOpen(next);
+            if (next) {
+              const idx = options.findIndex((o) => o.value === value);
+              setActiveIdx(idx >= 0 ? idx : 0);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              setActiveIdx((i) =>
+                Math.min(i + 1, Math.max(0, filteredOptions.length - 1))
+              );
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setOpen(true);
+              setActiveIdx((i) => Math.max(0, i - 1));
+            } else if (e.key === "Enter" && open && filteredOptions[activeIdx]) {
+              e.preventDefault();
+              handleSelect(filteredOptions[activeIdx]);
+            } else if (e.key === "Escape") {
+              setOpen(false);
+            }
+          }}
+          className={`w-full rounded-lg border font-medium flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors cursor-pointer ${heightClass} ${
+            leftIcon ? "pl-2.5 pr-2" : "px-2.5"
+          } ${toneClass} ${mono ? "font-mono tabular-nums" : ""}`}
+        >
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            {leftIcon && (
+              <span className="text-[#868178] shrink-0 flex items-center">
+                {leftIcon}
+              </span>
+            )}
+            <span className="truncate">{displayValue || placeholder}</span>
+          </span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-[#868178] shrink-0 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      )}
+
+      {open && (
+        <div
+          ref={listRef}
+          id={listboxId}
+          role="listbox"
+          className={`rounded-lg border border-[#d8d1c5] dark:border-[#323833] bg-[#faf8f4] dark:bg-[#161816] max-h-56 overflow-y-auto overscroll-contain scroll-thin divide-y divide-[#e4dfd6]/60 dark:divide-[#262c27] ${panelPositionClass} ${dropdownClassName}`}
+        >
+          {filteredOptions.length === 0 ? (
+            <p className="px-3 py-2.5 text-xs text-[#868178] text-center">
+              {emptyText}
+            </p>
+          ) : (
+            filteredOptions.map((opt, idx) => {
+              const showGroup = opt.group && opt.group !== lastGroup;
+              if (opt.group) lastGroup = opt.group;
+              const isSelected = opt.value === value;
+              const isActive = idx === activeIdx;
+              return (
+                <div key={`${opt.value}-${idx}`}>
+                  {showGroup && (
+                    <div className="px-3 py-1.5 bg-[#f2efe9] dark:bg-[#202622] text-[10px] font-semibold uppercase tracking-wide text-[#5c5952] dark:text-[#9c9890] sticky top-0">
+                      {opt.group}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    role="option"
+                    data-opt-idx={idx}
+                    aria-selected={isSelected}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setActiveIdx(idx)}
+                    onClick={() => handleSelect(opt)}
+                    className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8] font-medium"
+                        : isActive
+                        ? "bg-[#f2efe9] dark:bg-[#222723] text-[#1e1d1a] dark:text-[#ece8e1]"
+                        : "text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#222723]"
+                    }`}
+                  >
+                    <span className="min-w-0 flex items-baseline gap-2 pr-1">
+                      {opt.badge && (
+                        <span className="font-mono text-[11px] text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
+                          {opt.badge}
+                        </span>
+                      )}
+                      <span
+                        className={`leading-snug ${
+                          mono ? "font-mono tabular-nums" : ""
+                        }`}
+                      >
+                        {opt.label}
+                      </span>
+                    </span>
+                    {isSelected && (
+                      <Check className="w-3.5 h-3.5 shrink-0 text-[#1f4a3c] dark:text-[#89bda8]" />
+                    )}
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

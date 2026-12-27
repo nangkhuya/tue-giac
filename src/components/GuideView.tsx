@@ -23,6 +23,7 @@ import {
 import { STUDY_LEVELS } from "../data/suttas";
 import { formatViTime } from "../utils/storage";
 import { RichText } from "./RichText";
+import { SearchableSelect } from "./SearchableSelect";
 
 interface AttachedImage {
   mimeType: string;
@@ -480,27 +481,20 @@ export function GuideView({
           </div>
 
           {sessions.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="relative shrink-0">
-                <select
-                  aria-label="Lọc lịch sử theo chủ đề"
-                  value={historyTagFilter}
-                  onChange={(e) => setHistoryTagFilter(e.target.value)}
-                  className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 ${
-                    historyTagFilter !== "all"
-                      ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                      : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-[#45423c] dark:text-[#c7c2b8]"
-                  }`}
-                >
-                  <option value="all">Tất cả chủ đề</option>
-                  {TOPIC_TAG_OPTIONS.map((tag) => (
-                    <option key={tag} value={tag}>
-                      {tag}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-              </div>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <SearchableSelect
+                ariaLabel="Lọc lịch sử theo chủ đề"
+                value={historyTagFilter}
+                onChange={setHistoryTagFilter}
+                clearValue="all"
+                placeholder="Tất cả chủ đề"
+                activeTone={historyTagFilter !== "all" ? "forest" : "neutral"}
+                className="w-48"
+                options={[
+                  { value: "all", label: "Tất cả chủ đề" },
+                  ...TOPIC_TAG_OPTIONS.map((tag) => ({ value: tag, label: tag })),
+                ]}
+              />
 
               {historySearch.trim() !== "" && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/80 dark:bg-[#1c1e1c] border border-[#e4dfd6] dark:border-[#343934] text-xs text-[#45423c] dark:text-[#d6d1c7] max-w-full">
@@ -557,22 +551,24 @@ export function GuideView({
                     </p>
                   </button>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <label className="inline-flex items-center gap-1 text-[11px] text-[#5c5952] dark:text-[#a8a49c]">
-                      <Tag className="w-3 h-3" />
-                      <select
-                        value={s.tag || ""}
-                        onChange={(e) => setTagForSession(s.id, e.target.value)}
-                        aria-label="Gắn chủ đề cho buổi hỏi đáp"
-                        className="px-1.5 py-0.5 rounded border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-[11px] text-[#1e1d1a] dark:text-[#d6d1c7]"
-                      >
-                        <option value="">Chưa gắn</option>
-                        {TOPIC_TAG_OPTIONS.map((tag) => (
-                          <option key={tag} value={tag}>
-                            {tag}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <SearchableSelect
+                      value={s.tag || ""}
+                      onChange={(val) => setTagForSession(s.id, val)}
+                      ariaLabel="Gắn chủ đề cho buổi hỏi đáp"
+                      placeholder="Chưa gắn"
+                      clearValue=""
+                      size="xs"
+                      align="right"
+                      leftIcon={<Tag className="w-3 h-3" />}
+                      className="w-36"
+                      options={[
+                        { value: "", label: "Chưa gắn" },
+                        ...TOPIC_TAG_OPTIONS.map((tag) => ({
+                          value: tag,
+                          label: tag,
+                        })),
+                      ]}
+                    />
                     <button
                       type="button"
                       onClick={() => onDeleteSession(s.id)}
@@ -642,22 +638,19 @@ export function GuideView({
             {simpleChildMode ? "Đang bật: Trẻ 8+" : "Giải thích ngắn (8+)"}
           </button>
 
-          <div className="relative">
-            <select
-              id="guide-level"
-              aria-label="Cách giảng"
-              value={level}
-              onChange={(e) => setLevel(e.target.value as StudyLevel)}
-              className="appearance-none h-9 pl-3 pr-8 rounded-lg border border-[#e4dfd6] dark:border-[#323632] bg-white dark:bg-[#242724] text-xs font-medium text-[#45423c] dark:text-[#d6d1c7] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 cursor-pointer"
-            >
-              {STUDY_LEVELS.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.title} · {l.subtitle}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-          </div>
+          <SearchableSelect
+            id="guide-level"
+            ariaLabel="Cách giảng"
+            value={level}
+            onChange={(val) => setLevel(val as StudyLevel)}
+            searchable={false}
+            showClear={false}
+            className="w-56"
+            options={STUDY_LEVELS.map((l) => ({
+              value: l.id,
+              label: `${l.title} · ${l.subtitle}`,
+            }))}
+          />
         </div>
       </div>
 

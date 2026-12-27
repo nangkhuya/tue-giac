@@ -26,6 +26,7 @@ import {
   Users,
 } from "lucide-react";
 import { SUTTA_LESSONS } from "../data/suttas";
+import { SearchableSelect } from "./SearchableSelect";
 import { GroupPostReplies } from "./GroupPostReplies";
 import {
   db,
@@ -837,19 +838,22 @@ export function StudyGroupsView({
                       <span>Bài kinh gợi ý cùng đọc tuần này</span>
                     </p>
                     {groupInfo.ownerId === uid && (
-                      <select
-                        aria-label="Chọn bài kinh ghim cho tuần"
+                      <SearchableSelect
+                        ariaLabel="Chọn bài kinh ghim cho tuần"
                         value={groupInfo.pinnedLessonId || ""}
-                        onChange={(e) => void handlePinLesson(e.target.value)}
-                        className="text-xs px-2 py-1 rounded border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] max-w-[220px]"
-                      >
-                        <option value="">Chọn bài để ghim...</option>
-                        {SUTTA_LESSONS.map((l) => (
-                          <option key={l.id} value={l.id}>
-                            {l.refCode} · {l.title}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => void handlePinLesson(val)}
+                        clearValue=""
+                        placeholder="Gõ để chọn bài ghim..."
+                        showSearchIcon
+                        size="xs"
+                        className="w-full sm:w-64"
+                        options={SUTTA_LESSONS.map((l) => ({
+                          value: l.id,
+                          label: l.title,
+                          badge: l.refCode,
+                          searchText: l.themeName,
+                        }))}
+                      />
                     )}
                   </div>
                   {(() => {
