@@ -6,15 +6,11 @@ import {
   Cloud,
   Compass,
   Layers,
-  Leaf,
-  Moon,
   NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   SlidersHorizontal,
-  Sun,
-  Type,
   Users,
   Wind,
 } from "lucide-react";
@@ -61,8 +57,6 @@ export function SidebarNav({
   completedCount,
   savedTermCount,
   journalCount,
-  themeMode,
-  fontSize,
   userEmail,
   syncStatus,
   onNavigate,
@@ -70,19 +64,10 @@ export function SidebarNav({
   onOpenQuickCalm,
   onOpenBell,
   onOpenComfort,
-  onCycleTheme,
-  onToggleFontSize,
   onSignIn,
   hasActivePageFilter = false,
 }: SidebarNavProps) {
   const [flyoutOpen, setFlyoutOpen] = useState(false);
-
-  const themeLabel =
-    themeMode === "dark"
-      ? "Nền tối"
-      : themeMode === "fresh"
-      ? "Tươi mát"
-      : "Nền sáng";
 
   const getCount = (id: ActiveTab): string | null => {
     if (id === "home") return `${completedCount}/${SUTTA_LESSONS.length}`;
@@ -111,9 +96,6 @@ export function SidebarNav({
     fn();
     setFlyoutOpen(false);
   };
-
-  const ThemeIcon =
-    themeMode === "dark" ? Moon : themeMode === "fresh" ? Leaf : Sun;
 
   return (
     <>
@@ -204,7 +186,7 @@ export function SidebarNav({
           </button>
         </nav>
 
-        {/* Bottom utility icons */}
+        {/* Bottom utility icon */}
         <div className="flex flex-col items-center gap-1 pt-2 border-t border-[#e4dfd6] dark:border-[#262b27]">
           <button
             type="button"
@@ -214,33 +196,6 @@ export function SidebarNav({
             className="w-9 h-9 rounded-lg flex items-center justify-center text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/85 dark:hover:bg-[#222623] transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={onToggleFontSize}
-            title={`Cỡ chữ: ${fontSize === "large" ? "Lớn (bấm để về vừa)" : "Vừa (bấm để phóng lớn)"}`}
-            aria-label={`Đổi cỡ chữ (${fontSize === "large" ? "Lớn" : "Vừa"})`}
-            aria-pressed={fontSize === "large"}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-              fontSize === "large"
-                ? "bg-[#ebe6dc] dark:bg-[#232724] text-[#1f4a3c] dark:text-[#89bda8]"
-                : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/85 dark:hover:bg-[#222623]"
-            }`}
-          >
-            <Type className={fontSize === "large" ? "w-[18px] h-[18px]" : "w-4 h-4"} strokeWidth={fontSize === "large" ? 2.2 : 1.9} />
-          </button>
-          <button
-            type="button"
-            onClick={onCycleTheme}
-            title={`Đổi nền (${themeLabel})`}
-            aria-label={`Đổi màu nền (${themeLabel})`}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-              themeMode === "fresh"
-                ? "bg-[#e0ece8] text-[#35614e]"
-                : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/85 dark:hover:bg-[#222623]"
-            }`}
-          >
-            <ThemeIcon className="w-4 h-4" />
           </button>
         </div>
       </aside>
@@ -382,42 +337,14 @@ export function SidebarNav({
 
           {/* Bottom utilities */}
           <div className="p-3 border-t border-[#e4dfd6] dark:border-[#262b27] space-y-2">
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => handleActionClick(onOpenComfort)}
-                className="flex-1 h-8 rounded-md inline-flex items-center justify-center gap-1.5 text-xs text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/80 dark:hover:bg-[#232724] cursor-pointer"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Trang đọc</span>
-              </button>
-              <button
-                type="button"
-                onClick={onToggleFontSize}
-                aria-pressed={fontSize === "large"}
-                className={`flex-1 h-8 rounded-md inline-flex items-center justify-center gap-1 text-xs cursor-pointer transition-colors ${
-                  fontSize === "large"
-                    ? "bg-[#ebe6dc] dark:bg-[#232724] text-[#1f4a3c] dark:text-[#89bda8] font-medium"
-                    : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/80 dark:hover:bg-[#232724]"
-                }`}
-              >
-                <Type className="w-3.5 h-3.5" />
-                <span>{fontSize === "large" ? "Chữ lớn" : "Chữ vừa"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={onCycleTheme}
-                title={`Đổi nền: ${themeLabel}`}
-                aria-label={`Đổi nền (${themeLabel})`}
-                className={`h-8 w-8 shrink-0 rounded-md inline-flex items-center justify-center cursor-pointer transition-colors ${
-                  themeMode === "fresh"
-                    ? "bg-[#e0ece8] text-[#35614e]"
-                    : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/80 dark:hover:bg-[#232724]"
-                }`}
-              >
-                <ThemeIcon className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => handleActionClick(onOpenComfort)}
+              className="w-full h-8 rounded-md inline-flex items-center justify-center gap-1.5 text-xs text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/80 dark:hover:bg-[#232724] cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Tùy chỉnh trang đọc</span>
+            </button>
 
             <div className="empty:hidden">
               <PWAInstallButton />
