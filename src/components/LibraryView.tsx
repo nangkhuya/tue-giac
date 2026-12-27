@@ -66,6 +66,12 @@ const TRADITION_OPTIONS: { id: TraditionFilter; label: string }[] = [
   { id: "vietnam", label: "Phật giáo Việt Nam" },
 ];
 
+const LEVEL_SHORT_LABELS: Record<StudyLevel, string> = {
+  beginner: "Sơ tâm",
+  intermediate: "Tiến tu",
+  advanced: "Quán chiếu",
+};
+
 type CanonFilter =
   | "all"
   | "dn"
@@ -155,7 +161,8 @@ function HorizontalCardSlider({
     setCanNext(scrollLeft + clientWidth < scrollWidth - 8);
     const firstCard = el.firstElementChild as HTMLElement | null;
     if (firstCard) {
-      const step = firstCard.offsetWidth + 20;
+      const gapPx = parseFloat(window.getComputedStyle(el).columnGap) || 16;
+      const step = firstCard.offsetWidth + gapPx;
       const idx = Math.min(
         Math.max(0, Math.round(scrollLeft / step)),
         Math.max(0, itemCount - 1)
@@ -180,12 +187,13 @@ function HorizontalCardSlider({
     const el = trackRef.current;
     if (!el) return;
     const firstCard = el.firstElementChild as HTMLElement | null;
-    const delta = firstCard ? firstCard.offsetWidth + 20 : el.clientWidth * 0.85;
+    const gapPx = parseFloat(window.getComputedStyle(el).columnGap) || 16;
+    const delta = firstCard ? firstCard.offsetWidth + gapPx : el.clientWidth * 0.85;
     el.scrollBy({ left: dir * delta, behavior: "smooth" });
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {itemCount > 1 && (
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-[#6a665f] dark:text-[#9c9890] tabular-nums">
@@ -222,7 +230,7 @@ function HorizontalCardSlider({
         onScroll={updateScrollState}
         role="region"
         aria-label={label}
-        className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 scroll-thin items-stretch -mx-1 px-1"
+        className="flex gap-3.5 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 scroll-thin items-stretch -mx-1 px-1"
       >
         {children}
       </div>
@@ -1016,28 +1024,28 @@ export function LibraryView({
                 return (
                   <article
                     key={item.id}
-                    className="w-[84vw] sm:w-[340px] md:w-[46%] lg:w-[36%] shrink-0 snap-start p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] flex flex-col justify-between gap-5"
+                    className="w-[82vw] max-w-[320px] sm:max-w-none sm:w-[310px] md:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)] shrink-0 snap-start p-4 sm:p-5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] flex flex-col gap-3.5"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                    <div className="space-y-2.5 flex-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e] truncate">
                           {item.whenLabel}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
+                        <span className="inline-flex items-center gap-1 text-[#5c5952] dark:text-[#a8a49c] tabular-nums shrink-0">
                           <Clock className="w-3.5 h-3.5" />
                           {item.duration}
                         </span>
                       </div>
-                      <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                      <h2 className="font-serif text-[17px] sm:text-lg leading-[1.3] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
                         {item.title}
                       </h2>
-                      <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#b4b0a8]">
+                      <p className="text-[13px] leading-relaxed text-[#5c5952] dark:text-[#b4b0a8]">
                         {item.essence}
                       </p>
-                      <ol className="space-y-2 text-sm leading-relaxed text-[#2b2926] dark:text-[#d6d1c7] pt-1">
+                      <ol className="space-y-1.5 text-[13px] leading-relaxed text-[#2b2926] dark:text-[#d6d1c7] pt-0.5">
                         {item.steps.map((step, i) => (
-                          <li key={i} className="flex items-start gap-2.5">
-                            <span className="font-mono text-xs text-[#1f4a3c] dark:text-[#89bda8] mt-1 shrink-0 tabular-nums">
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="font-mono text-xs text-[#1f4a3c] dark:text-[#89bda8] mt-0.5 shrink-0 tabular-nums">
                               {i + 1}.
                             </span>
                             <span>{step}</span>
@@ -1045,18 +1053,18 @@ export function LibraryView({
                         ))}
                       </ol>
                     </div>
-                    <div className="pt-3 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] space-y-2.5">
-                      <p className="text-xs italic text-[#1f4a3c] dark:text-[#89bda8]">
+                    <div className="mt-auto pt-2.5 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex items-center justify-between gap-2">
+                      <p className="text-xs italic text-[#1f4a3c] dark:text-[#89bda8] truncate min-w-0">
                         “{item.gentleCue}”
                       </p>
                       {related && (
                         <button
                           type="button"
                           onClick={() => onOpenLesson(related)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <BookOpen className="w-3.5 h-3.5" />
-                          <span>Đọc thêm {related.refCode} →</span>
+                          <span>{related.refCode}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
@@ -1080,39 +1088,40 @@ export function LibraryView({
                     setFamilySaved(false);
                     setActiveStory(story);
                   }}
-                  className="w-[84vw] sm:w-[340px] md:w-[46%] lg:w-[36%] shrink-0 snap-start group text-left flex flex-col justify-between overflow-hidden rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer"
+                  className="w-[82vw] max-w-[320px] sm:max-w-none sm:w-[310px] md:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)] shrink-0 snap-start group text-left flex flex-col overflow-hidden rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer"
                 >
-                  <div>
-                    {story.imageUrl && (
-                      <div className="aspect-[16/9] w-full overflow-hidden bg-[#f2efe9] dark:bg-[#232724]">
-                        <SafeImage
-                          src={story.imageUrl}
-                          alt={`Minh họa thủy mặc câu chuyện ${story.title}`}
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                        />
-                      </div>
-                    )}
-                    <div className="p-5 sm:p-6 space-y-2">
-                      <p className="text-xs text-[#8a6a33] dark:text-[#c9a96e] font-medium no-justify">
-                        {story.themeName} · {story.readMinutes} phút
-                      </p>
-                      <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                        {story.title}
-                      </h2>
-                      <p className="text-xs text-[#5c5952] dark:text-[#9c9890] no-justify">
-                        {story.ageHint}
-                      </p>
-                      <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#b4b0a8] pt-1">
-                        {story.lesson}
-                      </p>
+                  {story.imageUrl && (
+                    <div className="aspect-[16/9] w-full overflow-hidden bg-[#f2efe9] dark:bg-[#232724] shrink-0">
+                      <SafeImage
+                        src={story.imageUrl}
+                        alt={`Minh họa thủy mặc câu chuyện ${story.title}`}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                      />
                     </div>
-                  </div>
-                  <div className="px-5 sm:px-6 pb-5 flex items-center justify-between text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                    <span className="inline-flex items-center gap-1">
-                      <span>Đọc & nghe</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                    <Headphones className="w-3.5 h-3.5 opacity-75" />
+                  )}
+                  <div className="flex-1 flex flex-col p-4 sm:p-[18px] gap-2">
+                    <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#5c5952] dark:text-[#9c9890]">
+                      <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e] truncate">
+                        {story.themeName} · {story.ageHint}
+                      </span>
+                      <span className="tabular-nums shrink-0 inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {story.readMinutes}p
+                      </span>
+                    </div>
+                    <h2 className="font-serif text-[17px] leading-[1.3] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] line-clamp-2">
+                      {story.title}
+                    </h2>
+                    <p className="text-[13px] leading-[1.55] text-[#5c5952] dark:text-[#b4b0a8] line-clamp-2">
+                      {story.lesson}
+                    </p>
+                    <div className="mt-auto pt-2.5 border-t border-[#e4dfd6]/70 dark:border-[#2a2f2b] flex items-center justify-between text-[13px] font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                      <span className="inline-flex items-center gap-1">
+                        <span>Đọc & nghe</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                      <Headphones className="w-3.5 h-3.5 opacity-75" />
+                    </div>
                   </div>
                 </button>
               ))}
@@ -1238,89 +1247,106 @@ export function LibraryView({
             >
               {filtered.map((lesson, idx) => {
                 const done = completedIds.includes(lesson.id);
+                const isFav = favoritePodcastIds.includes(lesson.id);
                 return (
                   <article
                     key={lesson.id}
-                    className="w-[86vw] sm:w-[360px] md:w-[46%] lg:w-[44%] shrink-0 snap-start flex flex-col justify-between p-6 sm:p-7 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#b8b1a4] dark:hover:border-[#424943] transition-colors"
+                    className="group w-[82vw] max-w-[320px] sm:max-w-none sm:w-[310px] md:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)] shrink-0 snap-start flex flex-col p-4 sm:p-5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#b8b1a4] dark:hover:border-[#424943] transition-colors"
                   >
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5c5952] dark:text-[#9c9890]">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="font-mono text-[#8a6a33] dark:text-[#c9a96e]">
-                            {lesson.refCode}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{lesson.levelLabel}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{lesson.wordDensity}</span>
-                          {lesson.level === "advanced" && (() => {
-                            const meta = getLessonAcademicMeta(lesson);
-                            const tone = getConfidenceTone(meta.confidencePct);
-                            return (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span
-                                  title={`Ước lượng đồng thuận học thuật: ${meta.confidenceLabel}`}
-                                  className={`font-mono tabular-nums ${tone.text}`}
-                                >
-                                  ~{meta.confidencePct}% học thuật
-                                </span>
-                              </>
-                            );
-                          })()}
-                        </div>
-                        {done && (
-                          <span className="inline-flex items-center gap-1 text-[#1f4a3c] dark:text-[#89bda8] font-medium">
-                            <Check className="w-3.5 h-3.5" />
-                            Đã học
-                          </span>
-                        )}
+                    {/* Row 1: Unified compact metadata line (Ref · Level [· %]  |  Done · Time) */}
+                    <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#5c5952] dark:text-[#9c9890] min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0 truncate">
+                        <span className="font-mono font-medium text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
+                          {lesson.refCode}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="truncate">
+                          {LEVEL_SHORT_LABELS[lesson.level]}
+                        </span>
+                        {lesson.level === "advanced" && (() => {
+                          const meta = getLessonAcademicMeta(lesson);
+                          const tone = getConfidenceTone(meta.confidencePct);
+                          return (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span
+                                title={`Ước lượng đồng thuận học thuật: ${meta.confidenceLabel}`}
+                                className={`font-mono tabular-nums shrink-0 ${tone.text}`}
+                              >
+                                ~{meta.confidencePct}%
+                              </span>
+                            </>
+                          );
+                        })()}
                       </div>
 
-                      <h2 className="font-serif text-xl sm:text-[22px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                        {lesson.title}
+                      <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                        {done && (
+                          <span
+                            title="Đã học"
+                            aria-label="Đã học"
+                            className="inline-flex items-center gap-0.5 text-[#1f4a3c] dark:text-[#89bda8] font-medium"
+                          >
+                            <Check className="w-3.5 h-3.5" strokeWidth={2.4} />
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3 opacity-80" />
+                          <span>{lesson.durationMinutes}p</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Row 2: Tappable Title + 1-line Source + 3-line Summary */}
+                    <div className="mt-2.5 flex-1 flex flex-col gap-1.5 min-w-0">
+                      <h2 className="font-serif text-[17px] sm:text-[18px] leading-[1.3] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                        <button
+                          type="button"
+                          onClick={() => onOpenLesson(lesson)}
+                          className="text-left line-clamp-2 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
+                        >
+                          {lesson.title}
+                        </button>
                       </h2>
-                      <p className="text-xs italic text-[#5c5952] dark:text-[#9c9890]">
+                      <p
+                        title={lesson.collection}
+                        className="text-[11.5px] italic text-[#6a665f] dark:text-[#9c9890] truncate"
+                      >
                         {lesson.collection}
                       </p>
-                      <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#b4b0a8] pt-1">
+                      <p className="pt-1 text-[13px] leading-[1.58] text-[#5c5952] dark:text-[#b4b0a8] line-clamp-3">
                         {lesson.summary}
                       </p>
                     </div>
 
-                    <div className="mt-6 pt-4 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 text-xs text-[#5c5952] dark:text-[#9c9890]">
-                        <span>{lesson.themeName}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 tabular-nums">
-                          <Clock className="w-3.5 h-3.5" />
-                          {lesson.durationMinutes} phút
-                        </span>
-                      </div>
+                    {/* Row 3: Single-line footer (Theme  |  Favorite · Listen · Read) */}
+                    <div className="mt-3.5 pt-2.5 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex items-center justify-between gap-2 flex-nowrap">
+                      <span
+                        title={`${lesson.themeName} · ${lesson.wordDensity}`}
+                        className="text-[11.5px] text-[#5c5952] dark:text-[#9c9890] truncate min-w-0"
+                      >
+                        {lesson.themeName}
+                      </span>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-0.5 shrink-0">
                         {onToggleFavoritePodcast && (
                           <button
                             type="button"
                             onClick={() => onToggleFavoritePodcast(lesson.id)}
                             aria-label={
-                              favoritePodcastIds.includes(lesson.id)
+                              isFav
                                 ? `Bỏ yêu thích bài ${lesson.title}`
                                 : `Lưu bài ${lesson.title} vào nghe yêu thích`
                             }
-                            className={`p-1.5 rounded-md cursor-pointer transition-colors ${
-                              favoritePodcastIds.includes(lesson.id)
+                            className={`w-8 h-8 inline-flex items-center justify-center rounded-md cursor-pointer transition-colors hover:bg-[#f2efe9] dark:hover:bg-[#232724] ${
+                              isFav
                                 ? "text-[#9c4c38] dark:text-[#d88f7a]"
                                 : "text-[#868178] hover:text-[#9c4c38] dark:hover:text-[#d88f7a]"
                             }`}
                           >
                             <Heart
                               className="w-3.5 h-3.5"
-                              fill={
-                                favoritePodcastIds.includes(lesson.id)
-                                  ? "currentColor"
-                                  : "none"
-                              }
+                              fill={isFav ? "currentColor" : "none"}
                             />
                           </button>
                         )}
@@ -1328,17 +1354,18 @@ export function LibraryView({
                           type="button"
                           onClick={() => onStartPodcast(filtered, idx)}
                           aria-label={`Nghe nối tiếp từ bài ${lesson.title}`}
-                          className="p-1.5 rounded-md text-[#5c5952] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
+                          title="Nghe nối tiếp"
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-md text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f2efe9] dark:hover:bg-[#232724] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer transition-colors"
                         >
-                          <Headphones className="w-4 h-4" />
+                          <Headphones className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => onOpenLesson(lesson)}
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
+                          className="ml-1 inline-flex items-center gap-1 text-[13px] font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <span>{done ? "Đọc lại" : "Đọc bài"}</span>
-                          <ArrowRight className="w-4 h-4" />
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
