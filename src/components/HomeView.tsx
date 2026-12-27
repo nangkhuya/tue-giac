@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
-  Bell,
-  BookOpen,
   Check,
   ChevronDown,
   Clock,
   Copy,
-  Wind,
   X,
 } from "lucide-react";
 import { FOCUS_PATHS } from "../data/focusPaths";
@@ -19,7 +16,6 @@ import {
   ThemeId,
   UserProgress,
 } from "../types/dharma";
-import { formatSolarLunarHeader, getLunarMilestoneInfo } from "../utils/lunarDate";
 
 interface HomeViewProps {
   progress: UserProgress;
@@ -29,8 +25,6 @@ interface HomeViewProps {
   onSelectLevel: (level: StudyLevel) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
   onSaveQuickPractice: (lesson: SuttaLesson) => void;
-  onOpenQuickCalm: () => void;
-  onOpenBell: () => void;
   onOpenSearch: () => void;
   onNavigate: (tab: ActiveTab) => void;
   onOpenTheme: (themeId: ThemeId) => void;
@@ -45,8 +39,6 @@ export function HomeView({
   onSelectLevel,
   onOpenLesson,
   onSaveQuickPractice,
-  onOpenQuickCalm,
-  onOpenBell,
   onNavigate,
   onOpenTheme,
   externalQuery = "",
@@ -57,27 +49,6 @@ export function HomeView({
   const [quickDoneIds, setQuickDoneIds] = useState<string[]>([]);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const localQuery = externalQuery;
-  const [todayLabel, setTodayLabel] = useState(() =>
-    formatSolarLunarHeader(new Date())
-  );
-  const [lunarMilestone, setLunarMilestone] = useState(() =>
-    getLunarMilestoneInfo(new Date())
-  );
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const now = new Date();
-      const next = formatSolarLunarHeader(now);
-      setTodayLabel((cur) => (cur === next ? cur : next));
-      const nextMilestone = getLunarMilestoneInfo(now);
-      setLunarMilestone((cur) =>
-        cur.label === nextMilestone.label && cur.isToday === nextMilestone.isToday
-          ? cur
-          : nextMilestone
-      );
-    }, 60_000);
-    return () => window.clearInterval(id);
-  }, []);
 
   const resumeLesson =
     progress.lastReading &&
@@ -252,77 +223,10 @@ export function HomeView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [visibleLessons, selectedId, selectedLesson, onOpenLesson]);
 
-  const completedCount = progress.completedSuttaIds.length;
-  const totalCount = SUTTA_LESSONS.length;
   const featuredThemes = SUTTA_THEMES.slice(0, 4);
 
   return (
     <div className="flex flex-col md:h-screen md:overflow-hidden">
-      {/* Compact Clipboard-style top strip */}
-      <div className="shrink-0 px-4 sm:px-6 h-12 sm:h-13 border-b border-[#e4dfd6] dark:border-[#2a2f2b] flex items-center justify-between gap-4 bg-[#faf8f4] dark:bg-[#161816]">
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <h1 className="font-serif text-[14px] sm:text-[16px] font-semibold tabular-nums text-[#1e1d1a] dark:text-[#ece8e1] truncate">
-            {todayLabel}
-          </h1>
-          <span
-            className="text-[#d5cec2] dark:text-[#343934] shrink-0"
-            aria-hidden="true"
-          >
-            ·
-          </span>
-          <span
-            title={lunarMilestone.title}
-            className={`text-[11px] sm:text-xs tabular-nums whitespace-nowrap shrink-0 ${
-              lunarMilestone.isToday
-                ? "font-medium text-[#8b2635] dark:text-[#e07b87]"
-                : "text-[#8a6a33] dark:text-[#c9a96e]"
-            }`}
-          >
-            {lunarMilestone.label}
-          </span>
-          <span className="hidden md:inline text-[#d5cec2] dark:text-[#343934]" aria-hidden="true">
-            ·
-          </span>
-          <span className="hidden md:inline text-xs font-mono tabular-nums text-[#6a665f] dark:text-[#9c9890] whitespace-nowrap">
-            {completedCount}/{totalCount} bài ·{" "}
-            {progress.savedTermIds.length + (progress.customTerms?.length || 0)} từ ·{" "}
-            {progress.journalEntries.length} ghi chép
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 text-xs">
-          {resumeLesson && progress.lastReading && (
-            <button
-              type="button"
-              onClick={() => onOpenLesson(resumeLesson)}
-              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f2efe9] dark:bg-[#212522] text-[#1e1d1a] dark:text-[#ece8e1] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
-              <span className="max-w-[160px] truncate">Đọc tiếp: {resumeLesson.title}</span>
-              <span className="font-mono tabular-nums text-[#1f4a3c] dark:text-[#89bda8]">
-                {progress.lastReading.scrollPct}%
-              </span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onOpenQuickCalm}
-            className="md:hidden inline-flex items-center gap-1 px-2 py-1 text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
-          >
-            <Wind className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
-            <span>Thở</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenBell}
-            className="md:hidden inline-flex items-center gap-1 px-2 py-1 text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
-          >
-            <Bell className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
-            <span>Chuông</span>
-          </button>
-        </div>
-      </div>
-
       {/* Main Clipboard Split View: Left searchable queue · Right live serene preview */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
         {/* LEFT PANE: Compact scrollable item list */}

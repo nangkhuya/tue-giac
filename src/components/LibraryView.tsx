@@ -203,7 +203,6 @@ function HorizontalCardSlider({
             <span className="font-mono">
               {activeIndex + 1}/{itemCount}
             </span>
-            <span className="hidden sm:inline"> · Trượt trái phải để xem thêm</span>
           </p>
           <div className="inline-flex items-center gap-1.5 shrink-0">
             <button

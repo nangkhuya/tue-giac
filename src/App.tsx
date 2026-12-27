@@ -1618,8 +1618,6 @@ export default function App() {
             onSelectLevel={handleSelectLevel}
             onOpenLesson={handleOpenLesson}
             onSaveQuickPractice={handleSaveQuickPractice}
-            onOpenQuickCalm={() => setShowQuickCalm(true)}
-            onOpenBell={() => setShowBell(true)}
             onOpenSearch={() => setShowSearch(true)}
             onNavigate={handleNavigate}
             onOpenTheme={handleOpenTheme}

@@ -167,9 +167,10 @@ export function InteractiveGlossaryText({
     <span className={className}>
       {segments.map((seg, idx) =>
         seg.savedNote ? (
-          <button
+          <span
             key={idx}
-            type="button"
+            role="button"
+            tabIndex={0}
             onClick={(e) => {
               e.stopPropagation();
               if (window.getSelection()?.toString().trim()) return;
@@ -178,7 +179,17 @@ export function InteractiveGlossaryText({
                 prev?.id === seg.savedNote?.id ? null : seg.savedNote ?? null
               );
             }}
-            className="inline underline decoration-dotted decoration-[#8b2635] dark:decoration-[#e07b87] decoration-[1.5px] underline-offset-4 hover:text-[#8b2635] dark:hover:text-[#e07b87] transition-colors cursor-pointer font-inherit text-left"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.stopPropagation();
+                setActiveTerm(null);
+                setActiveSavedNote((prev) =>
+                  prev?.id === seg.savedNote?.id ? null : seg.savedNote ?? null
+                );
+              }
+            }}
+            className="inline underline decoration-dotted decoration-[#8b2635] dark:decoration-[#e07b87] decoration-[1.5px] underline-offset-4 hover:text-[#8b2635] dark:hover:text-[#e07b87] transition-colors cursor-pointer font-inherit focus-visible:outline-1 focus-visible:outline-[#8b2635] focus-visible:outline-offset-2 rounded-xs"
             title={
               seg.savedNote.note
                 ? `Ghi chú cá nhân: ${seg.savedNote.note}`
@@ -186,11 +197,12 @@ export function InteractiveGlossaryText({
             }
           >
             {seg.text}
-          </button>
+          </span>
         ) : seg.term ? (
-          <button
+          <span
             key={idx}
-            type="button"
+            role="button"
+            tabIndex={0}
             onClick={(e) => {
               e.stopPropagation();
               if (window.getSelection()?.toString().trim()) return;
@@ -199,11 +211,21 @@ export function InteractiveGlossaryText({
                 prev?.id === seg.term?.id ? null : seg.term ?? null
               );
             }}
-            className="inline underline decoration-dotted decoration-[#8a6a33]/75 dark:decoration-[#c9a96e]/75 underline-offset-4 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer font-inherit"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.stopPropagation();
+                setActiveSavedNote(null);
+                setActiveTerm((prev) =>
+                  prev?.id === seg.term?.id ? null : seg.term ?? null
+                );
+              }
+            }}
+            className="inline underline decoration-dotted decoration-[#8a6a33]/75 dark:decoration-[#c9a96e]/75 underline-offset-4 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer font-inherit focus-visible:outline-1 focus-visible:outline-[#8a6a33] focus-visible:outline-offset-2 rounded-xs"
             title={`Chạm để xem nghĩa: ${seg.term.termVi}`}
           >
             {seg.text}
-          </button>
+          </span>
         ) : (
           <span key={idx}>{seg.text}</span>
         )

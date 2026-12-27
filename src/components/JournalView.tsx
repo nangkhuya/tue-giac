@@ -30,6 +30,7 @@ import {
 } from "../types/dharma";
 import { exportProgressJson, formatViTime } from "../utils/storage";
 import { exportJournalMarkdown } from "../utils/exportMarkdown";
+import { formatSolarLunarHeader, getLunarMilestoneInfo } from "../utils/lunarDate";
 import { FreeWriteModal } from "./FreeWriteModal";
 import { MoodCheckCard } from "./MoodCheckCard";
 import { MonthlyLetterModal } from "./MonthlyLetterModal";
@@ -126,6 +127,27 @@ export function JournalView({
   const importRef = useRef<HTMLInputElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const toolsRef = useRef<HTMLDivElement | null>(null);
+  const [todayLabel, setTodayLabel] = useState(() =>
+    formatSolarLunarHeader(new Date())
+  );
+  const [lunarMilestone, setLunarMilestone] = useState(() =>
+    getLunarMilestoneInfo(new Date())
+  );
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const now = new Date();
+      const next = formatSolarLunarHeader(now);
+      setTodayLabel((cur) => (cur === next ? cur : next));
+      const nextMilestone = getLunarMilestoneInfo(now);
+      setLunarMilestone((cur) =>
+        cur.label === nextMilestone.label && cur.isToday === nextMilestone.isToday
+          ? cur
+          : nextMilestone
+      );
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (!toolsOpen) return;
@@ -283,12 +305,28 @@ export function JournalView({
   return (
     <div className="space-y-5 pt-5 sm:pt-7 pb-20">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-        <div className="flex items-baseline gap-2.5 min-w-0 flex-wrap">
+        <div className="flex items-baseline gap-x-2.5 gap-y-1 min-w-0 flex-wrap">
           <h1 className="font-serif text-[23px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             Sổ tay học Pháp
           </h1>
-          <span className="font-mono text-xs tabular-nums text-[#868178]">
+          <span className="font-mono text-xs tabular-nums text-[#868178] whitespace-nowrap">
             {progress.journalEntries.length} trang · {completedLessons.length}/{SUTTA_LESSONS.length} bài
+          </span>
+          <span className="text-[#d5cec2] dark:text-[#343934] shrink-0" aria-hidden="true">
+            ·
+          </span>
+          <span className="text-xs font-mono tabular-nums text-[#5c5952] dark:text-[#b4b0a8] whitespace-nowrap">
+            {todayLabel}
+          </span>
+          <span
+            title={lunarMilestone.title}
+            className={`text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
+              lunarMilestone.isToday
+                ? "font-medium text-[#8b2635] dark:text-[#e07b87]"
+                : "text-[#8a6a33] dark:text-[#c9a96e]"
+            }`}
+          >
+            {lunarMilestone.label}
           </span>
         </div>
 
