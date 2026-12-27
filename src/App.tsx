@@ -131,7 +131,7 @@ export default function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [activeLesson]);
 
-  // Apply light / sepia / dark theme class cleanly (supports OS dark mode & evening auto-sepia 18:30–06:00)
+  // Apply light / dark theme class cleanly (supports OS dark mode)
   useEffect(() => {
     const mediaQuery =
       typeof window !== "undefined" && window.matchMedia
@@ -148,19 +148,6 @@ export default function App() {
       }
       if (progress.themeMode === "dark") {
         root.classList.add("dark");
-        return;
-      }
-      if (progress.themeMode === "sepia") {
-        root.classList.add("sepia");
-        return;
-      }
-      if (progress.readingPrefs?.autoSepiaEvening) {
-        const now = new Date();
-        const mins = now.getHours() * 60 + now.getMinutes();
-        const isEvening = mins >= 18 * 60 + 30 || mins < 6 * 60;
-        if (isEvening) {
-          root.classList.add("sepia");
-        }
       }
     };
 
@@ -170,20 +157,10 @@ export default function App() {
       mediaQuery.addEventListener("change", onMediaChange);
     }
 
-    const timer =
-      progress.readingPrefs?.autoSepiaEvening && progress.themeMode === "light"
-        ? window.setInterval(applyTheme, 60_000)
-        : undefined;
-
     return () => {
       if (mediaQuery) mediaQuery.removeEventListener("change", onMediaChange);
-      if (timer) window.clearInterval(timer);
     };
-  }, [
-    progress.themeMode,
-    progress.readingPrefs?.autoSepiaEvening,
-    progress.readingPrefs?.autoSystemDark,
-  ]);
+  }, [progress.themeMode, progress.readingPrefs?.autoSystemDark]);
 
   // Global quick search shortcut (Cmd/Ctrl + K)
   useEffect(() => {
@@ -285,10 +262,7 @@ export default function App() {
                   ? d.selectedLevel
                   : "beginner",
               fontSize: d.fontSize === "large" ? "large" : "normal",
-              themeMode:
-                d.themeMode === "dark" || d.themeMode === "sepia"
-                  ? d.themeMode
-                  : "light",
+              themeMode: d.themeMode === "dark" ? "dark" : "light",
               completedSuttaIds: Array.isArray(d.completedSuttaIds)
                 ? d.completedSuttaIds
                 : prev.completedSuttaIds,
@@ -686,9 +660,7 @@ export default function App() {
   };
 
   const handleCycleTheme = () => {
-    const order: ThemeMode[] = ["light", "sepia", "dark"];
-    const idx = order.indexOf(progress.themeMode);
-    const next = order[(idx + 1) % order.length];
+    const next: ThemeMode = progress.themeMode === "dark" ? "light" : "dark";
     setProgress((prev) => ({ ...prev, themeMode: next }));
     void pushPrefsUpdate({ themeMode: next });
   };

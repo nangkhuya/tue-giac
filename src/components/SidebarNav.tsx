@@ -74,12 +74,7 @@ export function SidebarNav({
 }: SidebarNavProps) {
   const [flyoutOpen, setFlyoutOpen] = useState(false);
 
-  const themeLabel =
-    themeMode === "sepia"
-      ? "Nền giấy ấm"
-      : themeMode === "dark"
-      ? "Nền tối"
-      : "Nền sáng";
+  const themeLabel = themeMode === "dark" ? "Nền tối" : "Nền sáng";
 
   const getCount = (id: ActiveTab): string | null => {
     if (id === "home") return `${completedCount}/${SUTTA_LESSONS.length}`;
@@ -109,8 +104,7 @@ export function SidebarNav({
     setFlyoutOpen(false);
   };
 
-  const ThemeIcon =
-    themeMode === "dark" ? Moon : themeMode === "sepia" ? BookOpen : Sun;
+  const ThemeIcon = themeMode === "dark" ? Moon : Sun;
 
   return (
     <>
@@ -223,9 +217,7 @@ export function SidebarNav({
             aria-label={`Đổi màu nền (${themeLabel})`}
             className="w-9 h-9 rounded-lg flex items-center justify-center text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/85 dark:hover:bg-[#222623] transition-colors cursor-pointer"
           >
-            <ThemeIcon
-              className={`w-4 h-4 ${themeMode === "sepia" ? "text-[#8a6a33]" : ""}`}
-            />
+            <ThemeIcon className="w-4 h-4" />
           </button>
         </div>
       </aside>
@@ -388,9 +380,7 @@ export function SidebarNav({
                 aria-label={`Đổi nền (${themeLabel})`}
                 className="h-8 w-8 shrink-0 rounded-md inline-flex items-center justify-center text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/80 dark:hover:bg-[#232724] cursor-pointer"
               >
-                <ThemeIcon
-                  className={`w-3.5 h-3.5 ${themeMode === "sepia" ? "text-[#8a6a33]" : ""}`}
-                />
+                <ThemeIcon className="w-3.5 h-3.5" />
               </button>
             </div>
 

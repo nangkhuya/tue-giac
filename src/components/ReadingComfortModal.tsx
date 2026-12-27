@@ -208,7 +208,7 @@ export function ReadingComfortModal({
             </div>
           </div>
 
-          {/* Auto Evening Sepia & OS Dark Mode Toggles */}
+          {/* OS Dark Mode Toggle */}
           <div className="space-y-3 pt-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b]">
             <label className="flex items-start justify-between gap-4 cursor-pointer">
               <span className="space-y-0.5">
@@ -216,30 +216,13 @@ export function ReadingComfortModal({
                   Tự theo chế độ tối của thiết bị
                 </span>
                 <span className="block text-[11px] text-[#5c5952] dark:text-[#9c9890]">
-                  Tự đổi nền sáng/tối khi Laptop hoặc iPad đổi giao diện hệ thống.
+                  Tự đổi nền sáng/tối khi thiết bị đổi giao diện hệ thống.
                 </span>
               </span>
               <input
                 type="checkbox"
                 checked={Boolean(prefs.autoSystemDark)}
                 onChange={(e) => setField("autoSystemDark", e.target.checked)}
-                className="mt-1 h-4 w-4 accent-[#1f4a3c] shrink-0"
-              />
-            </label>
-
-            <label className="flex items-start justify-between gap-4 cursor-pointer">
-              <span className="space-y-0.5">
-                <span className="block text-xs font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                  Tự chuyển nền giấy ấm buổi tối
-                </span>
-                <span className="block text-[11px] text-[#5c5952] dark:text-[#9c9890]">
-                  Tự bật tông sepia dịu mắt từ 18:30 đến 06:00 theo giờ máy.
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                checked={prefs.autoSepiaEvening}
-                onChange={(e) => setField("autoSepiaEvening", e.target.checked)}
                 className="mt-1 h-4 w-4 accent-[#1f4a3c] shrink-0"
               />
             </label>

@@ -51,10 +51,7 @@ export function loadProgress(): UserProgress {
         ? parsed.selectedLevel
         : "beginner";
 
-    const safeTheme: ThemeMode =
-      parsed.themeMode === "dark" || parsed.themeMode === "sepia"
-        ? parsed.themeMode
-        : "light";
+    const safeTheme: ThemeMode = parsed.themeMode === "dark" ? "dark" : "light";
 
     const safeLessonNotes: Record<string, LessonMarginNote> = {};
     if (parsed.lessonNotes && typeof parsed.lessonNotes === "object") {

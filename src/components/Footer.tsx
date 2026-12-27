@@ -1,4 +1,4 @@
-import { BookOpen, Moon, Search, SlidersHorizontal, Sun, Type } from "lucide-react";
+import { Moon, Search, SlidersHorizontal, Sun, Type } from "lucide-react";
 import { ActiveTab, ThemeMode } from "../types/dharma";
 import { PWAInstallButton } from "./PWAInstallButton";
 
@@ -21,12 +21,7 @@ export function Footer({
   onOpenSearch,
   onNavigate,
 }: FooterProps) {
-  const themeLabel =
-    themeMode === "sepia"
-      ? "Nền giấy ấm"
-      : themeMode === "dark"
-      ? "Nền tối"
-      : "Nền sáng";
+  const themeLabel = themeMode === "dark" ? "Nền tối" : "Nền sáng";
 
   return (
     <footer className="md:hidden border-t border-[#e4dfd6] dark:border-[#2a2f2b] mt-8">
@@ -68,13 +63,11 @@ export function Footer({
           <button
             type="button"
             onClick={onCycleTheme}
-            aria-label="Đổi màu nền đọc (Sáng, Giấy ấm, Tối)"
+            aria-label="Đổi màu nền đọc (Sáng, Tối)"
             className="inline-flex items-center gap-1.5 text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {themeMode === "dark" ? (
               <Moon className="w-3.5 h-3.5" />
-            ) : themeMode === "sepia" ? (
-              <BookOpen className="w-3.5 h-3.5 text-[#8a6a33]" />
             ) : (
               <Sun className="w-3.5 h-3.5" />
             )}
