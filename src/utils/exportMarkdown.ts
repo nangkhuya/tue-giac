@@ -12,7 +12,7 @@ export function exportJournalMarkdown(progress: UserProgress): void {
   const lines: string[] = [];
   const today = new Date().toLocaleDateString("vi-VN");
 
-  lines.push("# ༄༅ Sổ tay Tuệ Giác");
+  lines.push("# Sổ tay Tuệ Giác");
   lines.push("");
   lines.push(`> Ngày xuất bản: ${today}`);
   lines.push(
@@ -23,7 +23,7 @@ export function exportJournalMarkdown(progress: UserProgress): void {
   // Quotes grouped by collection / tag
   const quotes = progress.journalEntries.filter((e) => e.type === "quote");
   if (quotes.length > 0) {
-    lines.push("## ༄༅ Bộ sưu tập trích dẫn");
+    lines.push("## Bộ sưu tập trích dẫn");
     lines.push("");
     const grouped = new Map<string, typeof quotes>();
     quotes.forEach((q) => {
@@ -46,7 +46,7 @@ export function exportJournalMarkdown(progress: UserProgress): void {
   // Reflections & notes
   const others = progress.journalEntries.filter((e) => e.type !== "quote");
   if (others.length > 0) {
-    lines.push("## ༄༅ Ghi chép & Thực tập");
+    lines.push("## Ghi chép & Thực tập");
     lines.push("");
     others.forEach((e) => {
       const dateStr = new Date(e.date).toLocaleDateString("vi-VN");
@@ -67,7 +67,7 @@ export function exportJournalMarkdown(progress: UserProgress): void {
 
   // Mood logs
   if (progress.moodLogs && progress.moodLogs.length > 0) {
-    lines.push("## ༄༅ Nhật ký cảm xúc gần đây");
+    lines.push("## Nhật ký cảm xúc gần đây");
     lines.push("");
     progress.moodLogs.slice(0, 30).forEach((m) => {
       const label = MOOD_LABELS[m.mood] || m.mood;

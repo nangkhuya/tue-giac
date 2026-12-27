@@ -733,7 +733,7 @@ export function StudyGroupsView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Sidebar circle list */}
           <aside className="lg:col-span-4 space-y-2">
-            <p className="text-xs tracking-[0.12em] uppercase font-medium text-[#8a6a33] dark:text-[#c9a96e] pb-1">
+            <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] pb-1">
               Nhóm của bạn ({memberships.length})
             </p>
             <div className="space-y-2">

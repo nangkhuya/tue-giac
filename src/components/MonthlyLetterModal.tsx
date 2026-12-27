@@ -106,7 +106,7 @@ export function MonthlyLetterModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <p className="text-xs uppercase tracking-[0.12em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+            <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
               Tổng kết nhẹ cuối tháng
             </p>
             <h2

@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
+  BookOpen,
   Check,
   ChevronDown,
   Clock,
@@ -21,7 +22,6 @@ import {
   Type,
   Volume2,
   X,
-  Zap,
 } from "lucide-react";
 import { getConfidenceTone, getLessonAcademicMeta } from "../data/academicSources";
 import { GLOSSARY_TERMS } from "../data/glossary";
@@ -804,7 +804,7 @@ export function SuttaReader({
                     : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
                 }`}
               >
-                <Zap className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
+                <BookOpen className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
                 <span>
                   {quickSummaryOpen ? "Ẩn tóm tắt 1 phút" : "Tóm tắt 1 phút"}
                 </span>
@@ -857,7 +857,7 @@ export function SuttaReader({
 
             {quickSummaryOpen && (
               <div className="p-5 rounded-xl bg-[#f8f3e3] dark:bg-[#272318] border border-[#e0d3b2] dark:border-[#493f2a] space-y-2.5 text-sm">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
                   Bản tóm tắt 1 phút · {lesson.refCode}
                 </p>
                 <p className="text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed">
@@ -878,7 +878,7 @@ export function SuttaReader({
           {/* Quiet book-style Pāli–Vietnamese inline glossary line */}
           {relatedTerms.some((t) => t.pali) && (
             <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c] no-justify">
-              <span className="uppercase tracking-[0.08em] text-[10.5px] font-semibold text-[#8a6a33] dark:text-[#c9a96e] mr-2">
+              <span className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] mr-2">
                 Thuật ngữ:
               </span>
               {relatedTerms
@@ -922,7 +922,7 @@ export function SuttaReader({
             id="sec-summary"
             className="scroll-mt-24 p-5 sm:p-7 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-2.5"
           >
-            <h2 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
+            <h2 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
               Tóm tắt cốt lõi
             </h2>
             <p className={`prose-reading text-[#1e1d1a] dark:text-[#ece8e1] ${bodySizeClass}`}>
@@ -1102,7 +1102,7 @@ export function SuttaReader({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2.5 md:pr-5 md:border-r border-[#e4dfd6] dark:border-[#2a2f2b]">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                      <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] no-justify">
                         {hanPali.paliSourceLabel}
                       </p>
                       <span className="font-mono text-[10.5px] text-[#868178]">
@@ -1127,7 +1127,7 @@ export function SuttaReader({
 
                   <div className="space-y-2.5 pt-4 md:pt-0 border-t md:border-t-0 border-[#e4dfd6] dark:border-[#2a2f2b]">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                      <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
                         {hanPali.hanSourceLabel}
                       </p>
                       <span className="font-mono text-[10.5px] text-[#868178]">
@@ -1153,7 +1153,7 @@ export function SuttaReader({
 
                 {hanPali.termDiffs.length > 0 && (
                   <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b] space-y-2">
-                    <p className="text-[10.5px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890] no-justify">
+                    <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890] no-justify">
                       Đối chiếu thuật ngữ then chốt
                     </p>
                     <div className="divide-y divide-[#e4dfd6]/70 dark:divide-[#2a2f2b]">
@@ -1207,7 +1207,7 @@ export function SuttaReader({
               <div className="space-y-3 pt-1">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="p-4 rounded-xl bg-[#faf8f4] dark:bg-[#161816] border border-[#e4dfd6] dark:border-[#2a2f2b] space-y-2">
-                    <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                    <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] no-justify">
                       {vnComparison.plainLabel}
                     </p>
                     <blockquote className={`${fontFamClass} text-[16px] leading-[1.82] text-[#1e1d1a] dark:text-[#f0ece4]`}>
@@ -1215,7 +1215,7 @@ export function SuttaReader({
                     </blockquote>
                   </div>
                   <div className="p-4 rounded-xl bg-[#faf8f4] dark:bg-[#161816] border border-[#e4dfd6] dark:border-[#2a2f2b] space-y-2">
-                    <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                    <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
                       {vnComparison.traditionalLabel}
                     </p>
                     <blockquote className={`${fontFamClass} italic text-[16px] leading-[1.82] text-[#2b2926] dark:text-[#dbd6ce]`}>
@@ -1229,7 +1229,7 @@ export function SuttaReader({
               </div>
             ) : vnCompareMode === "traditional" && vnComparison ? (
               <div className="space-y-2.5 pt-1">
-                <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
                   {vnComparison.traditionalLabel}
                 </p>
                 <blockquote
@@ -1247,13 +1247,10 @@ export function SuttaReader({
               </div>
             ) : verseMode ? (
               <div className="py-8 px-4 sm:px-8 text-center space-y-4 rounded-xl bg-[#faf8f4]/80 dark:bg-[#1d1f1d]/70">
-                <p
+                <div
                   aria-hidden="true"
-                  className="text-lg text-[#8a6a33] dark:text-[#c9a96e] opacity-85"
-                  style={{ fontFamily: "var(--font-ornament)" }}
-                >
-                  ༄༅
-                </p>
+                  className="w-8 h-px mx-auto bg-[#8a6a33]/50 dark:bg-[#c9a96e]/50"
+                />
                 <blockquote
                   className={`${fontFamClass} text-center mx-auto max-w-[46ch] italic text-[#1e1d1a] dark:text-[#f0ece4] whitespace-pre-line ${
                     fontSize === "large"
@@ -1278,7 +1275,7 @@ export function SuttaReader({
             ) : parallelView ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
                 <div className="space-y-2 pr-0 md:pr-4 md:border-r border-[#e4dfd6] dark:border-[#2a2f2b]">
-                  <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                  <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] no-justify">
                     Bản dịch tiếng Việt
                   </p>
                   <blockquote
@@ -1292,7 +1289,7 @@ export function SuttaReader({
                   </blockquote>
                 </div>
                 <div className="space-y-2">
-                  <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                  <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
                     {lesson.excerptPali
                       ? "Nguyên văn Pāli / thuật ngữ gốc"
                       : "Thuật ngữ gốc & đối chiếu"}
@@ -1338,7 +1335,7 @@ export function SuttaReader({
 
             {!parallelView && PALI_COMPARISON_NOTES[lesson.id] && (
               <div className="pt-3 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] space-y-2.5">
-                <p className="text-[11px] tracking-[0.1em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
+                <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
                   {lesson.excerptPali
                     ? "Đối chiếu bản dịch giản dị & thuật ngữ gốc Pāli"
                     : "Đối chiếu thuật ngữ gốc & ý nghĩa gần gũi"}
@@ -1539,7 +1536,7 @@ export function SuttaReader({
             className="scroll-mt-24 p-6 sm:p-8 rounded-xl border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-[#f4f7f5] dark:bg-[#1a221e] space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs tracking-[0.12em] uppercase font-semibold text-[#1f4a3c] dark:text-[#89bda8]">
+              <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
                 Bài thực tập hôm nay
               </p>
               <span className="text-xs text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
@@ -1620,7 +1617,7 @@ export function SuttaReader({
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h2 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
+                      <h2 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
                         Nguồn dẫn & Mức độ tin cậy học thuật
                       </h2>
                       <span
@@ -1678,7 +1675,7 @@ export function SuttaReader({
                 {/* Detailed 3-axis breakdown for advanced lessons */}
                 {academicMeta.breakdown && academicMeta.breakdown.length > 0 && (
                   <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-3">
-                    <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890]">
+                    <h3 className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
                       Phân tích 3 tiêu chí học thuật
                     </h3>
                     <div className="space-y-3">
@@ -1716,7 +1713,7 @@ export function SuttaReader({
                 {academicMeta.originalSources &&
                   academicMeta.originalSources.length > 0 && (
                     <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-2.5">
-                      <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890]">
+                      <h3 className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
                         Trích dẫn nguồn kinh điển gốc
                       </h3>
                       <div className="divide-y divide-[#e4dfd6]/70 dark:divide-[#2e322e]">
@@ -1759,7 +1756,7 @@ export function SuttaReader({
                 {/* Content layer separation */}
                 {academicMeta.layers && (
                   <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-2">
-                    <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890]">
+                    <h3 className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
                       Phân biệt lớp nội dung
                     </h3>
                     <dl className="space-y-1.5 text-[11px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
@@ -1786,7 +1783,7 @@ export function SuttaReader({
                 )}
 
                 <div className="pt-3 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-2">
-                  <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890]">
+                  <h3 className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
                     Tài liệu tham khảo
                   </h3>
                   <ul className="space-y-1 text-xs text-[#2b2926] dark:text-[#c7c2b8] list-disc pl-4">
@@ -1830,7 +1827,7 @@ export function SuttaReader({
         {!focusMode && (
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-8">
             <div className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
-              <h3 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
+              <h3 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
                 Từ vựng trong bài (bấm để xem)
               </h3>
               <div className="divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b]">

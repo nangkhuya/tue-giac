@@ -416,11 +416,11 @@ export function GuideView({
   });
 
   return (
-    <div className="max-w-[820px] mx-auto pt-8 pb-20 space-y-8">
+    <div className="max-w-[820px] mx-auto pt-6 sm:pt-8 pb-20 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+        <div className="min-w-0">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             {mode === "teacher"
               ? "Học 1:1 cùng Thầy"
               : "Soi chiếu tình huống"}
@@ -430,7 +430,7 @@ export function GuideView({
         <button
           type="button"
           onClick={() => setShowHistory((h) => !h)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <History className="w-3.5 h-3.5" />
           <span>Lịch sử ({sessions.length})</span>
@@ -441,7 +441,7 @@ export function GuideView({
       {showHistory && (
         <section className="p-5 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f2efe9] dark:bg-[#222522] space-y-3.5">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8a6a33] dark:text-[#c9a96e]">
+            <h2 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
               Lịch sử hỏi đáp
             </h2>
             <button

@@ -62,19 +62,19 @@ export function GlossaryView({
   }, [query, category, onlySaved, onlyPali, savedTermIds]);
 
   return (
-    <div className="space-y-10 pb-16 pt-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1 max-w-[66ch]">
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+    <div className="space-y-6 pb-16 pt-6 sm:pt-8">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+        <div className="space-y-1 min-w-0">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             Từ điển Phật học ({GLOSSARY_TERMS.length} từ)
           </h1>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start sm:self-auto">
+        <div className="inline-flex items-center p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start lg:self-auto shrink-0">
           <button
             type="button"
             onClick={() => setViewMode("dictionary")}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               viewMode === "dictionary"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -85,7 +85,7 @@ export function GlossaryView({
           <button
             type="button"
             onClick={() => setViewMode("pali-deck")}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               viewMode === "pali-deck"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"

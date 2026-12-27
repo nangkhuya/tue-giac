@@ -307,7 +307,7 @@ export function QuizView({
       {/* Finished Summary */}
       {selectedScope && finished && (
         <div className="p-8 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-6 text-center">
-          <p className="text-xs tracking-[0.12em] uppercase text-[#8a6a33] dark:text-[#c9a96e] font-medium">
+          <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
             Đã hoàn thành buổi ôn tập
           </p>
           <h2 className="font-serif text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">

@@ -144,23 +144,20 @@
   h2,
   h3 {
     text-wrap: balance;
+    font-feature-settings: "kern" 1, "liga" 1;
   }
 
-  /* Justify body paragraphs and reading list items across main views & dialogs */
-  main p:not(.text-center):not(.text-right):not(.text-left):not(.truncate):not(.tabular-nums):not(.whitespace-nowrap):not(.uppercase):not(.font-mono):not(.flex):not(.inline-flex):not(.text-\[10px\]):not(.text-\[11px\]):not(.no-justify),
-  main article p:not(.text-center):not(.text-right):not(.text-left):not(.truncate):not(.tabular-nums):not(.whitespace-nowrap):not(.uppercase):not(.font-mono):not(.flex):not(.inline-flex):not(.text-\[10px\]):not(.text-\[11px\]):not(.no-justify),
-  [role="dialog"] p:not(.text-center):not(.text-right):not(.text-left):not(.truncate):not(.tabular-nums):not(.whitespace-nowrap):not(.uppercase):not(.font-mono):not(.flex):not(.inline-flex):not(.text-\[10px\]):not(.text-\[11px\]):not(.no-justify),
-  main ul li:not(.text-center):not(.text-left):not(.whitespace-nowrap),
-  main ol li:not(.text-center):not(.text-left):not(.whitespace-nowrap),
+  h1 {
+    letter-spacing: -0.015em;
+  }
+
+  h2 {
+    letter-spacing: -0.01em;
+  }
+
+  /* Keep UI paragraphs naturally left-aligned; justify strictly on .prose-reading long-form prose */
   blockquote {
-    text-align: justify;
-    text-justify: inter-word;
-  }
-
-  /* Keep footer description gently justified while keeping UI controls natural */
-  footer p.leading-relaxed {
-    text-align: justify;
-    text-justify: inter-word;
+    text-align: left;
   }
 
   /* Restore intentional center/right alignment inherited from container elements */
@@ -177,45 +174,12 @@
   }
 }
 
-/* Auspicious Tibetan opening symbol (yig mgo) before major headings */
-main h1:not(.tabular-nums):not(.no-ornament)::before,
-main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
-[role="dialog"] h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
-.heading-ornament::before {
-  content: "༄༅";
-  font-family: var(--font-ornament);
-  font-weight: 400;
-  font-style: normal;
-  color: #8a6a33;
-  opacity: 0.9;
-  font-size: 0.88em;
-  line-height: 1;
-  margin-right: 0.42em;
-  vertical-align: 0.04em;
-  display: inline-block;
-  letter-spacing: 0;
-}
-
 .no-ornament::before {
   content: none !important;
 }
 
 .no-justify {
   text-align: left !important;
-}
-
-.dark main h1:not(.tabular-nums):not(.no-ornament)::before,
-.dark main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
-.dark [role="dialog"] h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
-.dark .heading-ornament::before {
-  color: #c9a96e;
-}
-
-.sepia main h1:not(.tabular-nums):not(.no-ornament)::before,
-.sepia main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
-.sepia [role="dialog"] h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
-.sepia .heading-ornament::before {
-  color: #7c5824;
 }
 
 @media (max-width: 639px) {
@@ -233,6 +197,7 @@ main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
 @media print {
   header,
   footer,
+  aside[aria-label="Thanh điều hướng ứng dụng"],
   nav[aria-label="Điều hướng nhanh"],
   [role="region"][aria-label="Trình nghe nối tiếp kinh điển"],
   [role="status"] {
@@ -251,6 +216,14 @@ main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .prose-reading {

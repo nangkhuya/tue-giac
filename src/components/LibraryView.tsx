@@ -362,10 +362,10 @@ export function LibraryView({
   }, [query]);
 
   return (
-    <div className="space-y-10 pb-20 pt-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-        <div className="space-y-3 max-w-[64ch]">
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+    <div className="space-y-6 pb-20 pt-6 sm:pt-8">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+        <div className="space-y-1.5 min-w-0">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             {section === "suttas"
               ? `Thư viện kinh điển (${SUTTA_LESSONS.length} bài)`
               : section === "stories"
@@ -373,25 +373,25 @@ export function LibraryView({
               : "Thực tập ngắn 3 phút mỗi ngày"}
           </h1>
           {section === "stories" && (
-            <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+            <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[68ch]">
               Những câu chuyện nhẹ nhàng dễ đọc cùng trẻ nhỏ và gia đình (biên soạn theo tinh thần ngụ ngôn Phật giáo, phân biệt rõ với lời kinh gốc).
             </p>
           )}
           {section === "practices" && (
-            <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+            <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[68ch]">
               Những khoảng nghỉ nhỏ ngay trong lúc đi bộ, ăn cơm, uống nước hay lắng nghe người thân.
             </p>
           )}
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start md:self-auto">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start lg:self-auto shrink-0 overflow-x-auto max-w-full no-scrollbar">
           <button
             type="button"
             onClick={() => {
               setSection("suttas");
               setActiveStory(null);
             }}
-            className={`px-3 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === "suttas"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -402,7 +402,7 @@ export function LibraryView({
           <button
             type="button"
             onClick={() => setSection("stories")}
-            className={`px-3 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === "stories"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -416,7 +416,7 @@ export function LibraryView({
               setSection("practices");
               setActiveStory(null);
             }}
-            className={`px-3 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === "practices"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -586,7 +586,7 @@ export function LibraryView({
             </div>
 
             <div className="p-5 sm:p-6 rounded-xl bg-[#f4f7f5] dark:bg-[#1a221e] space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1f4a3c] dark:text-[#89bda8]">
+              <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
                 Một ý nhỏ mang theo
               </p>
               <p className="text-sm sm:text-[15px] text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed">
@@ -594,7 +594,7 @@ export function LibraryView({
               </p>
 
               <div className="pt-3 border-t border-[#1f4a3c]/15 space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8a6a33] dark:text-[#c9a96e]">
+                <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
                   Câu hỏi trò chuyện cả nhà (8+)
                 </p>
                 <p className="text-sm font-serif italic text-[#1e1d1a] dark:text-[#ece8e1]">

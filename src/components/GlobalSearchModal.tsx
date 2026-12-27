@@ -121,7 +121,7 @@ export function GlobalSearchModal({
             <>
               {results.suttas.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] px-2">
+                  <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] px-2">
                     Bài kinh ({results.suttas.length})
                   </p>
                   {results.suttas.map((s) => (
@@ -150,7 +150,7 @@ export function GlobalSearchModal({
 
               {results.terms.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] px-2">
+                  <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] px-2">
                     Thuật ngữ ({results.terms.length})
                   </p>
                   {results.terms.map((t) => (
@@ -181,7 +181,7 @@ export function GlobalSearchModal({
 
               {results.stories.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] px-2">
+                  <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] px-2">
                     Chuyện kể 8+ ({results.stories.length})
                   </p>
                   {results.stories.map((st) => (
@@ -205,7 +205,7 @@ export function GlobalSearchModal({
 
               {results.notes.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] px-2">
+                  <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] px-2">
                     Ghi chép trong Sổ tay ({results.notes.length})
                   </p>
                   {results.notes.map((n) => (

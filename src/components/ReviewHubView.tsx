@@ -35,10 +35,10 @@ export function ReviewHubView({
   const [tab, setTab] = useState<ReviewTab>("quiz");
 
   return (
-    <div className="pt-8 pb-20 space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-6">
-        <div className="max-w-[58ch]">
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+    <div className="pt-6 sm:pt-8 pb-20 space-y-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+        <div className="min-w-0">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             Ôn tập & Kết nối giáo lý
           </h1>
         </div>
@@ -46,7 +46,7 @@ export function ReviewHubView({
         <div
           role="tablist"
           aria-label="Công cụ ôn tập"
-          className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start md:self-auto max-w-full overflow-x-auto"
+          className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start lg:self-auto max-w-full overflow-x-auto no-scrollbar shrink-0"
         >
           {(
             [
@@ -62,7 +62,7 @@ export function ReviewHubView({
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 tab === id
                   ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                   : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"

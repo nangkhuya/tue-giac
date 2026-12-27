@@ -17,7 +17,7 @@ const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
 
 export function Header({ activeTab, onNavigate, onOpenSearch }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 bg-[#faf8f4]/95 dark:bg-[#161816]/95 backdrop-blur-sm border-b border-[#e4dfd6] dark:border-[#2a2f2b]">
+    <header className="md:hidden sticky top-0 z-40 bg-[#faf8f4]/95 dark:bg-[#161816]/95 backdrop-blur-sm border-b border-[#e4dfd6] dark:border-[#2a2f2b]">
       <div className="max-w-[1160px] mx-auto px-4 sm:px-8 lg:px-10 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Single text element wordmark */}
         <button
@@ -71,10 +71,10 @@ export function Header({ activeTab, onNavigate, onOpenSearch }: HeaderProps) {
             type="button"
             onClick={() => onNavigate("guide")}
             aria-current={activeTab === "guide" ? "page" : undefined}
-            className={`inline-flex items-center justify-center px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1f4a3c] ${
+            className={`inline-flex items-center justify-center px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1f4a3c] ${
               activeTab === "guide"
-                ? "bg-[#183a2f] dark:bg-[#3a7f68] text-[#faf8f4] ring-2 ring-[#8a6a33]/50"
-                : "bg-[#1f4a3c] hover:bg-[#183a2f] text-[#faf8f4] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68]"
+                ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
+                : "border border-[#1f4a3c]/35 dark:border-[#89bda8]/40 text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/8 dark:hover:bg-[#89bda8]/10"
             }`}
           >
             Học 1:1

@@ -15,6 +15,7 @@ import {
   where,
 } from "firebase/firestore";
 import { Header } from "./components/Header";
+import { SidebarNav } from "./components/SidebarNav";
 import { BottomNav } from "./components/BottomNav";
 import { Footer } from "./components/Footer";
 import { HomeView } from "./components/HomeView";
@@ -1406,10 +1407,11 @@ export default function App() {
   };
 
   const hideChrome = Boolean(activeLesson && focusMode);
+  const isSplitHome = !activeLesson && activeTab === "home";
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] ${
+      className={`min-h-screen flex flex-col md:flex-row bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] ${
         hideChrome
           ? podcastQueue
             ? "pb-28"
@@ -1420,14 +1422,41 @@ export default function App() {
       }`}
     >
       {!hideChrome && (
-        <Header
-          activeTab={activeTab}
-          onNavigate={handleNavigate}
-          onOpenSearch={() => setShowSearch(true)}
-        />
+        <>
+          <SidebarNav
+            activeTab={activeTab}
+            completedCount={progress.completedSuttaIds.length}
+            savedTermCount={progress.savedTermIds.length}
+            journalCount={progress.journalEntries.length}
+            themeMode={progress.themeMode}
+            fontSize={progress.fontSize}
+            userEmail={user?.email ?? null}
+            syncStatus={syncStatus}
+            onNavigate={handleNavigate}
+            onOpenSearch={() => setShowSearch(true)}
+            onOpenQuickCalm={() => setShowQuickCalm(true)}
+            onOpenBell={() => setShowBell(true)}
+            onOpenComfort={() => setShowComfort(true)}
+            onCycleTheme={handleCycleTheme}
+            onToggleFontSize={handleToggleFontSize}
+            onSignIn={() => void handleSignIn()}
+          />
+          <Header
+            activeTab={activeTab}
+            onNavigate={handleNavigate}
+            onOpenSearch={() => setShowSearch(true)}
+          />
+        </>
       )}
 
-      <main className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-10">
+      <div className="flex-1 min-w-0 flex flex-col">
+        <main
+          className={
+            isSplitHome
+              ? "flex-1 w-full min-w-0"
+              : "flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-10"
+          }
+        >
         {activeLesson ? (
           <SuttaReader
             lesson={activeLesson}
@@ -1540,19 +1569,20 @@ export default function App() {
             onOpenLesson={handleOpenLesson}
           />
         )}
-      </main>
+        </main>
 
-      {!hideChrome && (
-        <Footer
-          themeMode={progress.themeMode}
-          fontSize={progress.fontSize}
-          onCycleTheme={handleCycleTheme}
-          onToggleFontSize={handleToggleFontSize}
-          onOpenComfort={() => setShowComfort(true)}
-          onOpenSearch={() => setShowSearch(true)}
-          onNavigate={handleNavigate}
-        />
-      )}
+        {!hideChrome && (
+          <Footer
+            themeMode={progress.themeMode}
+            fontSize={progress.fontSize}
+            onCycleTheme={handleCycleTheme}
+            onToggleFontSize={handleToggleFontSize}
+            onOpenComfort={() => setShowComfort(true)}
+            onOpenSearch={() => setShowSearch(true)}
+            onNavigate={handleNavigate}
+          />
+        )}
+      </div>
 
       {showComfort && (
         <ReadingComfortModal

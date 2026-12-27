@@ -15,7 +15,6 @@ import {
   Plus,
   Printer,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -274,26 +273,30 @@ export function JournalView({
   };
 
   return (
-    <div className="space-y-10 pt-8 pb-20">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="max-w-[64ch]">
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+    <div className="space-y-6 pt-6 sm:pt-8 pb-20">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+        <div className="space-y-1 min-w-0">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             Sổ tay học Pháp
           </h1>
+          <p className="text-xs text-[#5c5952] dark:text-[#9c9890] tabular-nums">
+            {progress.journalEntries.length} trang sổ ·{" "}
+            {completedLessons.length}/{SUTTA_LESSONS.length} bài kinh đã đọc
+          </p>
         </div>
 
         {/* Segmented tab switcher */}
         <div
           role="tablist"
           aria-label="Chọn khu vực Sổ tay"
-          className="inline-flex items-center p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start sm:self-auto"
+          className="inline-flex items-center p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start lg:self-auto shrink-0"
         >
           <button
             type="button"
             role="tab"
             aria-selected={sectionTab === "personal"}
             onClick={() => setSectionTab("personal")}
-            className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               sectionTab === "personal"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -306,7 +309,7 @@ export function JournalView({
             role="tab"
             aria-selected={sectionTab === "groups"}
             onClick={() => setSectionTab("groups")}
-            className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               sectionTab === "groups"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -326,7 +329,7 @@ export function JournalView({
           onOpenLesson={onOpenLesson}
         />
       ) : (
-        <div className="space-y-10">
+        <div className="space-y-6">
           {/* Backup / Restore Controls */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             {importNotice ? (
@@ -334,9 +337,8 @@ export function JournalView({
                 {importNotice}
               </p>
             ) : (
-              <span className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-                {progress.journalEntries.length} trang sổ ·{" "}
-                {completedLessons.length}/{SUTTA_LESSONS.length} bài kinh đã đọc
+              <span className="text-xs text-[#6a665f] dark:text-[#9c9890]">
+                Sao lưu, in sổ hoặc xuất Markdown từ menu Công cụ.
               </span>
             )}
 
@@ -636,7 +638,7 @@ export function JournalView({
             <section className="lg:col-span-5 p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f2efe9] dark:bg-[#1f2320] flex flex-col justify-between space-y-4">
               <div className="space-y-2.5">
                 <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Feather className="w-3.5 h-3.5" />
                   <span>Gợi ý tự soi cuối tuần</span>
                 </p>
                 <p className="font-serif text-lg leading-relaxed text-[#1e1d1a] dark:text-[#ece8e1] italic">
