@@ -64,6 +64,59 @@ const TRADITION_OPTIONS: { id: TraditionFilter; label: string }[] = [
   { id: "vietnam", label: "Phật giáo Việt Nam" },
 ];
 
+type CanonFilter =
+  | "all"
+  | "dn"
+  | "mn"
+  | "sn"
+  | "an"
+  | "kn"
+  | "agama"
+  | "taisho"
+  | "vietnam";
+
+function lessonHasAgamaParallel(lesson: SuttaLesson): boolean {
+  if (
+    /A-hàm|Āgama|Tạp A-hàm|Trung A-hàm|Tăng Nhất A-hàm|Trường A-hàm/i.test(
+      lesson.traditionNote
+    )
+  ) {
+    return true;
+  }
+  const meta = getLessonAcademicMeta(lesson);
+  return Boolean(
+    meta.originalSources?.some((s) =>
+      /MĀ|SĀ|EĀ|DĀ|A-hàm|T\.26|T\.99|T\.125/i.test(`${s.edition} ${s.ref}`)
+    )
+  );
+}
+
+function matchesCanonFilter(lesson: SuttaLesson, canon: CanonFilter): boolean {
+  if (canon === "all") return true;
+  const code = lesson.refCode.trim();
+  switch (canon) {
+    case "dn":
+      return /^DN\b/i.test(code);
+    case "mn":
+      return /^MN\b/i.test(code);
+    case "sn":
+      return /^SN\b/i.test(code);
+    case "an":
+      return /^AN\b/i.test(code);
+    case "kn":
+      return /^(Dhp|Snp)\b/i.test(code);
+    case "agama":
+      return lessonHasAgamaParallel(lesson);
+    case "taisho":
+      return /^T\./i.test(code);
+    case "vietnam":
+      return (
+        lesson.id === "truc-lam-cu-tran" ||
+        lesson.id === "vn-heritage-overview"
+      );
+  }
+}
+
 type StoryVoice = "Kore" | "Charon" | "Zephyr";
 
 interface LibraryViewProps {
@@ -93,6 +146,7 @@ export function LibraryView({
   const [levelFilter, setLevelFilter] = useState<StudyLevel | "all">("all");
   const [themeFilter, setThemeFilter] = useState<ThemeId | "all">(initialTheme);
   const [traditionFilter, setTraditionFilter] = useState<TraditionFilter>("all");
+  const [canonFilter, setCanonFilter] = useState<CanonFilter>("all");
   const [activeStory, setActiveStory] = useState<FamilyStory | null>(null);
 
   // Story TTS read-aloud state
@@ -256,6 +310,25 @@ export function LibraryView({
     });
   };
 
+  const canonCounts = useMemo(() => {
+    const keys: CanonFilter[] = [
+      "dn",
+      "mn",
+      "sn",
+      "an",
+      "kn",
+      "agama",
+      "taisho",
+      "vietnam",
+    ];
+    const counts = {} as Record<CanonFilter, number>;
+    counts.all = SUTTA_LESSONS.length;
+    for (const k of keys) {
+      counts[k] = SUTTA_LESSONS.filter((l) => matchesCanonFilter(l, k)).length;
+    }
+    return counts;
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return SUTTA_LESSONS.filter((lesson) => {
@@ -264,6 +337,7 @@ export function LibraryView({
       if (traditionFilter !== "all" && getLessonTradition(lesson) !== traditionFilter) {
         return false;
       }
+      if (!matchesCanonFilter(lesson, canonFilter)) return false;
       if (!q) return true;
       return (
         lesson.title.toLowerCase().includes(q) ||
@@ -274,7 +348,7 @@ export function LibraryView({
         lesson.collection.toLowerCase().includes(q)
       );
     });
-  }, [query, levelFilter, themeFilter, traditionFilter]);
+  }, [query, levelFilter, themeFilter, traditionFilter, canonFilter]);
 
   const filteredStories = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -736,6 +810,42 @@ export function LibraryView({
 
                 <div className="relative">
                   <select
+                    aria-label="Lọc theo kinh điển gốc"
+                    value={canonFilter}
+                    onChange={(e) => setCanonFilter(e.target.value as CanonFilter)}
+                    className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors max-w-[230px] ${
+                      canonFilter !== "all"
+                        ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+                        : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
+                    }`}
+                  >
+                    <option value="all">Mọi kinh điển gốc ({canonCounts.all})</option>
+                    <optgroup label="Tam tạng Pāli (Nikāya)">
+                      <option value="dn">Trường Bộ · DN ({canonCounts.dn})</option>
+                      <option value="mn">Trung Bộ · MN ({canonCounts.mn})</option>
+                      <option value="sn">Tương Ưng Bộ · SN ({canonCounts.sn})</option>
+                      <option value="an">Tăng Chi Bộ · AN ({canonCounts.an})</option>
+                      <option value="kn">Tiểu Bộ · Dhp / Snp ({canonCounts.kn})</option>
+                    </optgroup>
+                    <optgroup label="A-hàm & Hán tạng">
+                      <option value="agama">
+                        Đối chiếu A-hàm · Āgama ({canonCounts.agama})
+                      </option>
+                      <option value="taisho">
+                        Hán tạng · Taishō ({canonCounts.taisho})
+                      </option>
+                    </optgroup>
+                    <optgroup label="Việt Nam">
+                      <option value="vietnam">
+                        Di sản & Sử liệu VN ({canonCounts.vietnam})
+                      </option>
+                    </optgroup>
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                </div>
+
+                <div className="relative">
+                  <select
                     aria-label="Lọc theo chủ đề"
                     value={themeFilter}
                     onChange={(e) => setThemeFilter(e.target.value as ThemeId | "all")}
@@ -761,6 +871,7 @@ export function LibraryView({
                   </span>
                   {(levelFilter !== "all" ||
                     traditionFilter !== "all" ||
+                    canonFilter !== "all" ||
                     themeFilter !== "all" ||
                     query.trim() !== "") && (
                     <button
@@ -768,6 +879,7 @@ export function LibraryView({
                       onClick={() => {
                         setLevelFilter("all");
                         setTraditionFilter("all");
+                        setCanonFilter("all");
                         setThemeFilter("all");
                         setQuery("");
                       }}
@@ -899,6 +1011,7 @@ export function LibraryView({
                   setLevelFilter("all");
                   setThemeFilter("all");
                   setTraditionFilter("all");
+                  setCanonFilter("all");
                 }}
                 className="mt-2 px-4 py-2 text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
               >
