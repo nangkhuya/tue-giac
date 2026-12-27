@@ -1794,10 +1794,16 @@ export function SuttaReader({
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-2">
+                <div className="pt-3 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-2.5">
                   <h3 className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
-                    Tài liệu tham khảo
+                    Nguồn &amp; tài liệu tham khảo
                   </h3>
+                  {(lesson.traditionNote || lesson.sourceNote) && (
+                    <div className="space-y-2 text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+                      {lesson.traditionNote && <p>{lesson.traditionNote}</p>}
+                      {lesson.sourceNote && <p>{lesson.sourceNote}</p>}
+                    </div>
+                  )}
                   <ul className="space-y-1 text-xs text-[#2b2926] dark:text-[#c7c2b8] list-disc pl-4">
                     {academicMeta.references.map((ref, idx) => (
                       <li key={idx}>{ref}</li>
@@ -1883,14 +1889,6 @@ export function SuttaReader({
                   {relatedTerms.length} từ · cuộn để xem thêm
                 </p>
               )}
-            </div>
-
-            <div className="p-5 sm:p-6 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-3 text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
-              <p className="font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                Nguồn tham khảo
-              </p>
-              <p>{lesson.traditionNote}</p>
-              <p>{lesson.sourceNote}</p>
             </div>
           </aside>
         )}

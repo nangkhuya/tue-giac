@@ -19,6 +19,7 @@ import {
   ThemeId,
   UserProgress,
 } from "../types/dharma";
+import { formatSolarLunarHeader } from "../utils/lunarDate";
 
 interface HomeViewProps {
   progress: UserProgress;
@@ -39,13 +40,6 @@ interface HomeViewProps {
 
 type ListFilter = StudyLevel | "all" | "done" | string; // string supports focus path id prefixed "fp:"
 
-function getGentleGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return "Chào buổi sáng bình an";
-  if (hour >= 12 && hour < 18) return "Một khoảng lặng giữa ngày";
-  return "Chào buổi tối êm dịu";
-}
-
 export function HomeView({
   progress,
   onSelectLevel,
@@ -63,8 +57,17 @@ export function HomeView({
   const [quickDoneIds, setQuickDoneIds] = useState<string[]>([]);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const localQuery = externalQuery;
+  const [todayLabel, setTodayLabel] = useState(() =>
+    formatSolarLunarHeader(new Date())
+  );
 
-  const greeting = getGentleGreeting();
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const next = formatSolarLunarHeader(new Date());
+      setTodayLabel((cur) => (cur === next ? cur : next));
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const resumeLesson =
     progress.lastReading &&
@@ -248,8 +251,8 @@ export function HomeView({
       {/* Compact Clipboard-style top strip */}
       <div className="shrink-0 px-4 sm:px-6 h-12 sm:h-13 border-b border-[#e4dfd6] dark:border-[#2a2f2b] flex items-center justify-between gap-4 bg-[#faf8f4] dark:bg-[#161816]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <h1 className="font-serif text-base sm:text-[17px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] truncate">
-            {greeting}
+          <h1 className="font-serif text-[14px] sm:text-[16px] font-semibold tabular-nums text-[#1e1d1a] dark:text-[#ece8e1] truncate">
+            {todayLabel}
           </h1>
           <span className="hidden sm:inline text-[#d5cec2] dark:text-[#343934]" aria-hidden="true">
             ·

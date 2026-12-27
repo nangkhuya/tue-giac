@@ -955,38 +955,29 @@ export function LibraryView({
                       <span>Nghe tối</span>
                     </button>
 
-                    <div
-                      role="group"
-                      aria-label="Kiểu hiển thị thư viện"
-                      className="inline-flex items-center h-9 gap-0.5 p-0.5 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSuttaViewMode((m) => (m === "grid" ? "list" : "grid"))
+                      }
+                      title={
+                        suttaViewMode === "grid"
+                          ? "Chuyển sang dạng danh sách gọn"
+                          : "Chuyển sang dạng thẻ"
+                      }
+                      aria-label={
+                        suttaViewMode === "grid"
+                          ? "Đang xem dạng thẻ, bấm để chuyển sang danh sách"
+                          : "Đang xem dạng danh sách, bấm để chuyển sang dạng thẻ"
+                      }
+                      className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/50 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
                     >
-                      <button
-                        type="button"
-                        onClick={() => setSuttaViewMode("grid")}
-                        aria-label="Xem dạng thẻ"
-                        aria-pressed={suttaViewMode === "grid"}
-                        className={`h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
-                          suttaViewMode === "grid"
-                            ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                            : "text-[#5c5952] dark:text-[#a8a49c]"
-                        }`}
-                      >
-                        <LayoutGrid className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSuttaViewMode("list")}
-                        aria-label="Xem dạng danh sách gọn"
-                        aria-pressed={suttaViewMode === "list"}
-                        className={`h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
-                          suttaViewMode === "list"
-                            ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                            : "text-[#5c5952] dark:text-[#a8a49c]"
-                        }`}
-                      >
-                        <List className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                      {suttaViewMode === "grid" ? (
+                        <LayoutGrid className="w-4 h-4" />
+                      ) : (
+                        <List className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
                 </div>
 
