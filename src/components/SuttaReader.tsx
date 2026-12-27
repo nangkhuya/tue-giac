@@ -19,7 +19,6 @@ import {
   MessageSquarePlus,
   Minimize2,
   Square,
-  Type,
   Volume2,
   X,
 } from "lucide-react";
@@ -88,7 +87,6 @@ export function SuttaReader({
   focusMode,
   savedTermIds,
   lessonNote,
-  onToggleFontSize,
   onToggleFocusMode,
   onToggleSaveTerm,
   onSaveLessonNote,
@@ -581,15 +579,6 @@ export function SuttaReader({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onToggleFontSize}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
-          >
-            <Type className="w-3.5 h-3.5" />
-            <span>{fontSize === "large" ? "Chữ: Lớn" : "Chữ: Vừa"}</span>
-          </button>
-
-          <button
-            type="button"
             onClick={onToggleFocusMode}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
               focusMode
@@ -626,15 +615,19 @@ export function SuttaReader({
         </div>
       </div>
 
-      {/* Main Layout */}
-      <div
-        className={
-          focusMode
-            ? "space-y-10"
-            : "grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
-        }
-      >
-        <article className={`${focusMode ? "space-y-10" : "lg:col-span-8 space-y-10"}`}>
+      {/* Main Layout (single balanced reading column) */}
+      <div className="space-y-10">
+        <article
+          className={`space-y-10 mx-auto ${
+            focusMode
+              ? "w-full"
+              : readingPrefs?.maxWidth === "wide"
+              ? "max-w-[960px]"
+              : readingPrefs?.maxWidth === "narrow"
+              ? "max-w-[700px]"
+              : "max-w-[820px]"
+          }`}
+        >
           {/* Header */}
           <header className="space-y-4">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5c5952] dark:text-[#9c9890]">
@@ -1847,58 +1840,6 @@ export function SuttaReader({
             </div>
           )}
         </article>
-
-        {/* Sticky Quiet Margin Rail (hidden in focus mode) */}
-        {!focusMode && (
-          <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-8">
-            <div className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
-              <h3 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
-                Từ vựng trong bài (bấm để xem)
-              </h3>
-              <div
-                className={`divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b] ${
-                  relatedTerms.length > 5
-                    ? "max-h-[248px] overflow-y-auto overscroll-contain scroll-thin pr-1"
-                    : ""
-                }`}
-              >
-                {relatedTerms.map((term) => {
-                  const saved = savedTermIds.includes(term.id);
-                  return (
-                    <button
-                      key={term.id}
-                      type="button"
-                      onClick={() => setActiveTerm(term)}
-                      className="w-full py-3 flex items-center justify-between text-left hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
-                    >
-                      <div>
-                        <span className="font-medium text-sm text-[#1e1d1a] dark:text-[#ece8e1]">
-                          {term.termVi}
-                        </span>
-                        {term.pali && (
-                          <span className="ml-2 text-xs italic text-[#5c5952] dark:text-[#9c9890]">
-                            {term.pali}
-                          </span>
-                        )}
-                      </div>
-                      {saved && (
-                        <Bookmark
-                          className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e] shrink-0"
-                          fill="currentColor"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              {relatedTerms.length > 5 && (
-                <p className="text-[11px] text-[#868178] pt-1 border-t border-[#e4dfd6]/70 dark:border-[#2a2f2b]">
-                  {relatedTerms.length} từ · cuộn để xem thêm
-                </p>
-              )}
-            </div>
-          </aside>
-        )}
       </div>
 
       {/* Inline Quick Term Lookup Modal */}

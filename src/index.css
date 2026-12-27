@@ -310,7 +310,7 @@ html.fresh:not(.dark) [role="dialog"][aria-label="Menu điều hướng Tuệ Gi
 }
 
 /* Frosted mobile top header & bottom navigation bar */
-html.fresh:not(.dark) header,
+html.fresh:not(.dark) #root > div > header,
 html.fresh:not(.dark) nav[aria-label="Điều hướng nhanh"] {
   background-color: rgba(251, 253, 253, 0.86);
   backdrop-filter: blur(16px);
