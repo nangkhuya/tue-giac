@@ -3,7 +3,9 @@ import {
   ArrowRight,
   ArrowUpDown,
   Bookmark,
+  Check,
   ChevronDown,
+  Pencil,
   RotateCcw,
   Trash2,
   X,
@@ -16,6 +18,7 @@ interface GlossaryViewProps {
   savedTermIds: string[];
   customTerms?: GlossaryTerm[];
   onToggleSaveTerm: (termId: string) => void;
+  onUpdateCustomTerm?: (term: GlossaryTerm) => void;
   onDeleteCustomTerm?: (termId: string) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
   externalQuery?: string;
@@ -32,6 +35,7 @@ export function GlossaryView({
   savedTermIds,
   customTerms = [],
   onToggleSaveTerm,
+  onUpdateCustomTerm,
   onDeleteCustomTerm,
   onOpenLesson,
   externalQuery = "",
@@ -47,6 +51,37 @@ export function GlossaryView({
   );
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
+
+  // Inline edit state for custom dictionary terms
+  const [editingTermId, setEditingTermId] = useState<string | null>(null);
+  const [editTermVi, setEditTermVi] = useState("");
+  const [editPali, setEditPali] = useState("");
+  const [editCategory, setEditCategory] = useState("Từ vựng tự thêm");
+  const [editShortDef, setEditShortDef] = useState("");
+
+  const startEditCustomTerm = (term: GlossaryTerm) => {
+    setEditingTermId(term.id);
+    setEditTermVi(term.termVi);
+    setEditPali(term.pali || "");
+    setEditCategory(term.category || "Từ vựng tự thêm");
+    setEditShortDef(term.shortDef || "");
+    setExpandedIds((cur) => (cur.includes(term.id) ? cur : [...cur, term.id]));
+  };
+
+  const saveEditCustomTerm = (term: GlossaryTerm) => {
+    const cleanTerm = editTermVi.trim();
+    if (!cleanTerm) return;
+    const cleanDef = editShortDef.trim() || term.shortDef;
+    onUpdateCustomTerm?.({
+      ...term,
+      termVi: cleanTerm.slice(0, 80),
+      pali: editPali.trim() ? editPali.trim().slice(0, 80) : undefined,
+      category: editCategory.trim() || "Từ vựng tự thêm",
+      shortDef: cleanDef.slice(0, 400),
+      plainExplanation: cleanDef.slice(0, 1200),
+    });
+    setEditingTermId(null);
+  };
 
   const allTerms = useMemo(
     () => [...customTerms, ...GLOSSARY_TERMS],
@@ -464,18 +499,33 @@ export function GlossaryView({
 
                     <div className="flex items-center gap-1 shrink-0">
                       {term.isCustom ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteCustomTerm?.(term.id);
-                          }}
-                          title="Xóa từ tự thêm"
-                          aria-label={`Xóa thuật ngữ ${term.termVi}`}
-                          className="p-1.5 rounded-lg text-[#868178] hover:text-[#8b4531] dark:hover:text-[#d88f7a] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              startEditCustomTerm(term);
+                            }}
+                            title="Sửa nghĩa từ vựng"
+                            aria-label={`Sửa thuật ngữ ${term.termVi}`}
+                            className="p-1.5 rounded-lg text-[#868178] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (editingTermId === term.id) setEditingTermId(null);
+                              onDeleteCustomTerm?.(term.id);
+                            }}
+                            title="Xóa từ tự thêm"
+                            aria-label={`Xóa thuật ngữ ${term.termVi}`}
+                            className="p-1.5 rounded-lg text-[#868178] hover:text-[#8b4531] dark:hover:text-[#d88f7a] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
                       ) : (
                         <button
                           type="button"
@@ -514,43 +564,112 @@ export function GlossaryView({
 
                   {isOpen && (
                     <div className="px-4 sm:px-5 pb-5 pt-1 space-y-3 border-t border-[#e4dfd6]/60 dark:border-[#262b27]">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#6a665f] dark:text-[#9c9890] no-justify pt-2">
-                        <span className="sm:hidden text-[#8a6a33] dark:text-[#c9a96e]">
-                          {term.category}
-                        </span>
-                        {(term.sanskrit || term.hanViet) && (
-                          <span>
-                            {[
-                              term.sanskrit ? `Sanskrit: ${term.sanskrit}` : null,
-                              term.hanViet ? `Hán: ${term.hanViet}` : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        )}
-                      </div>
+                      {term.isCustom && editingTermId === term.id ? (
+                        <div className="space-y-2.5 pt-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <input
+                              type="text"
+                              value={editTermVi}
+                              onChange={(e) => setEditTermVi(e.target.value)}
+                              maxLength={80}
+                              aria-label="Sửa từ hoặc cụm từ"
+                              placeholder="Từ / cụm từ"
+                              className="w-full h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                            />
+                            <input
+                              type="text"
+                              value={editPali}
+                              onChange={(e) => setEditPali(e.target.value)}
+                              maxLength={80}
+                              aria-label="Sửa từ gốc Pāli"
+                              placeholder="Pāli / Gốc từ (tùy chọn)"
+                              className="w-full h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs font-serif italic text-[#1e1d1a] dark:text-[#ece8e1] placeholder:font-sans placeholder:not-italic focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                            />
+                            <select
+                              value={editCategory}
+                              onChange={(e) => setEditCategory(e.target.value)}
+                              aria-label="Sửa nhóm thuật ngữ"
+                              className="w-full h-9 px-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                            >
+                              {Array.from(new Set(["Từ vựng tự thêm", ...categories])).map(
+                                (cat) => (
+                                  <option key={cat} value={cat}>
+                                    {cat}
+                                  </option>
+                                )
+                              )}
+                            </select>
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={editShortDef}
+                            onChange={(e) => setEditShortDef(e.target.value)}
+                            maxLength={400}
+                            aria-label="Sửa nghĩa hoặc ghi chú"
+                            placeholder="Nghĩa / ghi chú cá nhân..."
+                            className="w-full p-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs sm:text-sm text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingTermId(null)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f2efe9] dark:hover:bg-[#232724] cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>Hủy</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!editTermVi.trim()}
+                              onClick={() => saveEditCustomTerm(term)}
+                              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium disabled:opacity-50 cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Lưu thay đổi</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#6a665f] dark:text-[#9c9890] no-justify pt-2">
+                            <span className="sm:hidden text-[#8a6a33] dark:text-[#c9a96e]">
+                              {term.category}
+                            </span>
+                            {(term.sanskrit || term.hanViet) && (
+                              <span>
+                                {[
+                                  term.sanskrit ? `Sanskrit: ${term.sanskrit}` : null,
+                                  term.hanViet ? `Hán: ${term.hanViet}` : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            )}
+                          </div>
 
-                      <p className="text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed max-w-[68ch]">
-                        {term.shortDef}
-                      </p>
-                      {term.plainExplanation && term.plainExplanation !== term.shortDef && (
-                        <p className="text-sm text-[#5c5952] dark:text-[#b4b0a8] leading-relaxed max-w-[68ch]">
-                          {term.plainExplanation}
-                        </p>
-                      )}
-                      {term.dailyExample && (
-                        <p className="text-sm text-[#2b2926] dark:text-[#d6d1c9] leading-relaxed max-w-[68ch]">
-                          <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                            Ví dụ:{" "}
-                          </span>
-                          {term.dailyExample}
-                        </p>
-                      )}
-                      {term.commonMisconception && (
-                        <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] leading-relaxed max-w-[68ch]">
-                          <span className="font-medium">Tránh nhầm: </span>
-                          {term.commonMisconception}
-                        </p>
+                          <p className="text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed max-w-[68ch]">
+                            {term.shortDef}
+                          </p>
+                          {term.plainExplanation && term.plainExplanation !== term.shortDef && (
+                            <p className="text-sm text-[#5c5952] dark:text-[#b4b0a8] leading-relaxed max-w-[68ch]">
+                              {term.plainExplanation}
+                            </p>
+                          )}
+                          {term.dailyExample && (
+                            <p className="text-sm text-[#2b2926] dark:text-[#d6d1c9] leading-relaxed max-w-[68ch]">
+                              <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                                Ví dụ:{" "}
+                              </span>
+                              {term.dailyExample}
+                            </p>
+                          )}
+                          {term.commonMisconception && (
+                            <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] leading-relaxed max-w-[68ch]">
+                              <span className="font-medium">Tránh nhầm: </span>
+                              {term.commonMisconception}
+                            </p>
+                          )}
+                        </>
                       )}
 
                       {relatedLessons.length > 0 && (

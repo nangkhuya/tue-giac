@@ -19,7 +19,7 @@ import {
   ThemeId,
   UserProgress,
 } from "../types/dharma";
-import { formatSolarLunarHeader } from "../utils/lunarDate";
+import { formatSolarLunarHeader, getLunarMilestoneInfo } from "../utils/lunarDate";
 
 interface HomeViewProps {
   progress: UserProgress;
@@ -60,11 +60,21 @@ export function HomeView({
   const [todayLabel, setTodayLabel] = useState(() =>
     formatSolarLunarHeader(new Date())
   );
+  const [lunarMilestone, setLunarMilestone] = useState(() =>
+    getLunarMilestoneInfo(new Date())
+  );
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      const next = formatSolarLunarHeader(new Date());
+      const now = new Date();
+      const next = formatSolarLunarHeader(now);
       setTodayLabel((cur) => (cur === next ? cur : next));
+      const nextMilestone = getLunarMilestoneInfo(now);
+      setLunarMilestone((cur) =>
+        cur.label === nextMilestone.label && cur.isToday === nextMilestone.isToday
+          ? cur
+          : nextMilestone
+      );
     }, 60_000);
     return () => window.clearInterval(id);
   }, []);
@@ -250,15 +260,32 @@ export function HomeView({
     <div className="flex flex-col md:h-screen md:overflow-hidden">
       {/* Compact Clipboard-style top strip */}
       <div className="shrink-0 px-4 sm:px-6 h-12 sm:h-13 border-b border-[#e4dfd6] dark:border-[#2a2f2b] flex items-center justify-between gap-4 bg-[#faf8f4] dark:bg-[#161816]">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <h1 className="font-serif text-[14px] sm:text-[16px] font-semibold tabular-nums text-[#1e1d1a] dark:text-[#ece8e1] truncate">
             {todayLabel}
           </h1>
-          <span className="hidden sm:inline text-[#d5cec2] dark:text-[#343934]" aria-hidden="true">
+          <span
+            className="text-[#d5cec2] dark:text-[#343934] shrink-0"
+            aria-hidden="true"
+          >
             ·
           </span>
-          <span className="hidden sm:inline text-xs font-mono tabular-nums text-[#6a665f] dark:text-[#9c9890] whitespace-nowrap">
-            {completedCount}/{totalCount} bài · {progress.savedTermIds.length} từ ·{" "}
+          <span
+            title={lunarMilestone.title}
+            className={`text-[11px] sm:text-xs tabular-nums whitespace-nowrap shrink-0 ${
+              lunarMilestone.isToday
+                ? "font-medium text-[#8b2635] dark:text-[#e07b87]"
+                : "text-[#8a6a33] dark:text-[#c9a96e]"
+            }`}
+          >
+            {lunarMilestone.label}
+          </span>
+          <span className="hidden md:inline text-[#d5cec2] dark:text-[#343934]" aria-hidden="true">
+            ·
+          </span>
+          <span className="hidden md:inline text-xs font-mono tabular-nums text-[#6a665f] dark:text-[#9c9890] whitespace-nowrap">
+            {completedCount}/{totalCount} bài ·{" "}
+            {progress.savedTermIds.length + (progress.customTerms?.length || 0)} từ ·{" "}
             {progress.journalEntries.length} ghi chép
           </span>
         </div>

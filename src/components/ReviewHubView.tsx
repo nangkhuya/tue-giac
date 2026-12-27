@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { CustomFlashcard, QuizAttempt, SuttaLesson } from "../types/dharma";
+import {
+  CustomFlashcard,
+  GlossaryTerm,
+  QuizAttempt,
+  SuttaLesson,
+} from "../types/dharma";
 import { QuizView } from "./QuizView";
 import { FlashcardsView } from "./FlashcardsView";
 import { ConceptMapView } from "./ConceptMapView";
@@ -10,6 +15,7 @@ type ReviewTab = "quiz" | "flashcards" | "map" | "timeline";
 interface ReviewHubViewProps {
   completedSuttaIds: string[];
   savedTermIds: string[];
+  customTerms?: GlossaryTerm[];
   flashcardMasteredIds: string[];
   customCards: CustomFlashcard[];
   attempts: QuizAttempt[];
@@ -23,6 +29,7 @@ interface ReviewHubViewProps {
 export function ReviewHubView({
   completedSuttaIds,
   savedTermIds,
+  customTerms = [],
   flashcardMasteredIds,
   customCards,
   attempts,
@@ -84,6 +91,7 @@ export function ReviewHubView({
       ) : tab === "flashcards" ? (
         <FlashcardsView
           savedTermIds={savedTermIds}
+          customTerms={customTerms}
           masteredIds={flashcardMasteredIds}
           customCards={customCards}
           onToggleMastered={onToggleMastered}

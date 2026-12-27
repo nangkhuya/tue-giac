@@ -9,6 +9,7 @@ import {
   FileText,
   Heart,
   Image as ImageIcon,
+  Layers,
   LogOut,
   Mail,
   Pencil,
@@ -21,6 +22,7 @@ import {
 import { WEEKEND_REFLECTIONS } from "../data/focusPaths";
 import { SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
 import {
+  CustomFlashcard,
   JournalEntry,
   MoodType,
   SuttaLesson,
@@ -59,6 +61,7 @@ interface JournalViewProps {
   ) => void;
   onDeleteEntry: (id: string) => void;
   onSaveMood: (mood: MoodType, note: string) => void;
+  onCreateCustomCard?: (card: CustomFlashcard) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
   externalQuery?: string;
   onClearExternalQuery?: () => void;
@@ -78,6 +81,7 @@ export function JournalView({
   onUpdateEntry,
   onDeleteEntry,
   onSaveMood,
+  onCreateCustomCard,
   onOpenLesson,
   externalQuery = "",
   onClearExternalQuery,
@@ -118,6 +122,7 @@ export function JournalView({
   const [activeQuoteCard, setActiveQuoteCard] = useState<JournalEntry | null>(
     null
   );
+  const [recentlyCardedId, setRecentlyCardedId] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const toolsRef = useRef<HTMLDivElement | null>(null);
@@ -1021,6 +1026,60 @@ export function JournalView({
                               </h3>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
+                              {onCreateCustomCard && (() => {
+                                const cardId = `card-from-${entry.id}`;
+                                const alreadyCarded = progress.customCards.some(
+                                  (c) => c.id === cardId
+                                );
+                                const justAdded = recentlyCardedId === entry.id;
+                                return (
+                                  <button
+                                    type="button"
+                                    disabled={alreadyCarded}
+                                    onClick={() => {
+                                      const front = entry.title.slice(0, 200);
+                                      const back =
+                                        entry.type === "quote" && entry.application
+                                          ? `${entry.content}\n\nGhi chú: ${entry.application}`
+                                          : entry.content;
+                                      onCreateCustomCard({
+                                        id: cardId,
+                                        front,
+                                        back: back.slice(0, 1200),
+                                        hint: entry.refCode || entry.tag,
+                                        date: new Date().toISOString(),
+                                      });
+                                      setRecentlyCardedId(entry.id);
+                                      window.setTimeout(() => {
+                                        setRecentlyCardedId((cur) =>
+                                          cur === entry.id ? null : cur
+                                        );
+                                      }, 2000);
+                                    }}
+                                    title={
+                                      alreadyCarded
+                                        ? "Đã có trong Flashcards"
+                                        : "Chuyển thành thẻ Flashcard"
+                                    }
+                                    aria-label={
+                                      alreadyCarded
+                                        ? "Đã chuyển thành thẻ Flashcard"
+                                        : "Chuyển ghi chép thành thẻ Flashcard"
+                                    }
+                                    className={`p-2 rounded-lg transition-colors ${
+                                      alreadyCarded || justAdded
+                                        ? "text-[#1f4a3c] dark:text-[#89bda8] cursor-default"
+                                        : "text-[#868178] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] cursor-pointer"
+                                    }`}
+                                  >
+                                    {alreadyCarded || justAdded ? (
+                                      <Check className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <Layers className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                );
+                              })()}
                               {entry.type === "quote" && (
                                 <button
                                   type="button"

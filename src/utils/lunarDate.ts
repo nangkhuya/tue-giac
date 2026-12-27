@@ -192,3 +192,57 @@ export function formatSolarLunarHeader(date: Date = new Date()): string {
   const lunarStr = `${pad2(lunar.day)}/${pad2(lunar.month)}${leapSuffix}/${lunar.yearCanChi}`;
   return `${solarStr} - ${lunarStr}`;
 }
+
+export interface LunarMilestoneInfo {
+  kind: "mung1" | "ram";
+  isToday: boolean;
+  daysAway: number;
+  label: string;
+  title: string;
+}
+
+export function getLunarMilestoneInfo(date: Date = new Date()): LunarMilestoneInfo {
+  const base = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  for (let offset = 0; offset <= 20; offset += 1) {
+    const candidate = new Date(base);
+    candidate.setDate(base.getDate() + offset);
+    const dd = candidate.getDate();
+    const mm = candidate.getMonth() + 1;
+    const yy = candidate.getFullYear();
+    const lunar = getLunarDate(dd, mm, yy);
+
+    if (lunar.day === 1 || lunar.day === 15) {
+      const kind: "mung1" | "ram" = lunar.day === 1 ? "mung1" : "ram";
+      const name = kind === "mung1" ? "Mùng 1" : "Rằm";
+      const leapSuffix = lunar.isLeap ? " nhuận" : "";
+      const lunarLabel = `${pad2(lunar.day)}/${pad2(lunar.month)}${leapSuffix}`;
+      const solarLabel = `${pad2(dd)}/${pad2(mm)}`;
+
+      if (offset === 0) {
+        return {
+          kind,
+          isToday: true,
+          daysAway: 0,
+          label: `Hôm nay ${name}`,
+          title: `Hôm nay là ngày ${name} (${lunarLabel} âm lịch · ${solarLabel})`,
+        };
+      }
+
+      return {
+        kind,
+        isToday: false,
+        daysAway: offset,
+        label: `${name} · ${solarLabel}`,
+        title: `Sắp tới: ${name} (${lunarLabel} âm lịch) vào ngày ${solarLabel} (${offset} ngày nữa)`,
+      };
+    }
+  }
+
+  return {
+    kind: "ram",
+    isToday: false,
+    daysAway: 15,
+    label: "Rằm",
+    title: "Lịch ngày Rằm & Mùng 1 âm lịch",
+  };
+}

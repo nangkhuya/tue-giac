@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { SUTTA_LESSONS } from "../data/suttas";
-import { CustomFlashcard } from "../types/dharma";
+import { CustomFlashcard, GlossaryTerm } from "../types/dharma";
 
 interface FlashcardItem {
   id: string;
@@ -16,6 +16,7 @@ interface FlashcardItem {
 
 interface FlashcardsViewProps {
   savedTermIds: string[];
+  customTerms?: GlossaryTerm[];
   masteredIds: string[];
   customCards: CustomFlashcard[];
   onToggleMastered: (cardId: string, mastered: boolean) => void;
@@ -26,6 +27,7 @@ type DeckMode = "saved" | "terms" | "suttas" | "custom";
 
 export function FlashcardsView({
   savedTermIds,
+  customTerms = [],
   masteredIds,
   customCards,
   onToggleMastered,
@@ -36,15 +38,29 @@ export function FlashcardsView({
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
+  const allTerms = useMemo(
+    () => [...customTerms, ...GLOSSARY_TERMS],
+    [customTerms]
+  );
+
+  const savedDeckCount = useMemo(
+    () =>
+      allTerms.filter((t) => Boolean(t.isCustom) || savedTermIds.includes(t.id))
+        .length,
+    [allTerms, savedTermIds]
+  );
+
   const cards: FlashcardItem[] = useMemo(() => {
     if (deckMode === "custom") {
       return customCards.map((c) => ({
         id: c.id,
-        kicker: "Thẻ tạo từ Phòng học 1:1",
+        kicker: c.id.startsWith("card-from-")
+          ? "Thẻ chuyển từ Sổ tay"
+          : "Thẻ tự tạo",
         frontTitle: c.front,
         frontHint: c.hint,
         backMain: c.back,
-        backSub: "Lời chia sẻ riêng bạn đã lưu để ôn nhẹ nhàng.",
+        backSub: "Lời ghi nhớ riêng bạn đã lưu để ôn nhẹ nhàng.",
         isCustom: true,
       }));
     }
@@ -62,18 +78,24 @@ export function FlashcardsView({
 
     const base =
       deckMode === "saved"
-        ? GLOSSARY_TERMS.filter((t) => savedTermIds.includes(t.id))
-        : GLOSSARY_TERMS;
+        ? allTerms.filter(
+            (t) => Boolean(t.isCustom) || savedTermIds.includes(t.id)
+          )
+        : allTerms;
 
     return base.map((t) => ({
       id: `term-${t.id}`,
-      kicker: t.category,
+      kicker: t.isCustom ? `${t.category} · Tự thêm` : t.category,
       frontTitle: t.termVi,
       frontHint: [t.pali, t.hanViet].filter(Boolean).join(" · "),
       backMain: t.shortDef,
-      backSub: `Ví dụ: ${t.dailyExample}`,
+      backSub: t.dailyExample
+        ? `Ví dụ: ${t.dailyExample}`
+        : t.plainExplanation && t.plainExplanation !== t.shortDef
+        ? t.plainExplanation
+        : "Thuật ngữ tự thêm từ bài đọc.",
     }));
-  }, [deckMode, savedTermIds, customCards]);
+  }, [deckMode, allTerms, savedTermIds, customCards]);
 
   const orderedCards = useMemo(() => {
     if (!gentleOnly) return cards;
@@ -132,10 +154,10 @@ export function FlashcardsView({
         <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start max-w-full overflow-x-auto">
           {(
             [
-              ["terms", `Thuật ngữ (${GLOSSARY_TERMS.length})`],
-              ["saved", `Đã lưu (${savedTermIds.length})`],
+              ["terms", `Thuật ngữ (${allTerms.length})`],
+              ["saved", `Đã lưu (${savedDeckCount})`],
               ["suttas", `Ý chính kinh (${SUTTA_LESSONS.length})`],
-              ["custom", `Từ Thầy 1:1 (${customCards.length})`],
+              ["custom", `Tự tạo (${customCards.length})`],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -182,8 +204,8 @@ export function FlashcardsView({
           </p>
           <p className="text-sm text-[#5c5952] dark:text-[#a8a49c]">
             {deckMode === "custom"
-              ? "Trong phòng Học 1:1, bạn có thể bấm “Tạo thẻ Flashcard” dưới mỗi lời giảng của Thầy."
-              : "Hãy bấm biểu tượng lưu ở mục Từ điển hoặc chuyển sang bộ “Thuật ngữ”."}
+              ? "Trong Sổ tay hoặc Phòng học 1:1, bạn có thể bấm nút tạo thẻ Flashcard ở từng ghi chú."
+              : "Hãy bấm lưu ở mục Từ điển hoặc chuyển sang bộ “Thuật ngữ”."}
           </p>
         </div>
       ) : (

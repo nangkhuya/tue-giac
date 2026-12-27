@@ -34,7 +34,10 @@ import {
   ReadingPreferences,
   SuttaLesson,
 } from "../types/dharma";
-import { InteractiveGlossaryText } from "./InteractiveGlossaryText";
+import {
+  InteractiveGlossaryText,
+  SavedPassageNote,
+} from "./InteractiveGlossaryText";
 import { QuoteCardModal } from "./QuoteCardModal";
 import {
   isBrowserSpeechSupported,
@@ -51,6 +54,8 @@ interface SuttaReaderProps {
   focusMode: boolean;
   savedTermIds: string[];
   lessonNote: LessonMarginNote;
+  savedPassageNotes?: SavedPassageNote[];
+  onOpenJournal?: () => void;
   onToggleFontSize: () => void;
   onToggleFocusMode: () => void;
   onToggleSaveTerm: (termId: string) => void;
@@ -87,6 +92,8 @@ export function SuttaReader({
   focusMode,
   savedTermIds,
   lessonNote,
+  savedPassageNotes = [],
+  onOpenJournal,
   onToggleFocusMode,
   onToggleSaveTerm,
   onSaveLessonNote,
@@ -926,7 +933,12 @@ export function SuttaReader({
               Tóm tắt cốt lõi
             </h2>
             <p className={`prose-reading text-[#1e1d1a] dark:text-[#ece8e1] ${bodySizeClass}`}>
-              <InteractiveGlossaryText text={lesson.summary} termIds={lesson.termIds} />
+              <InteractiveGlossaryText
+                text={lesson.summary}
+                termIds={lesson.termIds}
+                savedNotes={savedPassageNotes}
+                onOpenJournal={onOpenJournal}
+              />
             </p>
           </section>
 
@@ -1291,7 +1303,12 @@ export function SuttaReader({
                         : `text-[17px] ${leadingClass}`
                     }`}
                   >
-                    “<InteractiveGlossaryText text={lesson.excerptVi} termIds={lesson.termIds} />”
+                    “<InteractiveGlossaryText
+                      text={lesson.excerptVi}
+                      termIds={lesson.termIds}
+                      savedNotes={savedPassageNotes}
+                      onOpenJournal={onOpenJournal}
+                    />”
                   </blockquote>
                 </div>
                 <div className="space-y-2">
@@ -1302,7 +1319,12 @@ export function SuttaReader({
                   </p>
                   {lesson.excerptPali && (
                     <p className="font-serif italic text-[15px] leading-relaxed text-[#2b2926] dark:text-[#dbd6ce] whitespace-pre-line">
-                      {lesson.excerptPali}
+                      <InteractiveGlossaryText
+                        text={lesson.excerptPali}
+                        savedNotes={savedPassageNotes}
+                        onOpenJournal={onOpenJournal}
+                        plainOnly
+                      />
                     </p>
                   )}
                   {PALI_COMPARISON_NOTES[lesson.id] && (
@@ -1329,11 +1351,24 @@ export function SuttaReader({
                       : `text-[18px] ${leadingClass}`
                   }`}
                 >
-                  “<InteractiveGlossaryText text={lesson.excerptVi} termIds={lesson.termIds} />”
+                  “<InteractiveGlossaryText
+                    text={lesson.excerptVi}
+                    termIds={lesson.termIds}
+                    savedNotes={savedPassageNotes}
+                    onOpenJournal={onOpenJournal}
+                  />”
                 </blockquote>
                 {lesson.excerptPali && (
                   <p className="text-xs sm:text-[13px] font-serif text-[#5c5952] dark:text-[#9c9890] leading-relaxed max-w-[65ch]">
-                    Nguyên văn Pāli trích yếu: <em>{lesson.excerptPali}</em>
+                    Nguyên văn Pāli trích yếu:{" "}
+                    <em>
+                      <InteractiveGlossaryText
+                        text={lesson.excerptPali}
+                        savedNotes={savedPassageNotes}
+                        onOpenJournal={onOpenJournal}
+                        plainOnly
+                      />
+                    </em>
                   </p>
                 )}
               </>
@@ -1404,7 +1439,12 @@ export function SuttaReader({
                       <p
                         className={`prose-reading text-[#2b2926] dark:text-[#dbd6ce] ${bodySizeClass}`}
                       >
-                        <InteractiveGlossaryText text={para} termIds={lesson.termIds} />
+                        <InteractiveGlossaryText
+                          text={para}
+                          termIds={lesson.termIds}
+                          savedNotes={savedPassageNotes}
+                          onOpenJournal={onOpenJournal}
+                        />
                         <span className="inline-flex items-center gap-1 ml-2 align-middle no-justify">
                           <button
                             type="button"

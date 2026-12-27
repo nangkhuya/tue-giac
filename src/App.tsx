@@ -1005,6 +1005,15 @@ export default function App() {
     }));
   };
 
+  const handleUpdateCustomTerm = (updated: GlossaryTerm) => {
+    setProgress((prev) => ({
+      ...prev,
+      customTerms: (prev.customTerms || []).map((t) =>
+        t.id === updated.id ? updated : t
+      ),
+    }));
+  };
+
   const handleSaveLessonNote = async (
     lessonId: string,
     nextNote: LessonMarginNote
@@ -1571,6 +1580,18 @@ export default function App() {
                 notes: {},
               }
             }
+            savedPassageNotes={progress.journalEntries
+              .filter(
+                (e) => e.type === "quote" && e.suttaId === activeLesson.id
+              )
+              .map((e) => ({
+                id: e.id,
+                snippet: e.content,
+                title: e.title,
+                note: e.application,
+                date: e.date,
+              }))}
+            onOpenJournal={() => handleNavigate("journal")}
             onToggleFontSize={handleToggleFontSize}
             onToggleFocusMode={() => setFocusMode((f) => !f)}
             onToggleSaveTerm={handleToggleSaveTerm}
@@ -1646,6 +1667,7 @@ export default function App() {
             savedTermIds={progress.savedTermIds}
             customTerms={progress.customTerms || []}
             onToggleSaveTerm={handleToggleSaveTerm}
+            onUpdateCustomTerm={handleUpdateCustomTerm}
             onDeleteCustomTerm={handleDeleteCustomTerm}
             onOpenLesson={handleOpenLesson}
             externalQuery={pageSearchQueries.glossary || ""}
@@ -1657,6 +1679,7 @@ export default function App() {
           <ReviewHubView
             completedSuttaIds={progress.completedSuttaIds}
             savedTermIds={progress.savedTermIds}
+            customTerms={progress.customTerms || []}
             flashcardMasteredIds={progress.flashcardMasteredIds}
             customCards={progress.customCards}
             attempts={progress.quizAttempts}
@@ -1681,6 +1704,7 @@ export default function App() {
             onUpdateEntry={(id, patch) => void handleUpdateJournalEntry(id, patch)}
             onDeleteEntry={(id) => void handleDeleteEntry(id)}
             onSaveMood={(mood, note) => void handleSaveMood(mood, note)}
+            onCreateCustomCard={(c) => void handleCreateCustomCard(c)}
             onOpenLesson={handleOpenLesson}
             externalQuery={pageSearchQueries.journal || ""}
             onClearExternalQuery={() =>
