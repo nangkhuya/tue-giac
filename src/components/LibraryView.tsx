@@ -869,7 +869,7 @@ export function LibraryView({
 
                   <div className="relative min-w-0">
                     <select
-                      aria-label="Lọc theo kinh điển gốc"
+                      aria-label="Lọc theo kinh điển"
                       value={canonFilter}
                       onChange={(e) => setCanonFilter(e.target.value as CanonFilter)}
                       className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
@@ -878,7 +878,7 @@ export function LibraryView({
                           : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
                       }`}
                     >
-                      <option value="all">Kinh điển gốc ({canonCounts.all})</option>
+                      <option value="all">Kinh điển ({canonCounts.all})</option>
                       <optgroup label="Tam tạng Pāli (Nikāya)">
                         <option value="dn">Trường Bộ · DN ({canonCounts.dn})</option>
                         <option value="mn">Trung Bộ · MN ({canonCounts.mn})</option>
@@ -948,11 +948,11 @@ export function LibraryView({
                       type="button"
                       disabled={filtered.length === 0}
                       onClick={() => onStartPodcast(filtered, 0)}
-                      title="Nghe nối tiếp (Podcast tối)"
-                      className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+                      title="Nghe nối tiếp"
+                      aria-label="Nghe nối tiếp"
+                      className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] disabled:opacity-50 shrink-0 cursor-pointer transition-colors"
                     >
-                      <Headphones className="w-3.5 h-3.5" />
-                      <span>Nghe tối</span>
+                      <Headphones className="w-4 h-4" />
                     </button>
 
                     <button
