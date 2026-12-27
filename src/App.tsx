@@ -28,7 +28,6 @@ import { JournalView } from "./components/JournalView";
 import { GlobalSearchModal } from "./components/GlobalSearchModal";
 import { GlobalSelectionAnnotator } from "./components/GlobalSelectionAnnotator";
 import { OfflineIndicator } from "./components/OfflineIndicator";
-import { PodcastPlayerBar } from "./components/PodcastPlayerBar";
 import { MeditationBellModal } from "./components/MeditationBellModal";
 import { QuickCalmModal } from "./components/QuickCalmModal";
 import { ReadingComfortModal } from "./components/ReadingComfortModal";
@@ -81,10 +80,6 @@ export default function App() {
   const [showBell, setShowBell] = useState(false);
   const [showComfort, setShowComfort] = useState(false);
   const [hideBottomNav, setHideBottomNav] = useState(false);
-  const [podcastQueue, setPodcastQueue] = useState<{
-    playlist: SuttaLesson[];
-    startIndex: number;
-  } | null>(null);
 
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -1517,11 +1512,7 @@ export default function App() {
     <div
       className={`min-h-screen flex flex-col md:flex-row bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] ${
         hideChrome
-          ? podcastQueue
-            ? "pb-28"
-            : ""
-          : podcastQueue
-          ? "pb-[calc(11.5rem+env(safe-area-inset-bottom))] md:pb-24"
+          ? ""
           : "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
       }`}
     >
@@ -1636,9 +1627,6 @@ export default function App() {
             favoritePodcastIds={progress.favoritePodcastIds}
             initialTheme={libraryTheme}
             onOpenLesson={handleOpenLesson}
-            onStartPodcast={(playlist, startIndex) =>
-              setPodcastQueue({ playlist, startIndex })
-            }
             onToggleFavoritePodcast={handleToggleFavoritePodcast}
             onSaveFamilyNote={handleSaveFamilyNote}
             externalQuery={pageSearchQueries.library || ""}
@@ -1776,18 +1764,6 @@ export default function App() {
         <MeditationBellModal
           onClose={() => setShowBell(false)}
           onLogSession={handleLogMeditation}
-        />
-      )}
-
-      {podcastQueue && (
-        <PodcastPlayerBar
-          playlist={podcastQueue.playlist}
-          startIndex={podcastQueue.startIndex}
-          favoriteIds={progress.favoritePodcastIds}
-          hasBottomNav={!hideChrome}
-          onToggleFavorite={handleToggleFavoritePodcast}
-          onClose={() => setPodcastQueue(null)}
-          onOpenLesson={handleOpenLesson}
         />
       )}
 

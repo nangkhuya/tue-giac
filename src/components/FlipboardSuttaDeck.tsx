@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Headphones,
   Heart,
 } from "lucide-react";
 import { getConfidenceTone, getLessonAcademicMeta } from "../data/academicSources";
@@ -25,7 +24,6 @@ interface FlipboardSuttaDeckProps {
   favoritePodcastIds: string[];
   resetKey: string;
   onOpenLesson: (lesson: SuttaLesson) => void;
-  onStartPodcast: (lessons: SuttaLesson[], startIndex: number) => void;
   onToggleFavoritePodcast?: (lessonId: string) => void;
 }
 
@@ -35,7 +33,6 @@ export function FlipboardSuttaDeck({
   favoritePodcastIds,
   resetKey,
   onOpenLesson,
-  onStartPodcast,
   onToggleFavoritePodcast,
 }: FlipboardSuttaDeckProps) {
   const [index, setIndex] = useState(0);
@@ -283,7 +280,7 @@ export function FlipboardSuttaDeck({
                       aria-label={
                         isFav
                           ? `Bỏ yêu thích bài ${lesson.title}`
-                          : `Lưu bài ${lesson.title} vào nghe yêu thích`
+                          : `Lưu bài ${lesson.title} vào yêu thích`
                       }
                       className={`h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#e4dfd6] dark:border-[#343934] transition-colors cursor-pointer ${
                         isFav
@@ -297,15 +294,6 @@ export function FlipboardSuttaDeck({
                       />
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => onStartPodcast(lessons, safeIndex)}
-                    title={`Nghe bài ${lesson.title}`}
-                    aria-label={`Nghe bài ${lesson.title}`}
-                    className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#e4dfd6] dark:border-[#343934] text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
-                  >
-                    <Headphones className="w-4 h-4" />
-                  </button>
                 </div>
 
                 <button

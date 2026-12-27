@@ -9,15 +9,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Headphones,
   Heart,
   LayoutGrid,
   List,
-  Loader2,
   Lock,
-  Pause,
-  Play,
-  Square,
   Unlock,
   X,
 } from "lucide-react";
@@ -35,13 +30,6 @@ import {
 } from "../types/dharma";
 import { FlipboardSuttaDeck } from "./FlipboardSuttaDeck";
 import { SafeImage } from "./SafeImage";
-import {
-  isBrowserSpeechSupported,
-  pauseBrowserSpeech,
-  resumeBrowserSpeech,
-  speakWithBrowser,
-  stopBrowserSpeech,
-} from "../utils/browserSpeech";
 
 function getLessonTradition(lesson: SuttaLesson): Exclude<TraditionFilter, "all"> {
   if (lesson.id === "truc-lam-cu-tran" || lesson.id === "vn-heritage-overview") {
@@ -127,14 +115,11 @@ function matchesCanonFilter(lesson: SuttaLesson, canon: CanonFilter): boolean {
   }
 }
 
-type StoryVoice = "Kore" | "Charon" | "Zephyr";
-
 interface LibraryViewProps {
   completedIds: string[];
   favoritePodcastIds?: string[];
   initialTheme: ThemeId | "all";
   onOpenLesson: (lesson: SuttaLesson) => void;
-  onStartPodcast: (lessons: SuttaLesson[], startIndex: number) => void;
   onToggleFavoritePodcast?: (lessonId: string) => void;
   onSaveFamilyNote?: (title: string, content: string, prompt: string) => void;
   externalQuery?: string;
@@ -246,7 +231,6 @@ export function LibraryView({
   favoritePodcastIds = [],
   initialTheme,
   onOpenLesson,
-  onStartPodcast,
   onToggleFavoritePodcast,
   onSaveFamilyNote,
   externalQuery = "",
@@ -267,16 +251,6 @@ export function LibraryView({
   const [canonFilter, setCanonFilter] = useState<CanonFilter>("all");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [activeStory, setActiveStory] = useState<FamilyStory | null>(null);
-
-  // Story TTS read-aloud state
-  const [storyVoice, setStoryVoice] = useState<StoryVoice>("Kore");
-  const [storyRate, setStoryRate] = useState(0.95);
-  const [storyAudioLoading, setStoryAudioLoading] = useState(false);
-  const [storyAudioPlaying, setStoryAudioPlaying] = useState(false);
-  const [storyAudioError, setStoryAudioError] = useState<string | null>(null);
-  const [storyUsingBrowser, setStoryUsingBrowser] = useState(false);
-  const storyAudioRef = useRef<HTMLAudioElement | null>(null);
-  const storyAudioUrlRef = useRef<string | null>(null);
 
   // Family discussion reflection state
   const [familyNote, setFamilyNote] = useState("");
@@ -304,32 +278,6 @@ export function LibraryView({
     }
   };
 
-  const stopStoryAudio = () => {
-    if (storyAudioRef.current) {
-      storyAudioRef.current.pause();
-      storyAudioRef.current = null;
-    }
-    stopBrowserSpeech();
-    setStoryUsingBrowser(false);
-    setStoryAudioPlaying(false);
-  };
-
-  useEffect(() => {
-    return () => {
-      stopStoryAudio();
-      if (storyAudioUrlRef.current) {
-        URL.revokeObjectURL(storyAudioUrlRef.current);
-        storyAudioUrlRef.current = null;
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (storyAudioRef.current) {
-      storyAudioRef.current.playbackRate = storyRate;
-    }
-  }, [storyRate]);
-
   useEffect(() => {
     if (!viewMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
@@ -352,102 +300,11 @@ export function LibraryView({
   }, [viewMenuOpen]);
 
   const handleCloseStory = () => {
-    stopStoryAudio();
-    if (storyAudioUrlRef.current) {
-      URL.revokeObjectURL(storyAudioUrlRef.current);
-      storyAudioUrlRef.current = null;
-    }
-    setStoryAudioError(null);
     setFamilyNote("");
     setFamilySaved(false);
     setSafeLock(false);
     cancelHoldUnlock();
     setActiveStory(null);
-  };
-
-  const handlePlayStory = async (story: FamilyStory) => {
-    setStoryAudioError(null);
-    if (storyUsingBrowser) {
-      if (storyAudioPlaying) {
-        pauseBrowserSpeech();
-        setStoryAudioPlaying(false);
-      } else {
-        resumeBrowserSpeech();
-        setStoryAudioPlaying(true);
-      }
-      return;
-    }
-    if (storyAudioRef.current && storyAudioPlaying) {
-      storyAudioRef.current.pause();
-      setStoryAudioPlaying(false);
-      return;
-    }
-    if (storyAudioRef.current && !storyAudioPlaying) {
-      await storyAudioRef.current.play().then(() => setStoryAudioPlaying(true));
-      return;
-    }
-
-    setStoryAudioLoading(true);
-    const fullText = `${story.title}. ${story.paragraphs.join(" ")} Bài học nhỏ: ${story.lesson}`;
-    try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: fullText, voice: storyVoice }),
-      });
-      const data = (await res.json()) as {
-        audioBase64?: string;
-        mimeType?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.audioBase64) {
-        setStoryAudioError(data.error || "Chưa tạo được giọng kể chuyện lúc này.");
-        return;
-      }
-      const binary = atob(data.audioBase64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      const blob = new Blob([bytes], { type: data.mimeType || "audio/wav" });
-      if (storyAudioUrlRef.current) URL.revokeObjectURL(storyAudioUrlRef.current);
-      const url = URL.createObjectURL(blob);
-      storyAudioUrlRef.current = url;
-      const audio = new Audio(url);
-      audio.playbackRate = storyRate;
-      audio.onended = () => setStoryAudioPlaying(false);
-      audio.onerror = () => {
-        setStoryAudioPlaying(false);
-        setStoryAudioError("Không phát được âm thanh câu chuyện.");
-      };
-      storyAudioRef.current = audio;
-      setStoryAudioPlaying(true);
-      await audio.play().catch(() => setStoryAudioPlaying(false));
-    } catch {
-      setStoryAudioError("Chưa kết nối được máy chủ giọng đọc. Bạn kiểm tra mạng nhé.");
-    } finally {
-      setStoryAudioLoading(false);
-    }
-  };
-
-  const handlePlayStoryBrowserSpeech = (story: FamilyStory) => {
-    stopStoryAudio();
-    setStoryAudioError(null);
-    const fullText = `${story.title}. ${story.paragraphs.join(" ")} Bài học nhỏ: ${story.lesson}`;
-    setStoryUsingBrowser(true);
-    setStoryAudioPlaying(true);
-    speakWithBrowser(fullText, {
-      rate: storyRate,
-      onEnd: () => {
-        setStoryUsingBrowser(false);
-        setStoryAudioPlaying(false);
-      },
-      onError: (msg) => {
-        setStoryUsingBrowser(false);
-        setStoryAudioPlaying(false);
-        setStoryAudioError(msg);
-      },
-    });
   };
 
   const canonCounts = useMemo(() => {
@@ -594,7 +451,7 @@ export function LibraryView({
         </div>
       </div>
 
-      {/* Story detail reader with ink illustration, Vietnamese TTS audio & family discussion */}
+      {/* Story detail reader with ink illustration & family discussion */}
       {activeStory ? (
         <article className="max-w-[760px] mx-auto overflow-hidden rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c]">
           {activeStory.imageUrl && (
@@ -649,101 +506,7 @@ export function LibraryView({
                   </button>
                 </div>
               )}
-
-              <div className="flex flex-wrap items-start gap-2">
-                <SearchableSelect
-                  value={storyVoice}
-                  ariaLabel="Chọn giọng kể chuyện"
-                  searchable={false}
-                  showClear={false}
-                  size="xs"
-                  className="w-36"
-                  onChange={(val) => {
-                    stopStoryAudio();
-                    if (storyAudioUrlRef.current) {
-                      URL.revokeObjectURL(storyAudioUrlRef.current);
-                      storyAudioUrlRef.current = null;
-                    }
-                    setStoryVoice(val as StoryVoice);
-                  }}
-                  options={[
-                    { value: "Kore", label: "Giọng ấm dịu" },
-                    { value: "Charon", label: "Giọng trầm tĩnh" },
-                    { value: "Zephyr", label: "Giọng sáng nhẹ" },
-                  ]}
-                />
-                <SearchableSelect
-                  value={String(storyRate)}
-                  ariaLabel="Chọn tốc độ kể chuyện"
-                  searchable={false}
-                  showClear={false}
-                  mono
-                  size="xs"
-                  className="w-24"
-                  onChange={(val) => setStoryRate(Number(val))}
-                  options={[
-                    { value: "0.85", label: "0.85x" },
-                    { value: "0.95", label: "0.95x" },
-                    { value: "1.05", label: "1.05x" },
-                  ]}
-                />
-                <button
-                  type="button"
-                  disabled={storyAudioLoading}
-                  onClick={() => void handlePlayStory(activeStory)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer disabled:opacity-60"
-                >
-                  {storyAudioLoading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : storyAudioPlaying ? (
-                    <Pause className="w-3.5 h-3.5" />
-                  ) : (
-                    <Play className="w-3.5 h-3.5" />
-                  )}
-                  <span>
-                    {storyAudioLoading
-                      ? "Đang chuẩn bị..."
-                      : storyAudioPlaying
-                      ? "Tạm dừng"
-                      : "Nghe kể chuyện"}
-                  </span>
-                </button>
-                {(storyAudioRef.current || storyUsingBrowser) && (
-                  <button
-                    type="button"
-                    onClick={stopStoryAudio}
-                    aria-label="Dừng nghe"
-                    className="p-1.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] cursor-pointer"
-                  >
-                    <Square className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
             </div>
-
-            {storyUsingBrowser && (
-              <p className="text-[11px] text-[#5c5952] dark:text-[#a8a49c] no-justify">
-                Đang kể bằng giọng đọc trình duyệt (vi-VN).
-              </p>
-            )}
-
-            {storyAudioError && (
-              <div role="alert" className="space-y-1.5">
-                <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] no-justify">
-                  {storyAudioError}
-                </p>
-                {isBrowserSpeechSupported() && (
-                  <button
-                    type="button"
-                    onClick={() => handlePlayStoryBrowserSpeech(activeStory)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#1f4a3c]/40 dark:border-[#89bda8]/40 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/10 cursor-pointer"
-                  >
-                    <Headphones className="w-3.5 h-3.5" />
-                    <span>Nghe bằng giọng trình duyệt</span>
-                  </button>
-                )}
-              </div>
-            )}
 
             <header className="space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
               <p className="text-xs text-[#8a6a33] dark:text-[#c9a96e] font-medium no-justify">
@@ -828,7 +591,6 @@ export function LibraryView({
                 <button
                   type="button"
                   onClick={() => {
-                    stopStoryAudio();
                     const found = SUTTA_LESSONS.find(
                       (s) => s.id === activeStory.relatedSuttaId
                     );
@@ -995,17 +757,6 @@ export function LibraryView({
                         <span className="tabular-nums">{favoritePodcastIds.length}</span>
                       </button>
                     )}
-
-                    <button
-                      type="button"
-                      disabled={filtered.length === 0}
-                      onClick={() => onStartPodcast(filtered, 0)}
-                      title="Nghe nối tiếp"
-                      aria-label="Nghe nối tiếp"
-                      className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] disabled:opacity-50 shrink-0 cursor-pointer transition-colors"
-                    >
-                      <Headphones className="w-4 h-4" />
-                    </button>
 
                     <div ref={viewMenuRef} className="relative">
                       <button
@@ -1242,8 +993,6 @@ export function LibraryView({
                   key={story.id}
                   type="button"
                   onClick={() => {
-                    stopStoryAudio();
-                    setStoryAudioError(null);
                     setFamilySaved(false);
                     setActiveStory(story);
                   }}
@@ -1276,10 +1025,9 @@ export function LibraryView({
                     </p>
                     <div className="mt-auto pt-2.5 border-t border-[#e4dfd6]/70 dark:border-[#2a2f2b] flex items-center justify-between text-[13px] font-medium text-[#1f4a3c] dark:text-[#89bda8]">
                       <span className="inline-flex items-center gap-1">
-                        <span>Đọc & nghe</span>
+                        <span>Đọc chuyện</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
-                      <Headphones className="w-3.5 h-3.5 opacity-75" />
                     </div>
                   </div>
                 </button>
@@ -1363,7 +1111,7 @@ export function LibraryView({
                         <button
                           type="button"
                           onClick={() => onToggleFavoritePodcast(lesson.id)}
-                          aria-label="Yêu thích nghe"
+                          aria-label="Yêu thích"
                           className={`p-1 rounded cursor-pointer ${
                             favoritePodcastIds.includes(lesson.id)
                               ? "text-[#9c4c38] dark:text-[#d88f7a]"
@@ -1380,14 +1128,6 @@ export function LibraryView({
                           />
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => onStartPodcast(filtered, idx)}
-                        aria-label={`Nghe bài ${lesson.title}`}
-                        className="p-1 text-[#5c5952] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
-                      >
-                        <Headphones className="w-3.5 h-3.5" />
-                      </button>
                     </div>
                   </div>
                 );
@@ -1407,7 +1147,6 @@ export function LibraryView({
               favoritePodcastIds={favoritePodcastIds}
               resetKey={`flip-${query}-${levelFilter}-${traditionFilter}-${canonFilter}-${themeFilter}-${onlyFavorites}`}
               onOpenLesson={onOpenLesson}
-              onStartPodcast={onStartPodcast}
               onToggleFavoritePodcast={onToggleFavoritePodcast}
             />
           ) : (
@@ -1416,7 +1155,7 @@ export function LibraryView({
               resetKey={`suttas-${query}-${levelFilter}-${traditionFilter}-${canonFilter}-${themeFilter}-${onlyFavorites}`}
               label="Thanh trượt thẻ bài kinh"
             >
-              {filtered.map((lesson, idx) => {
+              {filtered.map((lesson) => {
                 const done = completedIds.includes(lesson.id);
                 const isFav = favoritePodcastIds.includes(lesson.id);
                 return (
@@ -1507,7 +1246,7 @@ export function LibraryView({
                             aria-label={
                               isFav
                                 ? `Bỏ yêu thích bài ${lesson.title}`
-                                : `Lưu bài ${lesson.title} vào nghe yêu thích`
+                                : `Lưu bài ${lesson.title} vào yêu thích`
                             }
                             className={`w-8 h-8 inline-flex items-center justify-center rounded-md cursor-pointer transition-colors hover:bg-[#f2efe9] dark:hover:bg-[#232724] ${
                               isFav
@@ -1521,15 +1260,6 @@ export function LibraryView({
                             />
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => onStartPodcast(filtered, idx)}
-                          aria-label={`Nghe nối tiếp từ bài ${lesson.title}`}
-                          title="Nghe nối tiếp"
-                          className="w-8 h-8 inline-flex items-center justify-center rounded-md text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f2efe9] dark:hover:bg-[#232724] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer transition-colors"
-                        >
-                          <Headphones className="w-3.5 h-3.5" />
-                        </button>
                         <button
                           type="button"
                           onClick={() => onOpenLesson(lesson)}

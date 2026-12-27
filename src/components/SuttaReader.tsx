@@ -14,12 +14,9 @@ import {
   Highlighter,
   Image as ImageIcon,
   List,
-  Loader2,
   Maximize2,
   MessageSquarePlus,
   Minimize2,
-  Square,
-  Volume2,
   X,
 } from "lucide-react";
 import { getConfidenceTone, getLessonAcademicMeta } from "../data/academicSources";
@@ -28,7 +25,6 @@ import { HAN_PALI_COMPARISONS } from "../data/hanPaliComparisons";
 import { PALI_COMPARISON_NOTES } from "../data/paliNotes";
 import { SUTTA_LESSONS } from "../data/suttas";
 import { TRANSLATION_COMPARISONS } from "../data/translationComparisons";
-import { SearchableSelect } from "./SearchableSelect";
 import {
   GlossaryTerm,
   LessonMarginNote,
@@ -40,11 +36,6 @@ import {
   SavedPassageNote,
 } from "./InteractiveGlossaryText";
 import { QuoteCardModal } from "./QuoteCardModal";
-import {
-  isBrowserSpeechSupported,
-  speakWithBrowser,
-  stopBrowserSpeech,
-} from "../utils/browserSpeech";
 
 interface SuttaReaderProps {
   lesson: SuttaLesson;
@@ -68,21 +59,6 @@ interface SuttaReaderProps {
   onOpenLesson: (lesson: SuttaLesson) => void;
   onAskTeacher: (prompt: string) => void;
 }
-
-type AudioSection = "excerpt" | "lecture";
-type VoiceId = "Kore" | "Charon" | "Zephyr";
-
-const VOICE_OPTIONS: { id: VoiceId; label: string }[] = [
-  { id: "Kore", label: "Giọng ấm dịu" },
-  { id: "Charon", label: "Giọng trầm tĩnh" },
-  { id: "Zephyr", label: "Giọng sáng nhẹ" },
-];
-
-const SPEED_OPTIONS: { value: number; label: string }[] = [
-  { value: 0.85, label: "0.85x" },
-  { value: 1.0, label: "1.0x" },
-  { value: 1.2, label: "1.2x" },
-];
 
 export function SuttaReader({
   lesson,
@@ -179,29 +155,7 @@ export function SuttaReader({
   const [compareMenuOpen, setCompareMenuOpen] = useState(false);
   const compareMenuRef = useRef<HTMLDivElement | null>(null);
   const [showQuoteCard, setShowQuoteCard] = useState(false);
-
-  // Vietnamese Audio Reading
-  const [voice, setVoice] = useState<VoiceId>("Kore");
-  const [playbackRate, setPlaybackRate] = useState<number>(1.0);
-  const [loadingAudio, setLoadingAudio] = useState<AudioSection | null>(null);
-  const [playingSection, setPlayingSection] = useState<AudioSection | null>(null);
-  const [audioError, setAudioError] = useState<string | null>(null);
-  const [failedAudioSection, setFailedAudioSection] =
-    useState<AudioSection | null>(null);
-  const [usingBrowserSpeech, setUsingBrowserSpeech] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioCacheRef = useRef<Map<string, string>>(new Map());
-
-  const stopAudio = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
-    }
-    stopBrowserSpeech();
-    setUsingBrowserSpeech(false);
-    setPlayingSection(null);
-  };
+  const [sourcesOpen, setSourcesOpen] = useState(false);
 
   useEffect(() => {
     setNote("");
@@ -225,29 +179,8 @@ export function SuttaReader({
       )
     );
     setShowQuoteCard(false);
-    setAudioError(null);
-    setFailedAudioSection(null);
-    stopAudio();
+    setSourcesOpen(false);
   }, [lesson.id, lesson.excerptPali]);
-
-  // Apply speed changes immediately while playing
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = playbackRate;
-    }
-  }, [playbackRate]);
-
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      stopBrowserSpeech();
-      audioCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
-      audioCacheRef.current.clear();
-    };
-  }, []);
 
   // Laptop reading keyboard shortcuts: F toggles focus mode, Esc exits modal/focus mode
   useEffect(() => {
@@ -278,109 +211,6 @@ export function SuttaReader({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [activeTerm, focusMode, onToggleFocusMode]);
-
-  const playSection = async (section: AudioSection) => {
-    if (playingSection === section) {
-      stopAudio();
-      return;
-    }
-
-    stopAudio();
-    setAudioError(null);
-    setFailedAudioSection(null);
-
-    const cacheKey = `${lesson.id}:${section}:${voice}`;
-    const cachedUrl = audioCacheRef.current.get(cacheKey);
-    if (cachedUrl) {
-      const audio = new Audio(cachedUrl);
-      audio.playbackRate = playbackRate;
-      audioRef.current = audio;
-      setPlayingSection(section);
-      audio.onended = () => setPlayingSection(null);
-      audio.onerror = () => {
-        setPlayingSection(null);
-        setAudioError("Không thể phát âm thanh trên thiết bị này.");
-      };
-      await audio.play().catch(() => setPlayingSection(null));
-      return;
-    }
-
-    const textToRead =
-      section === "excerpt"
-        ? `${lesson.title}. Tóm tắt cốt lõi: ${lesson.summary}. Trích yếu lời kinh: ${lesson.excerptVi}`
-        : `Giải thích bài ${lesson.title}. ${lesson.teacherExplanation.join(" ")} Bài thực tập hôm nay: ${lesson.dailyPractice.title}. ${lesson.dailyPractice.steps.join(" ")}`;
-
-    setLoadingAudio(section);
-    try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: textToRead, voice }),
-      });
-
-      const data = (await res.json()) as {
-        audioBase64?: string;
-        mimeType?: string;
-        error?: string;
-      };
-
-      if (!res.ok || !data.audioBase64) {
-        setFailedAudioSection(section);
-        setAudioError(
-          data.error || "Chưa tạo được giọng đọc cho phần này. Bạn thử lại nhé."
-        );
-        return;
-      }
-
-      const binary = atob(data.audioBase64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      const blob = new Blob([bytes], { type: data.mimeType || "audio/wav" });
-      const url = URL.createObjectURL(blob);
-      audioCacheRef.current.set(cacheKey, url);
-
-      const audio = new Audio(url);
-      audio.playbackRate = playbackRate;
-      audioRef.current = audio;
-      setPlayingSection(section);
-      audio.onended = () => setPlayingSection(null);
-      audio.onerror = () => {
-        setPlayingSection(null);
-        setAudioError("Không thể phát đoạn âm thanh này.");
-      };
-      await audio.play().catch(() => setPlayingSection(null));
-    } catch {
-      setFailedAudioSection(section);
-      setAudioError("Kết nối tạm gián đoạn khi tải giọng đọc tiếng Việt.");
-    } finally {
-      setLoadingAudio(null);
-    }
-  };
-
-  const playSectionWithBrowserSpeech = (section: AudioSection) => {
-    stopAudio();
-    setAudioError(null);
-    const textToRead =
-      section === "excerpt"
-        ? `${lesson.title}. Tóm tắt cốt lõi: ${lesson.summary}. Trích yếu lời kinh: ${lesson.excerptVi}`
-        : `Giải thích bài ${lesson.title}. ${lesson.teacherExplanation.join(" ")} Bài thực tập hôm nay: ${lesson.dailyPractice.title}. ${lesson.dailyPractice.steps.join(" ")}`;
-    setUsingBrowserSpeech(true);
-    setPlayingSection(section);
-    speakWithBrowser(textToRead, {
-      rate: playbackRate,
-      onEnd: () => {
-        setUsingBrowserSpeech(false);
-        setPlayingSection(null);
-      },
-      onError: (msg) => {
-        setUsingBrowserSpeech(false);
-        setPlayingSection(null);
-        setAudioError(msg);
-      },
-    });
-  };
 
   const handleToggleHighlight = (key: string, text: string) => {
     const exists = lessonNote.highlights.includes(key);
@@ -712,126 +542,6 @@ export function SuttaReader({
             <p className="text-sm text-[#5c5952] dark:text-[#9c9890] italic">
               {lesson.paliTitle} — {lesson.collection}
             </p>
-
-            {/* Single-row Audio Bar (2 play buttons + 2 compact menu buttons) */}
-            <div className="p-2 sm:p-2.5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-2">
-              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
-                <button
-                  type="button"
-                  disabled={loadingAudio !== null}
-                  onClick={() => playSection("excerpt")}
-                  title="Nghe tóm tắt & lời kinh"
-                  className={`inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${
-                    playingSection === "excerpt"
-                      ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
-                      : "border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]"
-                  }`}
-                >
-                  {loadingAudio === "excerpt" ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  ) : playingSection === "excerpt" ? (
-                    <Square className="w-3 h-3 fill-current shrink-0" />
-                  ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
-                  )}
-                  <span className="sm:hidden">
-                    {playingSection === "excerpt" ? "Dừng" : "Lời kinh"}
-                  </span>
-                  <span className="hidden sm:inline">
-                    {playingSection === "excerpt"
-                      ? "Dừng lời kinh"
-                      : "Tóm tắt & lời kinh"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={loadingAudio !== null}
-                  onClick={() => playSection("lecture")}
-                  title="Nghe bài giảng & thực tập"
-                  className={`inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${
-                    playingSection === "lecture"
-                      ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
-                      : "border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]"
-                  }`}
-                >
-                  {loadingAudio === "lecture" ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  ) : playingSection === "lecture" ? (
-                    <Square className="w-3 h-3 fill-current shrink-0" />
-                  ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
-                  )}
-                  <span className="sm:hidden">
-                    {playingSection === "lecture" ? "Dừng" : "Bài giảng"}
-                  </span>
-                  <span className="hidden sm:inline">
-                    {playingSection === "lecture"
-                      ? "Dừng bài giảng"
-                      : "Bài giảng & thực tập"}
-                  </span>
-                </button>
-
-                <SearchableSelect
-                  ariaLabel="Chọn giọng đọc"
-                  value={voice}
-                  searchable={false}
-                  showClear={false}
-                  size="xs"
-                  className="shrink-0 ml-auto w-32 sm:w-36"
-                  onChange={(val) => {
-                    stopAudio();
-                    setVoice(val as VoiceId);
-                  }}
-                  options={VOICE_OPTIONS.map((v) => ({
-                    value: v.id,
-                    label: v.label,
-                  }))}
-                />
-
-                <SearchableSelect
-                  ariaLabel="Chọn tốc độ đọc"
-                  value={String(playbackRate)}
-                  searchable={false}
-                  showClear={false}
-                  mono
-                  align="right"
-                  size="xs"
-                  className="shrink-0 w-24"
-                  onChange={(val) => setPlaybackRate(Number(val))}
-                  options={SPEED_OPTIONS.map((s) => ({
-                    value: String(s.value),
-                    label: s.label,
-                  }))}
-                />
-              </div>
-
-              {usingBrowserSpeech && playingSection && (
-                <p className="text-[11px] text-[#5c5952] dark:text-[#a8a49c] no-justify">
-                  Đang đọc bằng giọng trình duyệt (vi-VN).
-                </p>
-              )}
-
-              {audioError && (
-                <div role="alert" className="space-y-1.5">
-                  <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] no-justify">
-                    {audioError}
-                  </p>
-                  {failedAudioSection && isBrowserSpeechSupported() && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        playSectionWithBrowserSpeech(failedAudioSection)
-                      }
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#1f4a3c]/40 dark:border-[#89bda8]/40 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/10 cursor-pointer"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                      <span>Đọc bằng giọng trình duyệt</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
           </header>
 
           {/* 0. Optional 1-minute quick card + collapsible mini Table of Contents */}
@@ -1743,57 +1453,79 @@ export function SuttaReader({
             return (
               <section
                 id="sec-sources"
-                className="scroll-mt-24 p-5 sm:p-7 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f6f3ed]/75 dark:bg-[#222522] space-y-5"
+                className="scroll-mt-24 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f6f3ed]/75 dark:bg-[#222522] overflow-hidden"
               >
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h2 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
-                        Nguồn dẫn & Mức độ tin cậy học thuật
-                      </h2>
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono tabular-nums font-medium border ${confTone.badge}`}
-                      >
-                        ~{academicMeta.confidencePct}% đồng thuận
+                <button
+                  type="button"
+                  onClick={() => setSourcesOpen((o) => !o)}
+                  aria-expanded={sourcesOpen}
+                  aria-controls="sec-sources-panel"
+                  className="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#ede8df]/55 dark:hover:bg-[#292d29]/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1f4a3c]"
+                >
+                  <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                    <h2 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                      Nguồn dẫn &amp; Mức độ tin cậy học thuật
+                    </h2>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono tabular-nums font-medium border ${confTone.badge}`}
+                    >
+                      ~{academicMeta.confidencePct}% đồng thuận
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#868178] shrink-0 transition-transform duration-200 ${
+                      sourcesOpen ? "rotate-180 text-[#8a6a33] dark:text-[#c9a96e]" : ""
+                    }`}
+                  />
+                </button>
+
+                {sourcesOpen && (
+                <div
+                  id="sec-sources-panel"
+                  className="px-5 sm:px-7 pb-6 pt-1 space-y-5 border-t border-[#e4dfd6] dark:border-[#2e322e]"
+                >
+                  <div className="space-y-3 pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-[11px] font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                        Ước lượng đồng thuận học thuật
                       </span>
+
+                      <button
+                        type="button"
+                        onClick={handleCopyCitation}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        {citationCopied ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                            <span>Đã sao chép</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Sao chép trích dẫn</span>
+                          </>
+                        )}
+                      </button>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handleCopyCitation}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      {citationCopied ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
-                          <span>Đã sao chép</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Sao chép trích dẫn</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Quiet hairline confidence meter */}
-                  <div
-                    role="progressbar"
-                    aria-valuenow={academicMeta.confidencePct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label="Ước lượng mức độ đồng thuận học thuật"
-                    className="h-1 w-full rounded-full bg-[#e4dfd6] dark:bg-[#313631] overflow-hidden"
-                  >
+                    {/* Quiet hairline confidence meter */}
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${confTone.bar}`}
-                      style={{ width: `${academicMeta.confidencePct}%` }}
-                    />
+                      role="progressbar"
+                      aria-valuenow={academicMeta.confidencePct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label="Ước lượng mức độ đồng thuận học thuật"
+                      className="h-1 w-full rounded-full bg-[#e4dfd6] dark:bg-[#313631] overflow-hidden"
+                    >
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${confTone.bar}`}
+                        style={{ width: `${academicMeta.confidencePct}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+                  <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
                   <strong className="text-[#1e1d1a] dark:text-[#d6d1c7]">
                     {academicMeta.confidenceLabel}:
                   </strong>{" "}
@@ -1939,6 +1671,8 @@ export function SuttaReader({
                 <p className="text-[11px] font-mono leading-relaxed text-[#5c5952] dark:text-[#9c9890] pt-2.5 border-t border-[#e4dfd6] dark:border-[#2e322e] no-justify">
                   {academicMeta.citation}
                 </p>
+                </div>
+                )}
               </section>
             );
           })()}

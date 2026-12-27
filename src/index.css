@@ -161,7 +161,6 @@
   footer,
   aside[aria-label="Thanh điều hướng ứng dụng"],
   nav[aria-label="Điều hướng nhanh"],
-  [role="region"][aria-label="Trình nghe nối tiếp kinh điển"],
   [role="status"] {
     display: none !important;
   }
