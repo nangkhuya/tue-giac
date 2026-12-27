@@ -273,75 +273,53 @@ export function JournalView({
   };
 
   return (
-    <div className="space-y-6 pt-6 sm:pt-8 pb-20">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
-        <div className="space-y-1 min-w-0">
-          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
+    <div className="space-y-5 pt-5 sm:pt-7 pb-20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
+        <div className="flex items-baseline gap-2.5 min-w-0 flex-wrap">
+          <h1 className="font-serif text-[23px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             Sổ tay học Pháp
           </h1>
-          <p className="text-xs text-[#5c5952] dark:text-[#9c9890] tabular-nums">
-            {progress.journalEntries.length} trang sổ ·{" "}
-            {completedLessons.length}/{SUTTA_LESSONS.length} bài kinh đã đọc
-          </p>
+          <span className="font-mono text-xs tabular-nums text-[#868178]">
+            {progress.journalEntries.length} trang · {completedLessons.length}/{SUTTA_LESSONS.length} bài
+          </span>
         </div>
 
-        {/* Segmented tab switcher */}
-        <div
-          role="tablist"
-          aria-label="Chọn khu vực Sổ tay"
-          className="inline-flex items-center p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start lg:self-auto shrink-0"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={sectionTab === "personal"}
-            onClick={() => setSectionTab("personal")}
-            className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              sectionTab === "personal"
-                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                : "text-[#5c5952] dark:text-[#a8a49c]"
-            }`}
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+          {/* Segmented tab switcher */}
+          <div
+            role="tablist"
+            aria-label="Chọn khu vực Sổ tay"
+            className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
           >
-            Sổ cá nhân
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={sectionTab === "groups"}
-            onClick={() => setSectionTab("groups")}
-            className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              sectionTab === "groups"
-                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                : "text-[#5c5952] dark:text-[#a8a49c]"
-            }`}
-          >
-            Nhóm học chung
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sectionTab === "personal"}
+              onClick={() => setSectionTab("personal")}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                sectionTab === "personal"
+                  ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                  : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+              }`}
+            >
+              Sổ cá nhân
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sectionTab === "groups"}
+              onClick={() => setSectionTab("groups")}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                sectionTab === "groups"
+                  ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                  : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+              }`}
+            >
+              Nhóm học
+            </button>
+          </div>
 
-      {sectionTab === "groups" ? (
-        <StudyGroupsView
-          uid={uid}
-          displayName={userDisplayName}
-          journalEntries={progress.journalEntries}
-          onSignIn={onSignIn}
-          onOpenLesson={onOpenLesson}
-        />
-      ) : (
-        <div className="space-y-6">
-          {/* Backup / Restore Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {importNotice ? (
-              <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                {importNotice}
-              </p>
-            ) : (
-              <span className="text-xs text-[#6a665f] dark:text-[#9c9890]">
-                Sao lưu, in sổ hoặc xuất Markdown từ menu Công cụ.
-              </span>
-            )}
-
+          {sectionTab === "personal" && (
             <div className="relative" ref={toolsRef}>
               <input
                 ref={importRef}
@@ -356,7 +334,7 @@ export function JournalView({
                 aria-haspopup="menu"
                 aria-expanded={toolsOpen}
                 onClick={() => setToolsOpen((o) => !o)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
                 <span>Công cụ</span>
@@ -444,41 +422,60 @@ export function JournalView({
                 </div>
               )}
             </div>
-          </div>
+          )}
+        </div>
+      </div>
 
-          {/* Account & Cloud Sync Card */}
-          <section className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1a221e] flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                <Cloud className="w-4 h-4" />
-                <span>
-                  {userEmail
-                    ? syncStatus === "syncing"
-                      ? "Đang đồng bộ đám mây..."
-                      : syncStatus === "error"
-                      ? "Đồng bộ tạm gián đoạn"
-                      : "Đã bật đồng bộ Laptop & iPad"
-                    : "Chế độ lưu riêng trên máy này"}
-                </span>
-              </div>
+      {sectionTab === "groups" ? (
+        <StudyGroupsView
+          uid={uid}
+          displayName={userDisplayName}
+          journalEntries={progress.journalEntries}
+          onSignIn={onSignIn}
+          onOpenLesson={onOpenLesson}
+        />
+      ) : (
+        <div className="space-y-5">
+          {importNotice && (
+            <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+              {importNotice}
+            </p>
+          )}
+
+          {/* Compact single-line Account & Cloud Sync Strip */}
+          <section className="px-4 py-2.5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1a221e] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-xs">
+              <Cloud className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
               {userEmail ? (
-                <p className="text-sm text-[#1e1d1a] dark:text-[#ece8e1]">
-                  Tài khoản: <strong>{userDisplayName || userEmail}</strong>{" "}
-                  {userDisplayName && (
-                    <span className="text-[#5c5952] dark:text-[#a8a49c] text-xs">
-                      ({userEmail})
-                    </span>
-                  )}
-                </p>
+                <>
+                  <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                    {syncStatus === "syncing"
+                      ? "Đang đồng bộ..."
+                      : syncStatus === "error"
+                      ? "Tạm gián đoạn"
+                      : "Đã đồng bộ"}
+                  </span>
+                  <span className="text-[#c5cfc8] dark:text-[#324039]" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="text-[#1e1d1a] dark:text-[#ece8e1] truncate">
+                    <strong>{userDisplayName || userEmail}</strong>
+                    {userDisplayName && (
+                      <span className="text-[#5c5952] dark:text-[#a8a49c] ml-1.5">
+                        ({userEmail})
+                      </span>
+                    )}
+                  </span>
+                </>
               ) : (
-                <p className="text-sm text-[#5c5952] dark:text-[#a8a49c] max-w-[58ch]">
-                  Đăng nhập bằng Google để tự động đồng bộ tiến độ học, ghi chú lề từng đoạn, flashcards và toàn bộ Sổ tay giữa Laptop và iPad.
-                </p>
+                <span className="text-[#5c5952] dark:text-[#a8a49c]">
+                  Lưu trên máy này · Đăng nhập Google để đồng bộ Laptop & iPad
+                </span>
               )}
               {syncError && (
-                <p className="text-xs text-[#8b4531] dark:text-[#d88f7a]">
-                  {syncError}
-                </p>
+                <span className="text-[#8b4531] dark:text-[#d88f7a]">
+                  · {syncError}
+                </span>
               )}
             </div>
 
@@ -487,7 +484,7 @@ export function JournalView({
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Đăng xuất</span>
@@ -496,10 +493,10 @@ export function JournalView({
                 <button
                   type="button"
                   onClick={onSignIn}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Cloud className="w-4 h-4" />
-                  <span>Đăng nhập Google</span>
+                  <Cloud className="w-3.5 h-3.5" />
+                  <span>Đăng nhập</span>
                 </button>
               )}
             </div>

@@ -362,39 +362,46 @@ export function LibraryView({
   }, [query]);
 
   return (
-    <div className="space-y-6 pb-20 pt-6 sm:pt-8">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
-        <div className="space-y-1.5 min-w-0">
-          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
-            {section === "suttas"
-              ? `Thư viện kinh điển (${SUTTA_LESSONS.length} bài)`
-              : section === "stories"
-              ? "Chuyện kể cho mọi lứa tuổi (8+)"
-              : "Thực tập ngắn 3 phút mỗi ngày"}
-          </h1>
+    <div className="space-y-5 pb-20 pt-5 sm:pt-7">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <h1 className="font-serif text-[23px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
+              {section === "suttas"
+                ? "Thư viện kinh điển"
+                : section === "stories"
+                ? "Chuyện kể (8+)"
+                : "Thực tập 3 phút"}
+            </h1>
+            {section === "suttas" && (
+              <span className="font-mono text-xs tabular-nums text-[#868178]">
+                {filtered.length}/{SUTTA_LESSONS.length}
+              </span>
+            )}
+          </div>
           {section === "stories" && (
-            <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[68ch]">
-              Những câu chuyện nhẹ nhàng dễ đọc cùng trẻ nhỏ và gia đình (biên soạn theo tinh thần ngụ ngôn Phật giáo, phân biệt rõ với lời kinh gốc).
+            <p className="mt-1 text-xs sm:text-[13px] text-[#5c5952] dark:text-[#a8a49c] max-w-[66ch]">
+              Chuyện kể nhẹ nhàng cho gia đình, phân biệt rõ với lời kinh gốc.
             </p>
           )}
           {section === "practices" && (
-            <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[68ch]">
-              Những khoảng nghỉ nhỏ ngay trong lúc đi bộ, ăn cơm, uống nước hay lắng nghe người thân.
+            <p className="mt-1 text-xs sm:text-[13px] text-[#5c5952] dark:text-[#a8a49c] max-w-[66ch]">
+              Khoảng nghỉ ngắn khi đi bộ, ăn cơm, uống nước hay lắng nghe người thân.
             </p>
           )}
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start lg:self-auto shrink-0 overflow-x-auto max-w-full no-scrollbar">
+        <div className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start sm:self-auto shrink-0 overflow-x-auto max-w-full no-scrollbar">
           <button
             type="button"
             onClick={() => {
               setSection("suttas");
               setActiveStory(null);
             }}
-            className={`px-3 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === "suttas"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                : "text-[#5c5952] dark:text-[#a8a49c]"
+                : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
             }`}
           >
             Kinh điển ({SUTTA_LESSONS.length})
@@ -402,10 +409,10 @@ export function LibraryView({
           <button
             type="button"
             onClick={() => setSection("stories")}
-            className={`px-3 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === "stories"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                : "text-[#5c5952] dark:text-[#a8a49c]"
+                : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
             }`}
           >
             Chuyện kể ({FAMILY_STORIES.length})
@@ -416,10 +423,10 @@ export function LibraryView({
               setSection("practices");
               setActiveStory(null);
             }}
-            className={`px-3 py-1.5 text-xs sm:text-[13px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === "practices"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                : "text-[#5c5952] dark:text-[#a8a49c]"
+                : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
             }`}
           >
             Thực tập 3p
@@ -684,7 +691,7 @@ export function LibraryView({
                       : "Tìm chuyện kể theo chủ đề..."
                   }
                   aria-label="Tìm kiếm trong thư viện"
-                  className="w-full h-[42px] pl-10 pr-9 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                  className="w-full h-10 pl-10 pr-9 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
                 />
                 {query && (
                   <button
@@ -711,7 +718,7 @@ export function LibraryView({
                       }}
                       title="Nghe danh sách Podcast yêu thích"
                       aria-label={`Nghe ${favoritePodcastIds.length} bài yêu thích`}
-                      className="inline-flex items-center gap-1.5 h-[42px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#9c4c38] dark:text-[#d88f7a] text-xs font-medium hover:border-[#9c4c38]/50 whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#9c4c38] dark:text-[#d88f7a] text-xs font-medium hover:border-[#9c4c38]/50 whitespace-nowrap cursor-pointer"
                     >
                       <Heart className="w-3.5 h-3.5" fill="currentColor" />
                       <span className="tabular-nums">{favoritePodcastIds.length}</span>
@@ -723,7 +730,7 @@ export function LibraryView({
                     disabled={filtered.length === 0}
                     onClick={() => onStartPodcast(filtered, 0)}
                     title="Nghe nối tiếp (Podcast tối)"
-                    className="inline-flex items-center gap-2 h-[42px] px-3.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-2 h-10 px-3.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
                   >
                     <Headphones className="w-3.5 h-3.5" />
                     <span>Nghe tối</span>
@@ -732,14 +739,14 @@ export function LibraryView({
                   <div
                     role="group"
                     aria-label="Kiểu hiển thị thư viện"
-                    className="inline-flex items-center h-[42px] gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
+                    className="inline-flex items-center h-10 gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
                   >
                     <button
                       type="button"
                       onClick={() => setSuttaViewMode("grid")}
                       aria-label="Xem dạng thẻ"
                       aria-pressed={suttaViewMode === "grid"}
-                      className={`h-[34px] w-[34px] inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
+                      className={`h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
                         suttaViewMode === "grid"
                           ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                           : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -752,7 +759,7 @@ export function LibraryView({
                       onClick={() => setSuttaViewMode("list")}
                       aria-label="Xem dạng danh sách gọn"
                       aria-pressed={suttaViewMode === "list"}
-                      className={`h-[34px] w-[34px] inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
+                      className={`h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
                         suttaViewMode === "list"
                           ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                           : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -766,114 +773,116 @@ export function LibraryView({
             </div>
 
             {section === "suttas" && (
-              <div className="flex flex-wrap items-center gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-                <div className="relative">
-                  <select
-                    aria-label="Lọc theo bậc học"
-                    value={levelFilter}
-                    onChange={(e) => setLevelFilter(e.target.value as StudyLevel | "all")}
-                    className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
-                      levelFilter !== "all"
-                        ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                        : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
-                    }`}
-                  >
-                    <option value="all">Tất cả bậc học</option>
-                    {STUDY_LEVELS.map((lvl) => (
-                      <option key={lvl.id} value={lvl.id}>
-                        Bậc: {lvl.title}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              <div className="space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="relative min-w-0">
+                    <select
+                      aria-label="Lọc theo bậc học"
+                      value={levelFilter}
+                      onChange={(e) => setLevelFilter(e.target.value as StudyLevel | "all")}
+                      className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                        levelFilter !== "all"
+                          ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
+                      }`}
+                    >
+                      <option value="all">Tất cả bậc học</option>
+                      {STUDY_LEVELS.map((lvl) => (
+                        <option key={lvl.id} value={lvl.id}>
+                          Bậc: {lvl.title}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+                  </div>
+
+                  <div className="relative min-w-0">
+                    <select
+                      aria-label="Lọc theo dòng văn bản"
+                      value={traditionFilter}
+                      onChange={(e) => setTraditionFilter(e.target.value as TraditionFilter)}
+                      className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                        traditionFilter !== "all"
+                          ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
+                      }`}
+                    >
+                      {TRADITION_OPTIONS.map((tr) => (
+                        <option key={tr.id} value={tr.id}>
+                          {tr.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+                  </div>
+
+                  <div className="relative min-w-0">
+                    <select
+                      aria-label="Lọc theo kinh điển gốc"
+                      value={canonFilter}
+                      onChange={(e) => setCanonFilter(e.target.value as CanonFilter)}
+                      className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                        canonFilter !== "all"
+                          ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
+                      }`}
+                    >
+                      <option value="all">Kinh điển gốc ({canonCounts.all})</option>
+                      <optgroup label="Tam tạng Pāli (Nikāya)">
+                        <option value="dn">Trường Bộ · DN ({canonCounts.dn})</option>
+                        <option value="mn">Trung Bộ · MN ({canonCounts.mn})</option>
+                        <option value="sn">Tương Ưng Bộ · SN ({canonCounts.sn})</option>
+                        <option value="an">Tăng Chi Bộ · AN ({canonCounts.an})</option>
+                        <option value="kn">Tiểu Bộ · Dhp / Snp ({canonCounts.kn})</option>
+                      </optgroup>
+                      <optgroup label="A-hàm & Hán tạng">
+                        <option value="agama">
+                          Đối chiếu A-hàm · Āgama ({canonCounts.agama})
+                        </option>
+                        <option value="taisho">
+                          Hán tạng · Taishō ({canonCounts.taisho})
+                        </option>
+                      </optgroup>
+                      <optgroup label="Việt Nam">
+                        <option value="vietnam">
+                          Di sản & Sử liệu VN ({canonCounts.vietnam})
+                        </option>
+                      </optgroup>
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+                  </div>
+
+                  <div className="relative min-w-0">
+                    <select
+                      aria-label="Lọc theo chủ đề"
+                      value={themeFilter}
+                      onChange={(e) => setThemeFilter(e.target.value as ThemeId | "all")}
+                      className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                        themeFilter !== "all"
+                          ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
+                      }`}
+                    >
+                      <option value="all">Tất cả chủ đề</option>
+                      {SUTTA_THEMES.map((theme) => (
+                        <option key={theme.id} value={theme.id}>
+                          {theme.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+                  </div>
                 </div>
 
-                <div className="relative">
-                  <select
-                    aria-label="Lọc theo dòng văn bản"
-                    value={traditionFilter}
-                    onChange={(e) => setTraditionFilter(e.target.value as TraditionFilter)}
-                    className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
-                      traditionFilter !== "all"
-                        ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
-                        : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
-                    }`}
-                  >
-                    {TRADITION_OPTIONS.map((tr) => (
-                      <option key={tr.id} value={tr.id}>
-                        {tr.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-                </div>
-
-                <div className="relative">
-                  <select
-                    aria-label="Lọc theo kinh điển gốc"
-                    value={canonFilter}
-                    onChange={(e) => setCanonFilter(e.target.value as CanonFilter)}
-                    className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors max-w-[230px] ${
-                      canonFilter !== "all"
-                        ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
-                        : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
-                    }`}
-                  >
-                    <option value="all">Mọi kinh điển gốc ({canonCounts.all})</option>
-                    <optgroup label="Tam tạng Pāli (Nikāya)">
-                      <option value="dn">Trường Bộ · DN ({canonCounts.dn})</option>
-                      <option value="mn">Trung Bộ · MN ({canonCounts.mn})</option>
-                      <option value="sn">Tương Ưng Bộ · SN ({canonCounts.sn})</option>
-                      <option value="an">Tăng Chi Bộ · AN ({canonCounts.an})</option>
-                      <option value="kn">Tiểu Bộ · Dhp / Snp ({canonCounts.kn})</option>
-                    </optgroup>
-                    <optgroup label="A-hàm & Hán tạng">
-                      <option value="agama">
-                        Đối chiếu A-hàm · Āgama ({canonCounts.agama})
-                      </option>
-                      <option value="taisho">
-                        Hán tạng · Taishō ({canonCounts.taisho})
-                      </option>
-                    </optgroup>
-                    <optgroup label="Việt Nam">
-                      <option value="vietnam">
-                        Di sản & Sử liệu VN ({canonCounts.vietnam})
-                      </option>
-                    </optgroup>
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-                </div>
-
-                <div className="relative">
-                  <select
-                    aria-label="Lọc theo chủ đề"
-                    value={themeFilter}
-                    onChange={(e) => setThemeFilter(e.target.value as ThemeId | "all")}
-                    className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors max-w-[230px] ${
-                      themeFilter !== "all"
-                        ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                        : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
-                    }`}
-                  >
-                    <option value="all">Tất cả chủ đề</option>
-                    {SUTTA_THEMES.map((theme) => (
-                      <option key={theme.id} value={theme.id}>
-                        {theme.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-                </div>
-
-                <div className="ml-auto flex items-center gap-3 text-xs pl-1">
-                  <span className="text-[#868178] tabular-nums whitespace-nowrap">
-                    {filtered.length} bài
-                  </span>
-                  {(levelFilter !== "all" ||
-                    traditionFilter !== "all" ||
-                    canonFilter !== "all" ||
-                    themeFilter !== "all" ||
-                    query.trim() !== "") && (
+                {(levelFilter !== "all" ||
+                  traditionFilter !== "all" ||
+                  canonFilter !== "all" ||
+                  themeFilter !== "all" ||
+                  query.trim() !== "") && (
+                  <div className="flex items-center justify-between text-xs pt-0.5">
+                    <span className="text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+                      Đang hiện {filtered.length} / {SUTTA_LESSONS.length} bài
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
@@ -883,12 +892,12 @@ export function LibraryView({
                         setThemeFilter("all");
                         setQuery("");
                       }}
-                      className="text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                      className="font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
                     >
                       Xóa lọc
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

@@ -416,11 +416,11 @@ export function GuideView({
   });
 
   return (
-    <div className="max-w-[820px] mx-auto pt-6 sm:pt-8 pb-20 space-y-6">
+    <div className="max-w-[820px] mx-auto pt-5 sm:pt-7 pb-20 space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <div className="min-w-0">
-          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
+          <h1 className="font-serif text-[23px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             {mode === "teacher"
               ? "Học 1:1 cùng Thầy"
               : "Soi chiếu tình huống"}
@@ -430,7 +430,7 @@ export function GuideView({
         <button
           type="button"
           onClick={() => setShowHistory((h) => !h)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <History className="w-3.5 h-3.5" />
           <span>Lịch sử ({sessions.length})</span>
