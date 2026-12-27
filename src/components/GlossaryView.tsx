@@ -285,8 +285,8 @@ export function GlossaryView({
               >
                 <option value="oldest">Cũ nhất trước</option>
                 <option value="newest">Mới nhất trước</option>
-                <option value="az">Chữ cái A → Z</option>
-                <option value="za">Chữ cái Z → A</option>
+                <option value="az">A → Z</option>
+                <option value="za">Z → A</option>
               </select>
               <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
             </div>
