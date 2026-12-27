@@ -49,6 +49,7 @@ export function HomeView({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [quickDoneIds, setQuickDoneIds] = useState<string[]>([]);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
+  const groupAreaRef = useRef<HTMLDivElement | null>(null);
   const localQuery = externalQuery;
 
   const resumeLesson =
@@ -213,6 +214,9 @@ export function HomeView({
         listContainerRef.current
           ?.querySelector(`[data-lesson-row="${prevLesson.id}"]`)
           ?.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Escape" && activeGroup) {
+        e.preventDefault();
+        setOpenGroupId(null);
       } else if (e.key === "Enter" && !isTyping && selectedLesson) {
         if (document.activeElement?.tagName !== "BUTTON") {
           e.preventDefault();
@@ -222,7 +226,21 @@ export function HomeView({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [visibleLessons, selectedId, selectedLesson, onOpenLesson]);
+  }, [visibleLessons, selectedId, selectedLesson, onOpenLesson, activeGroup]);
+
+  useEffect(() => {
+    if (!activeGroup) return;
+    const onDown = (e: MouseEvent) => {
+      if (
+        groupAreaRef.current &&
+        !groupAreaRef.current.contains(e.target as Node)
+      ) {
+        setOpenGroupId(null);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [activeGroup]);
 
   const featuredThemes = SUTTA_THEMES.slice(0, 4);
 
@@ -235,8 +253,11 @@ export function HomeView({
           aria-label="Danh sách bài học"
           className="lg:col-span-5 xl:col-span-4 flex flex-col min-h-0 lg:border-r border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816]"
         >
-          {/* Horizontal single-row dropdown tabs (all closed by default) */}
-          <div className="shrink-0 p-3 space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b]">
+          {/* Horizontal single-row dropdown tabs with floating scrollable popover */}
+          <div
+            ref={groupAreaRef}
+            className="relative shrink-0 p-3 space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b]"
+          >
             {isSearching && (
               <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#f2efe9] dark:bg-[#232724] text-xs text-[#45423c] dark:text-[#d6d1c7]">
                 <span className="truncate">
@@ -294,41 +315,13 @@ export function HomeView({
                 );
               })}
             </div>
-          </div>
 
-          {resumeLesson && progress.lastReading && (
-            <button
-              type="button"
-              onClick={() => onOpenLesson(resumeLesson)}
-              className="w-full shrink-0 px-3.5 py-2.5 flex items-center justify-between gap-2.5 border-b border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1e2622] hover:bg-[#e8f0eb] dark:hover:bg-[#24302a] text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1f4a3c]"
-            >
-              <span className="inline-flex items-center gap-2 min-w-0">
-                <BookOpen className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
-                <span className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] shrink-0">
-                  Đọc tiếp
-                </span>
-                <span className="text-xs text-[#2b2926] dark:text-[#dbd6ce] truncate">
-                  {resumeLesson.title}
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[#5c5952] dark:text-[#a8a49c] shrink-0">
-                <span>{progress.lastReading.scrollPct}%</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
-              </span>
-            </button>
-          )}
-
-          {/* Expandable lesson list panel directly below the horizontal tab row */}
-          {activeGroup ? (
-            <>
-              <div
-                ref={listContainerRef}
-                className={`divide-y divide-[#ede8df] dark:divide-[#232724] bg-white/60 dark:bg-[#171917] border-b border-[#e4dfd6] dark:border-[#2a2f2b] ${
-                  activeGroup.lessons.length > 5
-                    ? "max-h-[304px] overflow-y-auto overscroll-contain scroll-thin"
-                    : ""
-                }`}
-              >
+            {activeGroup && (
+              <div className="absolute left-0 right-0 top-full z-30 border-b border-x border-[#d8d1c5] dark:border-[#323833] bg-[#faf8f4] dark:bg-[#171917] shadow-xl rounded-b-xl overflow-hidden">
+                <div
+                  ref={listContainerRef}
+                  className="divide-y divide-[#ede8df] dark:divide-[#232724] max-h-[min(320px,52vh)] overflow-y-auto overscroll-contain scroll-thin"
+                >
                 {activeGroup.lessons.length === 0 ? (
                   <div className="p-6 text-center space-y-2 text-xs text-[#6a665f] dark:text-[#9c9890]">
                     <p>
@@ -358,13 +351,19 @@ export function HomeView({
                         data-lesson-row={lesson.id}
                         role="button"
                         tabIndex={0}
-                        onClick={() => setSelectedId(lesson.id)}
+                        onClick={() => {
+                          setSelectedId(lesson.id);
+                          setOpenGroupId(null);
+                        }}
                         onDoubleClick={() => onOpenLesson(lesson)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             if (isSelected) onOpenLesson(lesson);
-                            else setSelectedId(lesson.id);
+                            else {
+                              setSelectedId(lesson.id);
+                              setOpenGroupId(null);
+                            }
                           }
                         }}
                         className={`group px-3.5 py-2.5 flex items-start justify-between gap-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1f4a3c] ${
@@ -448,21 +447,42 @@ export function HomeView({
                 )}
               </div>
 
-              <div className="shrink-0 px-3.5 py-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f7f4ee]/60 dark:bg-[#191c19] flex items-center justify-between text-[11px] text-[#868178]">
-                <span>
-                  {activeGroup.lessons.length > 5
-                    ? `${activeGroup.lessons.length} bài · cuộn bên trong`
-                    : `${activeGroup.label} · ${activeGroup.lessons.length} bài`}
-                </span>
-                <span className="hidden lg:inline font-mono">↑↓ chọn · Enter đọc</span>
+                <div className="px-3.5 py-2 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f7f4ee] dark:bg-[#1c1f1c] flex items-center justify-between text-[11px] text-[#868178]">
+                  <span>
+                    {activeGroup.label} · {activeGroup.lessons.length} bài
+                  </span>
+                  <span className="hidden lg:inline font-mono">↑↓ chọn · Esc đóng</span>
+                </div>
               </div>
-            </>
-          ) : (
-            <div className="hidden lg:flex shrink-0 px-3.5 py-2.5 border-b border-[#e4dfd6]/70 dark:border-[#2a2f2b] items-center justify-between text-[11px] text-[#868178]">
-              <span>Bấm một mục phía trên để mở danh sách</span>
-              <span className="font-mono">Enter đọc bài</span>
-            </div>
+            )}
+          </div>
+
+          {resumeLesson && progress.lastReading && (
+            <button
+              type="button"
+              onClick={() => onOpenLesson(resumeLesson)}
+              className="w-full shrink-0 px-3.5 py-2.5 flex items-center justify-between gap-2.5 border-b border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1e2622] hover:bg-[#e8f0eb] dark:hover:bg-[#24302a] text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1f4a3c]"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <BookOpen className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
+                <span className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] shrink-0">
+                  Đọc tiếp
+                </span>
+                <span className="text-xs text-[#2b2926] dark:text-[#dbd6ce] truncate">
+                  {resumeLesson.title}
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[#5c5952] dark:text-[#a8a49c] shrink-0">
+                <span>{progress.lastReading.scrollPct}%</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+              </span>
+            </button>
           )}
+
+          <div className="hidden lg:flex shrink-0 px-3.5 py-2.5 border-b border-[#e4dfd6]/70 dark:border-[#2a2f2b] items-center justify-between text-[11px] text-[#868178]">
+            <span>Bấm một mục phía trên để mở danh sách</span>
+            <span className="font-mono">Enter đọc bài</span>
+          </div>
         </section>
 
         {/* RIGHT PANE: Spacious Clipboard Preview Canvas */}
