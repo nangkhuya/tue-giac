@@ -946,7 +946,7 @@ export const SUTTA_LESSONS: SuttaLesson[] = [
     durationMinutes: 12,
     wordDensity: "Ngắn gọn",
     summary:
-      "Người Việt không nhất thiết phải lên núi xa xôi mới thực tập được bình an. Bài kệ dạy ta sống thuận theo hoàn cảnh có trí tuệ: đói thì ăn, mệt thì ngủ, giữ tâm sáng ngay giữa gia đình và công việc.",
+      "Người đệ tử Phật không nhất thiết phải lên núi xa xôi mới thực tập được bình an. Bài kệ dạy ta sống thuận theo hoàn cảnh có trí tuệ: đói thì ăn, mệt thì ngủ, giữ tâm sáng ngay giữa gia đình và công việc.",
     excerptVi:
       "Cư trần lạc đạo thả tùy duyên,\nCơ tắc xan hề khốn tắc miên.\nGia trung hữu bảo hưu tầm mịch,\nĐối cảnh vô tâm mạc vấn thiền.",
     excerptLabel: "Kệ kết trong Cư Trần Lạc Đạo Phú (bản truyền tụng chữ Hán–Nôm)",
