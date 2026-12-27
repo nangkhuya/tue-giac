@@ -674,30 +674,34 @@ export function SuttaReader({
               {lesson.paliTitle} — {lesson.collection}
             </p>
 
-            {/* Voice & Speed Audio Bar */}
-            <div className="p-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-3">
-              <div className="flex flex-wrap items-center gap-2.5">
+            {/* Single-row Audio Bar (2 play buttons + 2 compact menu buttons) */}
+            <div className="p-2 sm:p-2.5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-2">
+              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   disabled={loadingAudio !== null}
                   onClick={() => playSection("excerpt")}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-60 ${
+                  title="Nghe tóm tắt & lời kinh"
+                  className={`inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${
                     playingSection === "excerpt"
                       ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
                       : "border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]"
                   }`}
                 >
                   {loadingAudio === "excerpt" ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                   ) : playingSection === "excerpt" ? (
-                    <Square className="w-3 h-3 fill-current" />
+                    <Square className="w-3 h-3 fill-current shrink-0" />
                   ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
                   )}
-                  <span>
+                  <span className="sm:hidden">
+                    {playingSection === "excerpt" ? "Dừng" : "Lời kinh"}
+                  </span>
+                  <span className="hidden sm:inline">
                     {playingSection === "excerpt"
                       ? "Dừng lời kinh"
-                      : "Nghe tóm tắt & lời kinh"}
+                      : "Tóm tắt & lời kinh"}
                   </span>
                 </button>
 
@@ -705,37 +709,40 @@ export function SuttaReader({
                   type="button"
                   disabled={loadingAudio !== null}
                   onClick={() => playSection("lecture")}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-60 ${
+                  title="Nghe bài giảng & thực tập"
+                  className={`inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${
                     playingSection === "lecture"
                       ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
                       : "border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]"
                   }`}
                 >
                   {loadingAudio === "lecture" ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                   ) : playingSection === "lecture" ? (
-                    <Square className="w-3 h-3 fill-current" />
+                    <Square className="w-3 h-3 fill-current shrink-0" />
                   ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
                   )}
-                  <span>
+                  <span className="sm:hidden">
+                    {playingSection === "lecture" ? "Dừng" : "Bài giảng"}
+                  </span>
+                  <span className="hidden sm:inline">
                     {playingSection === "lecture"
                       ? "Dừng bài giảng"
-                      : "Nghe bài giảng & thực tập"}
+                      : "Bài giảng & thực tập"}
                   </span>
                 </button>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] text-xs">
-                <label className="inline-flex items-center gap-2 text-[#5c5952] dark:text-[#9c9890]">
-                  <span>Giọng đọc:</span>
+                <div className="relative shrink-0 ml-auto">
                   <select
+                    aria-label="Chọn giọng đọc"
+                    title="Chọn giọng đọc"
                     value={voice}
                     onChange={(e) => {
                       stopAudio();
                       setVoice(e.target.value as VoiceId);
                     }}
-                    className="px-2 py-1 rounded border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1]"
+                    className="appearance-none h-8 sm:h-9 pl-2.5 pr-6 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/60 focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/35 cursor-pointer truncate max-w-[116px] sm:max-w-none"
                   >
                     {VOICE_OPTIONS.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -743,24 +750,24 @@ export function SuttaReader({
                       </option>
                     ))}
                   </select>
-                </label>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
+                </div>
 
-                <div className="inline-flex items-center gap-1.5 text-[#5c5952] dark:text-[#9c9890]">
-                  <span>Tốc độ:</span>
-                  {SPEED_OPTIONS.map((s) => (
-                    <button
-                      key={s.value}
-                      type="button"
-                      onClick={() => setPlaybackRate(s.value)}
-                      className={`px-2 py-0.5 rounded font-mono tabular-nums cursor-pointer transition-colors ${
-                        playbackRate === s.value
-                          ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
-                          : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
+                <div className="relative shrink-0">
+                  <select
+                    aria-label="Chọn tốc độ đọc"
+                    title="Chọn tốc độ đọc"
+                    value={playbackRate}
+                    onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                    className="appearance-none h-8 sm:h-9 pl-2.5 pr-6 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-xs font-mono font-medium tabular-nums text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/60 focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/35 cursor-pointer"
+                  >
+                    {SPEED_OPTIONS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
 
