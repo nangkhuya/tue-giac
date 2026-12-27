@@ -19,6 +19,7 @@ import {
   Unlock,
   X,
 } from "lucide-react";
+import { getConfidenceTone, getLessonAcademicMeta } from "../data/academicSources";
 import { MICRO_PRACTICES } from "../data/microPractices";
 import { FAMILY_STORIES } from "../data/stories";
 import { STUDY_LEVELS, SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
@@ -929,6 +930,18 @@ export function LibraryView({
                       </span>
                     </button>
                     <div className="flex items-center gap-2.5 shrink-0 text-xs">
+                      {lesson.level === "advanced" && (() => {
+                        const meta = getLessonAcademicMeta(lesson);
+                        const tone = getConfidenceTone(meta.confidencePct);
+                        return (
+                          <span
+                            title={`Ước lượng đồng thuận học thuật: ${meta.confidenceLabel}`}
+                            className={`font-mono text-[11px] tabular-nums hidden sm:inline ${tone.text}`}
+                          >
+                            ~{meta.confidencePct}%
+                          </span>
+                        );
+                      })()}
                       <span className="text-[#5c5952] dark:text-[#9c9890] tabular-nums">
                         {lesson.durationMinutes}p
                       </span>
@@ -991,6 +1004,21 @@ export function LibraryView({
                           <span>{lesson.levelLabel}</span>
                           <span aria-hidden="true">·</span>
                           <span>{lesson.wordDensity}</span>
+                          {lesson.level === "advanced" && (() => {
+                            const meta = getLessonAcademicMeta(lesson);
+                            const tone = getConfidenceTone(meta.confidencePct);
+                            return (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span
+                                  title={`Ước lượng đồng thuận học thuật: ${meta.confidenceLabel}`}
+                                  className={`font-mono tabular-nums ${tone.text}`}
+                                >
+                                  ~{meta.confidencePct}% học thuật
+                                </span>
+                              </>
+                            );
+                          })()}
                         </div>
                         {done && (
                           <span className="inline-flex items-center gap-1 text-[#1f4a3c] dark:text-[#89bda8] font-medium">

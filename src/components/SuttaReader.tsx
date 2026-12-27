@@ -9,6 +9,7 @@ import {
   Clock,
   Columns2,
   Copy,
+  ExternalLink,
   Highlighter,
   Image as ImageIcon,
   List,
@@ -22,7 +23,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { getLessonAcademicMeta } from "../data/academicSources";
+import { getConfidenceTone, getLessonAcademicMeta } from "../data/academicSources";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { PALI_COMPARISON_NOTES } from "../data/paliNotes";
 import { SUTTA_LESSONS } from "../data/suttas";
@@ -618,6 +619,21 @@ export function SuttaReader({
                 <Clock className="w-3.5 h-3.5" />
                 {lesson.durationMinutes} phút
               </span>
+              {academicMeta.isAdvancedDetailed && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => jumpToSection("sec-sources")}
+                    title={`Xem phân tích nguồn gốc & độ tin cậy học thuật: ${academicMeta.confidenceLabel}`}
+                    className={`font-mono tabular-nums hover:underline underline-offset-4 cursor-pointer ${
+                      getConfidenceTone(academicMeta.confidencePct).text
+                    }`}
+                  >
+                    ~{academicMeta.confidencePct}% học thuật
+                  </button>
+                </>
+              )}
             </div>
 
             <h1 className="font-serif text-3xl sm:text-[40px] leading-[1.18] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
@@ -1431,59 +1447,198 @@ export function SuttaReader({
           </section>
 
           {/* 6. Academic Sources, Scholarly Consensus % & Citation */}
-          <section
-            id="sec-sources"
-            className="scroll-mt-24 p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f6f3ed]/75 dark:bg-[#222522] space-y-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
-                  Nguồn dẫn & Mức độ tin cậy học thuật
-                </h2>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono tabular-nums font-medium bg-[#1f4a3c]/10 dark:bg-[#89bda8]/15 text-[#1f4a3c] dark:text-[#89bda8] border border-[#1f4a3c]/20 dark:border-[#89bda8]/25">
-                  ~{academicMeta.confidencePct}% đồng thuận
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleCopyCitation}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors cursor-pointer whitespace-nowrap"
+          {(() => {
+            const confTone = getConfidenceTone(academicMeta.confidencePct);
+            return (
+              <section
+                id="sec-sources"
+                className="scroll-mt-24 p-5 sm:p-7 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f6f3ed]/75 dark:bg-[#222522] space-y-5"
               >
-                {citationCopied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
-                    <span>Đã sao chép trích dẫn</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Sao chép trích dẫn</span>
-                  </>
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
+                        Nguồn dẫn & Mức độ tin cậy học thuật
+                      </h2>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono tabular-nums font-medium border ${confTone.badge}`}
+                      >
+                        ~{academicMeta.confidencePct}% đồng thuận
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyCitation}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      {citationCopied ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                          <span>Đã sao chép</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Sao chép trích dẫn</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Quiet hairline confidence meter */}
+                  <div
+                    role="progressbar"
+                    aria-valuenow={academicMeta.confidencePct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Ước lượng mức độ đồng thuận học thuật"
+                    className="h-1 w-full rounded-full bg-[#e4dfd6] dark:bg-[#313631] overflow-hidden"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${confTone.bar}`}
+                      style={{ width: `${academicMeta.confidencePct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+                  <strong className="text-[#1e1d1a] dark:text-[#d6d1c7]">
+                    {academicMeta.confidenceLabel}:
+                  </strong>{" "}
+                  {academicMeta.basisNote}{" "}
+                  <span className="italic">
+                    (Tỷ lệ % là ước lượng đồng thuận nghiên cứu hiện đại về văn bản & truyền thừa, không phải xác suất toán học tuyệt đối.)
+                  </span>
+                </p>
+
+                {/* Detailed 3-axis breakdown for advanced lessons */}
+                {academicMeta.breakdown && academicMeta.breakdown.length > 0 && (
+                  <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-3">
+                    <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890]">
+                      Phân tích 3 tiêu chí học thuật
+                    </h3>
+                    <div className="space-y-3">
+                      {academicMeta.breakdown.map((axis) => {
+                        const axisTone = getConfidenceTone(axis.pct);
+                        return (
+                          <div key={axis.label} className="space-y-1">
+                            <div className="flex items-baseline justify-between gap-3 text-xs">
+                              <span className="font-medium text-[#1e1d1a] dark:text-[#ece8e1]">
+                                {axis.label}
+                              </span>
+                              <span
+                                className={`font-mono tabular-nums font-medium shrink-0 ${axisTone.text}`}
+                              >
+                                ~{axis.pct}%
+                              </span>
+                            </div>
+                            <div className="h-[3px] w-full rounded-full bg-[#e4dfd6] dark:bg-[#313631] overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${axisTone.bar}`}
+                                style={{ width: `${axis.pct}%` }}
+                              />
+                            </div>
+                            <p className="text-[11px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                              {axis.note}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
-              </button>
-            </div>
 
-            <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
-              <strong className="text-[#1e1d1a] dark:text-[#d6d1c7]">
-                {academicMeta.confidenceLabel}:
-              </strong>{" "}
-              {academicMeta.basisNote}{" "}
-              <span className="italic">
-                (Tỷ lệ % là ước lượng mức độ đồng thuận nghiên cứu hiện đại, không phải xác suất toán học tuyệt đối.)
-              </span>
-            </p>
+                {/* Original canonical sources */}
+                {academicMeta.originalSources &&
+                  academicMeta.originalSources.length > 0 && (
+                    <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-2.5">
+                      <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890]">
+                        Trích dẫn nguồn kinh điển gốc
+                      </h3>
+                      <div className="divide-y divide-[#e4dfd6]/70 dark:divide-[#2e322e]">
+                        {academicMeta.originalSources.map((src, idx) => (
+                          <div
+                            key={idx}
+                            className="py-2.5 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-4"
+                          >
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+                                <span className="font-mono font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                                  {src.ref}
+                                </span>
+                                <span className="text-[#868178]">·</span>
+                                <span className="font-medium text-[#1e1d1a] dark:text-[#ece8e1]">
+                                  {src.edition}
+                                </span>
+                              </div>
+                              <p className="text-[11px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                                {src.note}
+                              </p>
+                            </div>
+                            {src.url && (
+                              <a
+                                href={src.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+                              >
+                                <span>Tra cứu gốc</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-            <ul className="space-y-1.5 text-xs text-[#2b2926] dark:text-[#c7c2b8] list-disc pl-4">
-              {academicMeta.references.map((ref, idx) => (
-                <li key={idx}>{ref}</li>
-              ))}
-            </ul>
+                {/* Content layer separation */}
+                {academicMeta.layers && (
+                  <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-2">
+                    <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890]">
+                      Phân biệt lớp nội dung
+                    </h3>
+                    <dl className="space-y-1.5 text-[11px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+                      <div className="flex flex-col sm:flex-row sm:gap-2">
+                        <dt className="font-semibold text-[#1f4a3c] dark:text-[#89bda8] sm:w-32 shrink-0">
+                          Nguyên văn kinh:
+                        </dt>
+                        <dd className="no-justify">{academicMeta.layers.canonical}</dd>
+                      </div>
+                      <div className="flex flex-col sm:flex-row sm:gap-2">
+                        <dt className="font-semibold text-[#8a6a33] dark:text-[#c9a96e] sm:w-32 shrink-0">
+                          Học thuật / chú giải:
+                        </dt>
+                        <dd className="no-justify">{academicMeta.layers.scholarlyNote}</dd>
+                      </div>
+                      <div className="flex flex-col sm:flex-row sm:gap-2">
+                        <dt className="font-semibold text-[#45423c] dark:text-[#d6d1c7] sm:w-32 shrink-0">
+                          Biên soạn ứng dụng:
+                        </dt>
+                        <dd className="no-justify">{academicMeta.layers.adaptation}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                )}
 
-            <p className="text-[11px] font-mono leading-relaxed text-[#5c5952] dark:text-[#9c9890] pt-2 border-t border-[#e4dfd6] dark:border-[#2e322e] no-justify">
-              {academicMeta.citation}
-            </p>
-          </section>
+                <div className="pt-3 border-t border-[#e4dfd6] dark:border-[#2e322e] space-y-2">
+                  <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890]">
+                    Tài liệu tham khảo
+                  </h3>
+                  <ul className="space-y-1 text-xs text-[#2b2926] dark:text-[#c7c2b8] list-disc pl-4">
+                    {academicMeta.references.map((ref, idx) => (
+                      <li key={idx}>{ref}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <p className="text-[11px] font-mono leading-relaxed text-[#5c5952] dark:text-[#9c9890] pt-2.5 border-t border-[#e4dfd6] dark:border-[#2e322e] no-justify">
+                  {academicMeta.citation}
+                </p>
+              </section>
+            );
+          })()}
 
           {/* Next Lesson Navigation */}
           {nextLesson && (
