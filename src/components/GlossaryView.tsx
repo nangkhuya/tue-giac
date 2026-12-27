@@ -1,5 +1,13 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Bookmark, ChevronDown, RotateCcw, Search, X } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpDown,
+  Bookmark,
+  ChevronDown,
+  RotateCcw,
+  Search,
+  X,
+} from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { SUTTA_LESSONS } from "../data/suttas";
 import { SuttaLesson } from "../types/dharma";
@@ -10,6 +18,12 @@ interface GlossaryViewProps {
   onOpenLesson: (lesson: SuttaLesson) => void;
 }
 
+type GlossarySort = "oldest" | "newest" | "az" | "za";
+
+const GLOSSARY_ORDER_MAP = new Map<string, number>(
+  GLOSSARY_TERMS.map((term, idx) => [term.id, idx])
+);
+
 export function GlossaryView({
   savedTermIds,
   onToggleSaveTerm,
@@ -17,6 +31,7 @@ export function GlossaryView({
 }: GlossaryViewProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<GlossarySort>("oldest");
   const [onlySaved, setOnlySaved] = useState(false);
   const [onlyPali, setOnlyPali] = useState(false);
   const [viewMode, setViewMode] = useState<"dictionary" | "pali-deck">(
@@ -52,7 +67,7 @@ export function GlossaryView({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return GLOSSARY_TERMS.filter((term) => {
+    const list = GLOSSARY_TERMS.filter((term) => {
       if (onlySaved && !savedTermIds.includes(term.id)) return false;
       if (onlyPali && !term.pali) return false;
       if (category !== "all" && term.category !== category) return false;
@@ -66,7 +81,31 @@ export function GlossaryView({
         term.plainExplanation.toLowerCase().includes(q)
       );
     });
-  }, [query, category, onlySaved, onlyPali, savedTermIds]);
+
+    return [...list].sort((a, b) => {
+      switch (sortBy) {
+        case "az":
+          return a.termVi.localeCompare(b.termVi, "vi", {
+            sensitivity: "base",
+          });
+        case "za":
+          return b.termVi.localeCompare(a.termVi, "vi", {
+            sensitivity: "base",
+          });
+        case "newest":
+          return (
+            (GLOSSARY_ORDER_MAP.get(b.id) ?? 0) -
+            (GLOSSARY_ORDER_MAP.get(a.id) ?? 0)
+          );
+        case "oldest":
+        default:
+          return (
+            (GLOSSARY_ORDER_MAP.get(a.id) ?? 0) -
+            (GLOSSARY_ORDER_MAP.get(b.id) ?? 0)
+          );
+      }
+    });
+  }, [query, category, sortBy, onlySaved, onlyPali, savedTermIds]);
 
   return (
     <div className="space-y-5 pb-16 pt-5 sm:pt-7">
@@ -205,8 +244,8 @@ export function GlossaryView({
         <>
       {/* Controls */}
       <div className="space-y-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-        <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-          <div className="relative flex-1 min-w-[180px]">
+        <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#868178] pointer-events-none" />
             <input
               type="text"
@@ -228,7 +267,7 @@ export function GlossaryView({
             )}
           </div>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div className="relative">
               <select
                 aria-label="Lọc theo nhóm thuật ngữ"
@@ -246,6 +285,26 @@ export function GlossaryView({
                     {cat}
                   </option>
                 ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+            </div>
+
+            <div className="relative">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <select
+                aria-label="Sắp xếp danh sách từ vựng"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as GlossarySort)}
+                className={`appearance-none h-10 pl-8 pr-7 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                  sortBy !== "oldest"
+                    ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+                    : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
+                }`}
+              >
+                <option value="oldest">Cũ nhất trước</option>
+                <option value="newest">Mới nhất trước</option>
+                <option value="az">Chữ cái A → Z</option>
+                <option value="za">Chữ cái Z → A</option>
               </select>
               <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
             </div>
