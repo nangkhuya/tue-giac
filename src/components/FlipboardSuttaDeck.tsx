@@ -193,8 +193,8 @@ export function FlipboardSuttaDeck({
             </div>
           </div>
 
-          {/* Magazine Spread Content (natural compact height on mobile, fixed spread on desktop) */}
-          <div className="grid grid-cols-1 md:grid-cols-12 md:h-[430px] overflow-hidden">
+          {/* Magazine Spread Content (fixed compact height on mobile & tablet, fixed spread on desktop) */}
+          <div className="grid grid-cols-1 md:grid-cols-12 h-[392px] sm:h-[496px] md:h-[430px] overflow-hidden">
             {/* Visual / Cover Column */}
             <div className="md:col-span-5 relative h-[124px] sm:h-[180px] md:h-full overflow-hidden bg-[#f2efe9] dark:bg-[#161917] flex flex-col justify-between shrink-0">
               {themeImage ? (
@@ -243,7 +243,7 @@ export function FlipboardSuttaDeck({
             </div>
 
             {/* Editorial Text Column */}
-            <div className="md:col-span-7 md:h-full min-h-[210px] sm:min-h-[250px] md:min-h-0 p-3.5 sm:p-6 lg:p-8 flex flex-col justify-between gap-2.5 sm:gap-3 overflow-hidden">
+            <div className="md:col-span-7 h-[268px] sm:h-[316px] md:h-full min-h-0 p-3.5 sm:p-6 lg:p-8 flex flex-col justify-between gap-2.5 sm:gap-3 overflow-hidden">
               <div className="space-y-2 sm:space-y-3 min-h-0 overflow-hidden">
                 <div className="space-y-0.5 sm:space-y-1">
                   <h2 className="font-serif text-[18px] sm:text-[26px] lg:text-[28px] leading-[1.22] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
