@@ -27,6 +27,15 @@ interface GlossaryViewProps {
 }
 
 type GlossarySort = "oldest" | "newest" | "az" | "za";
+type LangPairMode = "all" | "pali" | "sanskrit" | "han" | "en";
+
+const LANG_PAIR_OPTIONS: { value: LangPairMode; label: string }[] = [
+  { value: "all", label: "Đa ngữ (tất cả)" },
+  { value: "pali", label: "Pāli – Việt" },
+  { value: "sanskrit", label: "Phạn – Việt" },
+  { value: "han", label: "Hán – Việt" },
+  { value: "en", label: "Anh – Việt" },
+];
 
 const GLOSSARY_ORDER_MAP = new Map<string, number>(
   GLOSSARY_TERMS.map((term, idx) => [term.id, idx])
@@ -46,7 +55,7 @@ export function GlossaryView({
   const [category, setCategory] = useState<string>("all");
   const [sortBy, setSortBy] = useState<GlossarySort>("oldest");
   const [onlySaved, setOnlySaved] = useState(false);
-  const [onlyPali, setOnlyPali] = useState(false);
+  const [langPair, setLangPair] = useState<LangPairMode>("all");
   const [viewMode, setViewMode] = useState<"dictionary" | "pali-deck">(
     "dictionary"
   );
@@ -57,6 +66,9 @@ export function GlossaryView({
   const [editingTermId, setEditingTermId] = useState<string | null>(null);
   const [editTermVi, setEditTermVi] = useState("");
   const [editPali, setEditPali] = useState("");
+  const [editSanskrit, setEditSanskrit] = useState("");
+  const [editHanViet, setEditHanViet] = useState("");
+  const [editEnglish, setEditEnglish] = useState("");
   const [editCategory, setEditCategory] = useState("Từ vựng tự thêm");
   const [editShortDef, setEditShortDef] = useState("");
 
@@ -64,6 +76,9 @@ export function GlossaryView({
     setEditingTermId(term.id);
     setEditTermVi(term.termVi);
     setEditPali(term.pali || "");
+    setEditSanskrit(term.sanskrit || "");
+    setEditHanViet(term.hanViet || "");
+    setEditEnglish(term.english || "");
     setEditCategory(term.category || "Từ vựng tự thêm");
     setEditShortDef(term.shortDef || "");
     setExpandedIds((cur) => (cur.includes(term.id) ? cur : [...cur, term.id]));
@@ -77,6 +92,9 @@ export function GlossaryView({
       ...term,
       termVi: cleanTerm.slice(0, 80),
       pali: editPali.trim() ? editPali.trim().slice(0, 80) : undefined,
+      sanskrit: editSanskrit.trim() ? editSanskrit.trim().slice(0, 80) : undefined,
+      hanViet: editHanViet.trim() ? editHanViet.trim().slice(0, 40) : undefined,
+      english: editEnglish.trim() ? editEnglish.trim().slice(0, 100) : undefined,
       category: editCategory.trim() || "Từ vựng tự thêm",
       shortDef: cleanDef.slice(0, 400),
       plainExplanation: cleanDef.slice(0, 1200),
@@ -134,7 +152,10 @@ export function GlossaryView({
     const list = allTerms.filter((term) => {
       const isSaved = Boolean(term.isCustom) || savedTermIds.includes(term.id);
       if (onlySaved && !isSaved) return false;
-      if (onlyPali && !term.pali) return false;
+      if (langPair === "pali" && !term.pali) return false;
+      if (langPair === "sanskrit" && !term.sanskrit) return false;
+      if (langPair === "han" && !term.hanViet) return false;
+      if (langPair === "en" && !term.english) return false;
       if (category !== "all" && term.category !== category) return false;
       if (!q) return true;
       return (
@@ -142,6 +163,7 @@ export function GlossaryView({
         (term.pali?.toLowerCase().includes(q) ?? false) ||
         (term.sanskrit?.toLowerCase().includes(q) ?? false) ||
         (term.hanViet?.toLowerCase().includes(q) ?? false) ||
+        (term.english?.toLowerCase().includes(q) ?? false) ||
         term.shortDef.toLowerCase().includes(q) ||
         term.plainExplanation.toLowerCase().includes(q)
       );
@@ -164,7 +186,7 @@ export function GlossaryView({
           return (termOrderMap.get(a.id) ?? 0) - (termOrderMap.get(b.id) ?? 0);
       }
     });
-  }, [allTerms, query, category, sortBy, onlySaved, onlyPali, savedTermIds, termOrderMap]);
+  }, [allTerms, query, category, sortBy, onlySaved, langPair, savedTermIds, termOrderMap]);
 
   return (
     <div className="space-y-5 pb-16 pt-5 sm:pt-7">
@@ -274,9 +296,15 @@ export function GlossaryView({
                           )}
                         </button>
                       </div>
-                      {term.hanViet && (
+                      {(term.sanskrit || term.hanViet || term.english) && (
                         <p className="text-[11px] text-[#868178] no-justify">
-                          Hán: {term.hanViet}
+                          {[
+                            term.sanskrit ? `Phạn: ${term.sanskrit}` : null,
+                            term.hanViet ? `Hán: ${term.hanViet}` : null,
+                            open && term.english ? `EN: ${term.english}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </p>
                       )}
                       {open ? (
@@ -345,18 +373,16 @@ export function GlossaryView({
               ]}
             />
 
-            <button
-              type="button"
-              onClick={() => setOnlyPali((prev) => !prev)}
-              className={`inline-flex items-center gap-1 h-10 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                onlyPali
-                  ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
-                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
-              }`}
-            >
-              <span className="font-serif italic">Pāli</span>
-              <span>– Việt</span>
-            </button>
+            <SearchableSelect
+              ariaLabel="Chọn cặp ngôn ngữ hiển thị"
+              value={langPair}
+              onChange={(val) => setLangPair(val as LangPairMode)}
+              searchable={false}
+              showClear={false}
+              activeTone={langPair !== "all" ? "forest" : "neutral"}
+              className="w-40"
+              options={LANG_PAIR_OPTIONS}
+            />
 
             <button
               type="button"
@@ -376,7 +402,7 @@ export function GlossaryView({
           </div>
         </div>
 
-        {(category !== "all" || onlyPali || onlySaved || query.trim() !== "") && (
+        {(category !== "all" || langPair !== "all" || onlySaved || query.trim() !== "") && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-[#868178] tabular-nums">
@@ -402,7 +428,7 @@ export function GlossaryView({
               type="button"
               onClick={() => {
                 setCategory("all");
-                setOnlyPali(false);
+                setLangPair("all");
                 setOnlySaved(false);
                 onClearExternalQuery?.();
               }}
@@ -468,20 +494,80 @@ export function GlossaryView({
                       aria-expanded={isOpen}
                       className="flex-1 min-w-0 flex items-center justify-between gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4a3c] rounded-md"
                     >
-                      <div className="min-w-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                        <h2 className="font-serif text-[17px] sm:text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                          {term.termVi}
-                        </h2>
-                        {term.pali && (
-                          <span className="font-serif italic text-[15px] text-[#1f4a3c] dark:text-[#89bda8]">
-                            {term.pali}
-                          </span>
-                        )}
-                        {term.isCustom && (
-                          <span className="text-[11px] font-medium text-[#8b2635] dark:text-[#e07b87]">
-                            Tự thêm
-                          </span>
-                        )}
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                          <h2 className="font-serif text-[17px] sm:text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                            {term.termVi}
+                          </h2>
+                          {langPair === "pali" && term.pali && (
+                            <span className="font-serif italic text-[15px] text-[#1f4a3c] dark:text-[#89bda8]">
+                              {term.pali}
+                            </span>
+                          )}
+                          {langPair === "sanskrit" && term.sanskrit && (
+                            <span className="font-serif italic text-[15px] text-[#8a6a33] dark:text-[#c9a96e]">
+                              {term.sanskrit}
+                            </span>
+                          )}
+                          {langPair === "han" && term.hanViet && (
+                            <span className="text-[15px] font-medium text-[#45423c] dark:text-[#d6d1c7]">
+                              {term.hanViet}
+                            </span>
+                          )}
+                          {langPair === "en" && term.english && (
+                            <span className="text-[14px] text-[#1f4a3c] dark:text-[#89bda8]">
+                              {term.english}
+                            </span>
+                          )}
+                          {term.isCustom && (
+                            <span className="text-[11px] font-medium text-[#8b2635] dark:text-[#e07b87]">
+                              Tự thêm
+                            </span>
+                          )}
+                        </div>
+                        {langPair === "all" &&
+                          (term.pali || term.sanskrit || term.hanViet || term.english) && (
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[12px] sm:text-[12.5px] leading-snug text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                              {term.pali && (
+                                <span>
+                                  <span className="text-[#868178]">Pāli: </span>
+                                  <span className="font-serif italic text-[#1f4a3c] dark:text-[#89bda8]">
+                                    {term.pali}
+                                  </span>
+                                </span>
+                              )}
+                              {term.sanskrit && (
+                                <span>
+                                  <span className="text-[#868178]">
+                                    {term.pali ? "· " : ""}Phạn:{" "}
+                                  </span>
+                                  <span className="font-serif italic text-[#8a6a33] dark:text-[#c9a96e]">
+                                    {term.sanskrit}
+                                  </span>
+                                </span>
+                              )}
+                              {term.hanViet && (
+                                <span>
+                                  <span className="text-[#868178]">
+                                    {term.pali || term.sanskrit ? "· " : ""}Hán:{" "}
+                                  </span>
+                                  <span className="text-[#1e1d1a] dark:text-[#ece8e1]">
+                                    {term.hanViet}
+                                  </span>
+                                </span>
+                              )}
+                              {term.english && (
+                                <span>
+                                  <span className="text-[#868178]">
+                                    {term.pali || term.sanskrit || term.hanViet ? "· " : ""}EN:{" "}
+                                  </span>
+                                  <span className="text-[#45423c] dark:text-[#c7c2b8]">
+                                    {term.english}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                          )}
                       </div>
                       <span className="hidden sm:inline text-xs text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
                         {term.category}
@@ -586,6 +672,35 @@ export function GlossaryView({
                               ).map((cat) => ({ value: cat, label: cat }))}
                             />
                           </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <input
+                              type="text"
+                              value={editSanskrit}
+                              onChange={(e) => setEditSanskrit(e.target.value)}
+                              maxLength={80}
+                              aria-label="Sửa từ gốc tiếng Phạn"
+                              placeholder="Phạn / Sanskrit (tùy chọn)"
+                              className="w-full h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs font-serif italic text-[#1e1d1a] dark:text-[#ece8e1] placeholder:font-sans placeholder:not-italic focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                            />
+                            <input
+                              type="text"
+                              value={editHanViet}
+                              onChange={(e) => setEditHanViet(e.target.value)}
+                              maxLength={40}
+                              aria-label="Sửa chữ Hán"
+                              placeholder="Hán (tùy chọn)"
+                              className="w-full h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                            />
+                            <input
+                              type="text"
+                              value={editEnglish}
+                              onChange={(e) => setEditEnglish(e.target.value)}
+                              maxLength={100}
+                              aria-label="Sửa từ tiếng Anh"
+                              placeholder="English (tùy chọn)"
+                              className="w-full h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#161816] text-xs text-[#1e1d1a] dark:text-[#ece8e1] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                            />
+                          </div>
                           <textarea
                             rows={2}
                             value={editShortDef}
@@ -621,11 +736,13 @@ export function GlossaryView({
                             <span className="sm:hidden text-[#8a6a33] dark:text-[#c9a96e]">
                               {term.category}
                             </span>
-                            {(term.sanskrit || term.hanViet) && (
+                            {(term.pali || term.sanskrit || term.hanViet || term.english) && (
                               <span>
                                 {[
-                                  term.sanskrit ? `Sanskrit: ${term.sanskrit}` : null,
+                                  term.pali ? `Pāli: ${term.pali}` : null,
+                                  term.sanskrit ? `Phạn: ${term.sanskrit}` : null,
                                   term.hanViet ? `Hán: ${term.hanViet}` : null,
+                                  term.english ? `EN: ${term.english}` : null,
                                 ]
                                   .filter(Boolean)
                                   .join(" · ")}

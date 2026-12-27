@@ -7,6 +7,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Citta",
     sanskrit: "Citta",
     hanViet: "心",
+    english: "Mind, Heart",
     category: "Tâm lý & Thực hành",
     shortDef: "Trạng thái nhận biết, cảm xúc và xu hướng định hướng suy nghĩ, lời nói, hành động.",
     plainExplanation:
@@ -21,6 +22,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Dhamma",
     sanskrit: "Dharma",
     hanViet: "法",
+    english: "Dhamma, Teaching, Phenomenon",
     category: "Giáo lý nền tảng",
     shortDef: "Có hai nghĩa chính: (1) lời dạy/chân lý Đức Phật chỉ ra; (2) mọi hiện tượng thân–tâm vận hành theo quy luật tự nhiên.",
     plainExplanation:
@@ -35,6 +37,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Dukkha",
     sanskrit: "Duḥkha",
     hanViet: "苦",
+    english: "Suffering, Unsatisfactoriness",
     category: "Giáo lý nền tảng",
     shortDef: "Không chỉ là đau đớn dữ dội, mà còn là sự không trọn vẹn, bất an, mong manh của mọi điều luôn thay đổi.",
     plainExplanation:
@@ -49,6 +52,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Anicca",
     sanskrit: "Anitya",
     hanViet: "無常",
+    english: "Impermanence",
     category: "Tam pháp ấn",
     shortDef: "Mọi sự vật, cảm xúc, mối quan hệ và hoàn cảnh đều luôn sinh lên, thay đổi và tan đi.",
     plainExplanation:
@@ -63,6 +67,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Anattā",
     sanskrit: "Anātman",
     hanViet: "無我",
+    english: "Non-self",
     category: "Tam pháp ấn",
     shortDef: "Không có một 'cái tôi' cố định, tách biệt, tồn tại độc lập không phụ thuộc điều kiện nào.",
     plainExplanation:
@@ -77,6 +82,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Paṭiccasamuppāda",
     sanskrit: "Pratītyasamutpāda",
     hanViet: "緣起",
+    english: "Dependent Origination",
     category: "Giáo lý nền tảng",
     shortDef: "Nguyên lý mọi hiện tượng đều nương vào các điều kiện (duyên) khác mà phát sinh, tồn tại và hoại diệt.",
     plainExplanation:
@@ -91,6 +97,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Kamma",
     sanskrit: "Karma",
     hanViet: "業",
+    english: "Intentional Action (Karma)",
     category: "Giáo lý nền tảng",
     shortDef: "Hành động có chủ ý (qua thân, lời nói và ý nghĩ) cùng dấu ấn thói quen mà nó để lại.",
     plainExplanation:
@@ -105,6 +112,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Sammā-sati",
     sanskrit: "Samyak-smṛti",
     hanViet: "正念",
+    english: "Right Mindfulness",
     category: "Tâm lý & Thực hành",
     shortDef: "Sự ghi nhớ, nhận biết sáng rõ và trọn vẹn điều đang diễn ra nơi thân, thọ, tâm, pháp mà không phán xét vội.",
     plainExplanation:
@@ -119,6 +127,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Samādhi",
     sanskrit: "Samādhi",
     hanViet: "定",
+    english: "Concentration, Stillness",
     category: "Tâm lý & Thực hành",
     shortDef: "Sự an trú, gom tâm vững vàng và trong trẻo vào một đối tượng lành mạnh.",
     plainExplanation:
@@ -133,6 +142,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Paññā",
     sanskrit: "Prajñā",
     hanViet: "慧",
+    english: "Wisdom, Insight",
     category: "Tâm lý & Thực hành",
     shortDef: "Khả năng thấy biết đúng sự thật về nhân quả, vô thường và bản chất của khổ đau để sống giải thoát.",
     plainExplanation:
@@ -147,6 +157,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Sīla",
     sanskrit: "Śīla",
     hanViet: "戒",
+    english: "Ethical Conduct, Virtue",
     category: "Đạo đức sống",
     shortDef: "Nguyên tắc sống thiện lành, không gây hại cho mình và người khác qua thân và lời nói.",
     plainExplanation:
@@ -161,6 +172,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Kusala",
     sanskrit: "Kuśala",
     hanViet: "善",
+    english: "Wholesome, Skillful",
     category: "Đạo đức sống",
     shortDef: "Khéo léo, lành mạnh, không gây hại, có gốc từ không tham, không sân, sáng suốt.",
     plainExplanation:
@@ -175,6 +187,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Akusala",
     sanskrit: "Akuśala",
     hanViet: "不善",
+    english: "Unwholesome, Unskillful",
     category: "Đạo đức sống",
     shortDef: "Không khéo léo, gây tổn hại, phát sinh từ tham lam, sân hận hoặc si mê.",
     plainExplanation:
@@ -189,6 +202,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Mettā",
     sanskrit: "Maitrī",
     hanViet: "慈",
+    english: "Loving-kindness",
     category: "Tứ vô lượng tâm",
     shortDef: "Thiện ý chân thành, không vụ lợi, mong cho mình và muôn loài được an ổn, hạnh phúc.",
     plainExplanation:
@@ -203,6 +217,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Karuṇā",
     sanskrit: "Karuṇā",
     hanViet: "悲",
+    english: "Compassion",
     category: "Tứ vô lượng tâm",
     shortDef: "Tâm rung động trước nỗi khổ của mình và người khác, đi kèm nguyện muốn sẻ chia, nâng đỡ.",
     plainExplanation:
@@ -217,6 +232,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Upekkhā",
     sanskrit: "Upekṣā",
     hanViet: "捨",
+    english: "Equanimity",
     category: "Tứ vô lượng tâm",
     shortDef: "Sự quân bình, vững chãi và không thiên vị của tâm khi đứng trước được–mất, khen–chê.",
     plainExplanation:
@@ -231,6 +247,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Vedanā",
     sanskrit: "Vedanā",
     hanViet: "受",
+    english: "Feeling Tone",
     category: "Ngũ uẩn & Tứ niệm xứ",
     shortDef: "Sắc thái cảm giác ngay khi giác quan tiếp xúc đối tượng: dễ chịu (lạc), khó chịu (khổ), hoặc trung tính.",
     plainExplanation:
@@ -245,6 +262,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Taṇhā",
     sanskrit: "Tṛṣṇā",
     hanViet: "愛 / 渴愛",
+    english: "Craving, Thirst",
     category: "Giáo lý nền tảng",
     shortDef: "Cơn khát muốn bám giữ cảm giác dễ chịu, đẩy bỏ điều khó chịu, hoặc muốn trở thành/biến mất theo ý mình.",
     plainExplanation:
@@ -259,6 +277,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Pañcakkhandha",
     sanskrit: "Pañcaskandha",
     hanViet: "五蘊",
+    english: "Five Aggregates",
     category: "Ngũ uẩn & Tứ niệm xứ",
     shortDef: "Năm nhóm yếu tố cấu thành trải nghiệm thân–tâm của con người: Sắc, Thọ, Tưởng, Hành, Thức.",
     plainExplanation:
@@ -273,6 +292,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Nibbāna",
     sanskrit: "Nirvāṇa",
     hanViet: "涅槃",
+    english: "Nibbāna, Liberation",
     category: "Giáo lý nền tảng",
     shortDef: "Nghĩa gốc là 'lắng dịu / tắt lịm' — sự dứt sạch lửa tham, sân, si; trạng thái bình an tối hậu không còn bị cuốn theo khổ đau.",
     plainExplanation:
@@ -285,7 +305,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: "kalama",
     termVi: "Tinh thần Kālāma",
     pali: "Kesamutti (Kālāma)",
+    sanskrit: "Kālāma",
     hanViet: "迦藍經",
+    english: "Free Inquiry",
     category: "Phương pháp học",
     shortDef: "Thái độ học hỏi tỉnh táo, biết tự kiểm chứng lời dạy bằng trải nghiệm thực tế và trí tuệ.",
     plainExplanation:
@@ -300,6 +322,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Rūpa",
     sanskrit: "Rūpa",
     hanViet: "色",
+    english: "Form, Physical Body",
     category: "Ngũ uẩn & Tứ niệm xứ",
     shortDef: "Yếu tố vật chất và hình sắc của cơ thể cũng như thế giới xung quanh.",
     plainExplanation:
@@ -314,6 +337,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Saññā",
     sanskrit: "Saṃjñā",
     hanViet: "想",
+    english: "Perception",
     category: "Ngũ uẩn & Tứ niệm xứ",
     shortDef: "Khả năng nhận diện, gọi tên, phân biệt màu sắc–hình dáng và gợi nhớ ký ức.",
     plainExplanation:
@@ -328,6 +352,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Saṅkhāra",
     sanskrit: "Saṃskāra",
     hanViet: "行",
+    english: "Mental Formations",
     category: "Ngũ uẩn & Tứ niệm xứ",
     shortDef: "Các ý định, xu hướng, thói quen phản ứng và động lực thúc đẩy hành động của tâm.",
     plainExplanation:
@@ -342,6 +367,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Viññāṇa",
     sanskrit: "Vijñāna",
     hanViet: "識",
+    english: "Consciousness",
     category: "Ngũ uẩn & Tứ niệm xứ",
     shortDef: "Sự nhận biết cơ bản khi mắt thấy hình, tai nghe tiếng, ý nhận ra một suy nghĩ.",
     plainExplanation:
@@ -356,6 +382,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Cetanā",
     sanskrit: "Cetanā",
     hanViet: "思 / 意念",
+    english: "Intention, Volition",
     category: "Nghiệp & Đạo đức",
     shortDef: "Ý định, chủ tâm định hướng cho lời nói, hành động và suy nghĩ.",
     plainExplanation:
@@ -370,6 +397,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Vipāka",
     sanskrit: "Vipāka",
     hanViet: "異熟 / 果報",
+    english: "Karmic Result, Ripening",
     category: "Nghiệp & Đạo đức",
     shortDef: "Kết quả chín muồi nảy sinh từ những thói quen và hành động có chủ ý trước đó.",
     plainExplanation:
@@ -384,6 +412,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Upādāna",
     sanskrit: "Upādāna",
     hanViet: "取 / 執取",
+    english: "Clinging, Grasping",
     category: "Duyên khởi & Giải thoát",
     shortDef: "Sự nắm chặt, đồng nhất và không muốn buông bỏ đối với một ý kiến, cảm giác hay vật gì.",
     plainExplanation:
@@ -398,6 +427,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Avijjā",
     sanskrit: "Avidyā",
     hanViet: "無明",
+    english: "Ignorance, Unknowing",
     category: "Duyên khởi & Giải thoát",
     shortDef: "Sự chưa thấy rõ bản chất vô thường, tương thuộc và nguyên nhân thật của khổ đau.",
     plainExplanation:
@@ -412,6 +442,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Phassa",
     sanskrit: "Sparśa",
     hanViet: "觸",
+    english: "Sensory Contact",
     category: "Duyên khởi & Giải thoát",
     shortDef: "Khoảnh khắc gặp nhau giữa giác quan (mắt, tai...), đối tượng và sự nhận biết.",
     plainExplanation:
@@ -426,6 +457,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Suññatā",
     sanskrit: "Śūnyatā",
     hanViet: "空性",
+    english: "Emptiness",
     category: "Trí tuệ & Trung đạo",
     shortDef: "Trạng thái không có bản thể tách biệt độc lập; mọi sự đều nương vào nhau mà có.",
     plainExplanation:
@@ -440,6 +472,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Muditā",
     sanskrit: "Muditā",
     hanViet: "喜",
+    english: "Appreciative Joy",
     category: "Tâm từ & An lạc",
     shortDef: "Niềm vui chân thành trước thành công, niềm vui hay điều tốt lành của người khác.",
     plainExplanation:
@@ -454,6 +487,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Sampajañña",
     sanskrit: "Saṃprajanya",
     hanViet: "正知",
+    english: "Clear Comprehension",
     category: "Chánh niệm & Thực tập",
     shortDef: "Sự hiểu biết sáng tỏ đi kèm với chánh niệm — biết mình đang làm gì và có hợp ích không.",
     plainExplanation:
@@ -468,6 +502,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Yoniso manasikāra",
     sanskrit: "Yoniśo manaskāra",
     hanViet: "如理作意",
+    english: "Wise Attention",
     category: "Phương pháp học",
     shortDef: "Cách nhìn nhận và đặt câu hỏi đi thẳng về gốc rễ, đúng sự thật và đem lại lợi ích.",
     plainExplanation:
@@ -482,6 +517,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Viriya",
     sanskrit: "Vīrya",
     hanViet: "精進",
+    english: "Energy, Diligence",
     category: "Chánh niệm & Thực tập",
     shortDef: "Sự bền bỉ lành mạnh để ngăn điều gây hại và nuôi dưỡng điều tốt đẹp.",
     plainExplanation:
@@ -496,6 +532,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     pali: "Khanti",
     sanskrit: "Kṣānti",
     hanViet: "忍辱",
+    english: "Patience, Forbearance",
     category: "Tâm từ & An lạc",
     shortDef: "Sức chịu đựng bình tĩnh, bao dung và không vội nổi giận trước điều trái ý.",
     plainExplanation:

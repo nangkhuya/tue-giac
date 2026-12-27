@@ -68,6 +68,7 @@ export interface GlossaryTerm {
   pali?: string;
   sanskrit?: string;
   hanViet?: string;
+  english?: string;
   category: string;
   shortDef: string;
   plainExplanation: string;
