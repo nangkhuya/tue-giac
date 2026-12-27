@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { getConfidenceTone, getLessonAcademicMeta } from "../data/academicSources";
 import { GLOSSARY_TERMS } from "../data/glossary";
+import { HAN_PALI_COMPARISONS } from "../data/hanPaliComparisons";
 import { PALI_COMPARISON_NOTES } from "../data/paliNotes";
 import { SUTTA_LESSONS } from "../data/suttas";
 import { TRANSLATION_COMPARISONS } from "../data/translationComparisons";
@@ -163,6 +164,8 @@ export function SuttaReader({
   const [quickSummaryOpen, setQuickSummaryOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
   const [parallelView, setParallelView] = useState(false);
+  const [hanPaliMode, setHanPaliMode] = useState(false);
+  const [hanPaliCopied, setHanPaliCopied] = useState(false);
   const [verseMode, setVerseMode] = useState(false);
   const [vnCompareMode, setVnCompareMode] = useState<
     "off" | "traditional" | "compare"
@@ -203,6 +206,8 @@ export function SuttaReader({
     setTocOpen(false);
     setVerseMode(false);
     setVnCompareMode("off");
+    setHanPaliMode(false);
+    setHanPaliCopied(false);
     setParallelView(
       Boolean(
         lesson.excerptPali &&
@@ -448,6 +453,32 @@ export function SuttaReader({
 
   const academicMeta = getLessonAcademicMeta(lesson);
   const vnComparison = TRANSLATION_COMPARISONS[lesson.id];
+  const hanPali = HAN_PALI_COMPARISONS[lesson.id];
+
+  const handleCopyHanPali = async () => {
+    if (!hanPali) return;
+    const text = [
+      `ĐỐI CHIẾU SONG SONG — ${lesson.title}`,
+      `[Pāli–Việt | ${hanPali.paliRef}]`,
+      `“${hanPali.paliViText}”`,
+      hanPali.paliOriginalHint ? `(${hanPali.paliOriginalHint})` : "",
+      "",
+      `[Hán–Việt | ${hanPali.hanRef}]`,
+      `“${hanPali.hanViText}”`,
+      hanPali.hanOriginalHint ? `(${hanPali.hanOriginalHint})` : "",
+      "",
+      `Ghi chú: ${hanPali.comparisonNote}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setHanPaliCopied(true);
+      window.setTimeout(() => setHanPaliCopied(false), 2600);
+    } catch {
+      setHanPaliCopied(false);
+    }
+  };
 
   const jumpToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -947,14 +978,15 @@ export function SuttaReader({
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={!verseMode && !parallelView && vnCompareMode === "off"}
+                  aria-selected={!verseMode && !parallelView && !hanPaliMode && vnCompareMode === "off"}
                   onClick={() => {
                     setVerseMode(false);
                     setParallelView(false);
+                    setHanPaliMode(false);
                     setVnCompareMode("off");
                   }}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    !verseMode && !parallelView && vnCompareMode === "off"
+                    !verseMode && !parallelView && !hanPaliMode && vnCompareMode === "off"
                       ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                       : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
                   }`}
@@ -968,6 +1000,7 @@ export function SuttaReader({
                   onClick={() => {
                     setVerseMode(true);
                     setParallelView(false);
+                    setHanPaliMode(false);
                     setVnCompareMode("off");
                   }}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
@@ -986,6 +1019,7 @@ export function SuttaReader({
                     aria-selected={parallelView}
                     onClick={() => {
                       setParallelView(true);
+                      setHanPaliMode(false);
                       setVerseMode(false);
                       setVnCompareMode("off");
                     }}
@@ -999,6 +1033,27 @@ export function SuttaReader({
                     <span>Song song Pāli</span>
                   </button>
                 )}
+                {hanPali && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={hanPaliMode}
+                    title="Đối chiếu song song hai bản dịch Hán–Việt và Pāli–Việt"
+                    onClick={() => {
+                      setHanPaliMode(true);
+                      setParallelView(false);
+                      setVerseMode(false);
+                      setVnCompareMode("off");
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      hanPaliMode
+                        ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                        : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                    }`}
+                  >
+                    <span>Hán ↔ Pāli</span>
+                  </button>
+                )}
                 {vnComparison && (
                   <>
                     <button
@@ -1008,6 +1063,7 @@ export function SuttaReader({
                       onClick={() => {
                         setVnCompareMode("traditional");
                         setParallelView(false);
+                        setHanPaliMode(false);
                         setVerseMode(false);
                       }}
                       className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
@@ -1025,6 +1081,7 @@ export function SuttaReader({
                       onClick={() => {
                         setVnCompareMode("compare");
                         setParallelView(false);
+                        setHanPaliMode(false);
                         setVerseMode(false);
                       }}
                       className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
@@ -1040,7 +1097,113 @@ export function SuttaReader({
               </div>
             </div>
 
-            {vnCompareMode === "compare" && vnComparison ? (
+            {hanPaliMode && hanPali ? (
+              <div className="space-y-5 pt-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2.5 md:pr-5 md:border-r border-[#e4dfd6] dark:border-[#2a2f2b]">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                        {hanPali.paliSourceLabel}
+                      </p>
+                      <span className="font-mono text-[10.5px] text-[#868178]">
+                        {hanPali.paliRef}
+                      </span>
+                    </div>
+                    <blockquote
+                      className={`${fontFamClass} italic text-[#1e1d1a] dark:text-[#f0ece4] ${
+                        fontSize === "large"
+                          ? `text-[18px] ${leadingClass}`
+                          : `text-[16px] leading-[1.85]`
+                      }`}
+                    >
+                      “{hanPali.paliViText}”
+                    </blockquote>
+                    {hanPali.paliOriginalHint && (
+                      <p className="font-serif italic text-xs text-[#5c5952] dark:text-[#9c9890] leading-relaxed pt-1 no-justify">
+                        {hanPali.paliOriginalHint}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2.5 pt-4 md:pt-0 border-t md:border-t-0 border-[#e4dfd6] dark:border-[#2a2f2b]">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                        {hanPali.hanSourceLabel}
+                      </p>
+                      <span className="font-mono text-[10.5px] text-[#868178]">
+                        {hanPali.hanRef}
+                      </span>
+                    </div>
+                    <blockquote
+                      className={`${fontFamClass} italic text-[#1e1d1a] dark:text-[#f0ece4] ${
+                        fontSize === "large"
+                          ? `text-[18px] ${leadingClass}`
+                          : `text-[16px] leading-[1.85]`
+                      }`}
+                    >
+                      “{hanPali.hanViText}”
+                    </blockquote>
+                    {hanPali.hanOriginalHint && (
+                      <p className="text-xs text-[#5c5952] dark:text-[#9c9890] leading-relaxed pt-1 tracking-[0.02em] no-justify">
+                        {hanPali.hanOriginalHint}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {hanPali.termDiffs.length > 0 && (
+                  <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b] space-y-2">
+                    <p className="text-[10.5px] uppercase tracking-[0.1em] font-semibold text-[#5c5952] dark:text-[#9c9890] no-justify">
+                      Đối chiếu thuật ngữ then chốt
+                    </p>
+                    <div className="divide-y divide-[#e4dfd6]/70 dark:divide-[#2a2f2b]">
+                      {hanPali.termDiffs.map((diff, idx) => (
+                        <div
+                          key={idx}
+                          className="py-2 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 text-xs leading-relaxed"
+                        >
+                          <span className="sm:col-span-3 font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                            {diff.hanViet}
+                          </span>
+                          <span className="sm:col-span-3 font-serif italic text-[#1f4a3c] dark:text-[#89bda8]">
+                            {diff.paliTerm}
+                          </span>
+                          <span className="sm:col-span-6 text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                            {diff.note}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 text-[11px] text-[#5c5952] dark:text-[#a8a49c]">
+                  <p className="italic leading-relaxed no-justify">
+                    {hanPali.comparisonNote}{" "}
+                    <span className="opacity-80">
+                      (Lược dịch đối chiếu phục vụ học tập.)
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyHanPali}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+                  >
+                    {hanPaliCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Đã sao chép đối chiếu</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Sao chép đối chiếu</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            ) : vnCompareMode === "compare" && vnComparison ? (
               <div className="space-y-3 pt-1">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="p-4 rounded-xl bg-[#faf8f4] dark:bg-[#161816] border border-[#e4dfd6] dark:border-[#2a2f2b] space-y-2">
