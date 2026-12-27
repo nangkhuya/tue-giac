@@ -851,108 +851,108 @@ export function LibraryView({
 
             {section === "suttas" && (
               <div className="space-y-2.5 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-                <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 min-w-0">
-                    <div className="relative min-w-0">
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar md:grid md:grid-cols-4 md:overflow-visible">
+                    <div className="relative shrink-0 md:shrink md:min-w-0">
                       <select
                         aria-label="Lọc theo bậc học"
-                      value={levelFilter}
-                      onChange={(e) => setLevelFilter(e.target.value as StudyLevel | "all")}
-                      className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
-                        levelFilter !== "all"
-                          ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
-                      }`}
-                    >
-                      <option value="all">Tất cả bậc học</option>
-                      {STUDY_LEVELS.map((lvl) => (
-                        <option key={lvl.id} value={lvl.id}>
-                          Bậc: {lvl.title}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+                        value={levelFilter}
+                        onChange={(e) => setLevelFilter(e.target.value as StudyLevel | "all")}
+                        className={`md:w-full appearance-none h-9 pl-2.5 pr-6 lg:pl-3 lg:pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                          levelFilter !== "all"
+                            ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                            : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
+                        }`}
+                      >
+                        <option value="all">Tất cả bậc học</option>
+                        {STUDY_LEVELS.map((lvl) => (
+                          <option key={lvl.id} value={lvl.id}>
+                            Bậc: {lvl.title}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-1.5 lg:right-2 top-1/2 -translate-y-1/2" />
+                    </div>
+
+                    <div className="relative shrink-0 md:shrink md:min-w-0">
+                      <select
+                        aria-label="Lọc theo dòng văn bản"
+                        value={traditionFilter}
+                        onChange={(e) => setTraditionFilter(e.target.value as TraditionFilter)}
+                        className={`md:w-full appearance-none h-9 pl-2.5 pr-6 lg:pl-3 lg:pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                          traditionFilter !== "all"
+                            ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+                            : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
+                        }`}
+                      >
+                        {TRADITION_OPTIONS.map((tr) => (
+                          <option key={tr.id} value={tr.id}>
+                            {tr.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-1.5 lg:right-2 top-1/2 -translate-y-1/2" />
+                    </div>
+
+                    <div className="relative shrink-0 md:shrink md:min-w-0">
+                      <select
+                        aria-label="Lọc theo kinh điển"
+                        value={canonFilter}
+                        onChange={(e) => setCanonFilter(e.target.value as CanonFilter)}
+                        className={`md:w-full appearance-none h-9 pl-2.5 pr-6 lg:pl-3 lg:pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                          canonFilter !== "all"
+                            ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+                            : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
+                        }`}
+                      >
+                        <option value="all">Kinh điển ({canonCounts.all})</option>
+                        <optgroup label="Tam tạng Pāli (Nikāya)">
+                          <option value="dn">Trường Bộ · DN ({canonCounts.dn})</option>
+                          <option value="mn">Trung Bộ · MN ({canonCounts.mn})</option>
+                          <option value="sn">Tương Ưng Bộ · SN ({canonCounts.sn})</option>
+                          <option value="an">Tăng Chi Bộ · AN ({canonCounts.an})</option>
+                          <option value="kn">Tiểu Bộ · Dhp / Snp ({canonCounts.kn})</option>
+                        </optgroup>
+                        <optgroup label="A-hàm & Hán tạng">
+                          <option value="agama">
+                            Đối chiếu A-hàm · Āgama ({canonCounts.agama})
+                          </option>
+                          <option value="taisho">
+                            Hán tạng · Taishō ({canonCounts.taisho})
+                          </option>
+                        </optgroup>
+                        <optgroup label="Việt Nam">
+                          <option value="vietnam">
+                            Di sản & Sử liệu VN ({canonCounts.vietnam})
+                          </option>
+                        </optgroup>
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-1.5 lg:right-2 top-1/2 -translate-y-1/2" />
+                    </div>
+
+                    <div className="relative shrink-0 md:shrink md:min-w-0">
+                      <select
+                        aria-label="Lọc theo chủ đề"
+                        value={themeFilter}
+                        onChange={(e) => setThemeFilter(e.target.value as ThemeId | "all")}
+                        className={`md:w-full appearance-none h-9 pl-2.5 pr-6 lg:pl-3 lg:pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                          themeFilter !== "all"
+                            ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                            : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
+                        }`}
+                      >
+                        <option value="all">Tất cả chủ đề</option>
+                        {SUTTA_THEMES.map((theme) => (
+                          <option key={theme.id} value={theme.id}>
+                            {theme.name}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-1.5 lg:right-2 top-1/2 -translate-y-1/2" />
+                    </div>
                   </div>
 
-                  <div className="relative min-w-0">
-                    <select
-                      aria-label="Lọc theo dòng văn bản"
-                      value={traditionFilter}
-                      onChange={(e) => setTraditionFilter(e.target.value as TraditionFilter)}
-                      className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
-                        traditionFilter !== "all"
-                          ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
-                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
-                      }`}
-                    >
-                      {TRADITION_OPTIONS.map((tr) => (
-                        <option key={tr.id} value={tr.id}>
-                          {tr.label}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
-                  </div>
-
-                  <div className="relative min-w-0">
-                    <select
-                      aria-label="Lọc theo kinh điển"
-                      value={canonFilter}
-                      onChange={(e) => setCanonFilter(e.target.value as CanonFilter)}
-                      className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
-                        canonFilter !== "all"
-                          ? "border-[#8a6a33]/50 bg-[#f8f3e3] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
-                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
-                      }`}
-                    >
-                      <option value="all">Kinh điển ({canonCounts.all})</option>
-                      <optgroup label="Tam tạng Pāli (Nikāya)">
-                        <option value="dn">Trường Bộ · DN ({canonCounts.dn})</option>
-                        <option value="mn">Trung Bộ · MN ({canonCounts.mn})</option>
-                        <option value="sn">Tương Ưng Bộ · SN ({canonCounts.sn})</option>
-                        <option value="an">Tăng Chi Bộ · AN ({canonCounts.an})</option>
-                        <option value="kn">Tiểu Bộ · Dhp / Snp ({canonCounts.kn})</option>
-                      </optgroup>
-                      <optgroup label="A-hàm & Hán tạng">
-                        <option value="agama">
-                          Đối chiếu A-hàm · Āgama ({canonCounts.agama})
-                        </option>
-                        <option value="taisho">
-                          Hán tạng · Taishō ({canonCounts.taisho})
-                        </option>
-                      </optgroup>
-                      <optgroup label="Việt Nam">
-                        <option value="vietnam">
-                          Di sản & Sử liệu VN ({canonCounts.vietnam})
-                        </option>
-                      </optgroup>
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
-                  </div>
-
-                  <div className="relative min-w-0">
-                    <select
-                      aria-label="Lọc theo chủ đề"
-                      value={themeFilter}
-                      onChange={(e) => setThemeFilter(e.target.value as ThemeId | "all")}
-                      className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
-                        themeFilter !== "all"
-                          ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:border-[#cfc8bc]"
-                      }`}
-                    >
-                      <option value="all">Tất cả chủ đề</option>
-                      {SUTTA_THEMES.map((theme) => (
-                        <option key={theme.id} value={theme.id}>
-                          {theme.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
-                  </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0 self-end lg:self-auto">
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     {favoritePodcastIds.length > 0 && (
                       <button
                         type="button"
@@ -964,7 +964,7 @@ export function LibraryView({
                         }}
                         title="Nghe danh sách Podcast yêu thích"
                         aria-label={`Nghe ${favoritePodcastIds.length} bài yêu thích`}
-                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#9c4c38] dark:text-[#d88f7a] text-xs font-medium hover:border-[#9c4c38]/50 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#9c4c38] dark:text-[#d88f7a] text-xs font-medium hover:border-[#9c4c38]/50 whitespace-nowrap cursor-pointer"
                       >
                         <Heart className="w-3.5 h-3.5" fill="currentColor" />
                         <span className="tabular-nums">{favoritePodcastIds.length}</span>
