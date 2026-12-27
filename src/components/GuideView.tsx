@@ -9,7 +9,6 @@ import {
   Layers,
   Quote,
   RotateCcw,
-  Search,
   Send,
   Tag,
   Trash2,
@@ -50,6 +49,10 @@ interface GuideViewProps {
   onSaveSession: (session: GuideSession) => void;
   onDeleteSession: (sessionId: string) => void;
   onCreateCustomCard: (card: CustomFlashcard) => void;
+  externalQuery?: string;
+  onClearExternalQuery?: () => void;
+  pendingSessionId?: string | null;
+  onConsumePendingSession?: () => void;
 }
 
 const TOPIC_TAG_OPTIONS = [
@@ -131,6 +134,10 @@ export function GuideView({
   onSaveSession,
   onDeleteSession,
   onCreateCustomCard,
+  externalQuery = "",
+  onClearExternalQuery,
+  pendingSessionId = null,
+  onConsumePendingSession,
 }: GuideViewProps) {
   const [mode, setMode] = useState<"teacher" | "situation">("teacher");
   const [level, setLevel] = useState<StudyLevel>(defaultLevel);
@@ -142,7 +149,7 @@ export function GuideView({
   const [sessionId, setSessionId] = useState<string>(() => `gs-${Date.now()}`);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [showHistory, setShowHistory] = useState(false);
-  const [historySearch, setHistorySearch] = useState("");
+  const historySearch = externalQuery;
   const [historyTagFilter, setHistoryTagFilter] = useState("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -169,6 +176,25 @@ export function GuideView({
       onConsumePrefill?.();
     }
   }, [prefillPrompt, onConsumePrefill]);
+
+  useEffect(() => {
+    if (externalQuery.trim() !== "") {
+      setShowHistory(true);
+    }
+  }, [externalQuery]);
+
+  useEffect(() => {
+    if (!pendingSessionId) return;
+    const found = sessions.find((s) => s.id === pendingSessionId);
+    if (found) {
+      setSessionId(found.id);
+      setMode(found.mode);
+      setMessages(found.messages);
+      setShowHistory(false);
+      setError(null);
+    }
+    onConsumePendingSession?.();
+  }, [pendingSessionId, sessions, onConsumePendingSession]);
 
   useEffect(() => {
     if (messages.length > 0 || loading) {
@@ -437,10 +463,10 @@ export function GuideView({
         </button>
       </div>
 
-      {/* Collapsible History Drawer with Search & Topic Tags */}
+      {/* Collapsible History Drawer with Topic Tags */}
       {showHistory && (
         <section className="p-5 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f2efe9] dark:bg-[#222522] space-y-3.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
               Lịch sử hỏi đáp
             </h2>
@@ -454,18 +480,7 @@ export function GuideView({
           </div>
 
           {sessions.length > 0 && (
-            <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-              <div className="relative flex-1 min-w-0">
-                <Search className="w-3.5 h-3.5 text-[#868178] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="search"
-                  value={historySearch}
-                  onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Tìm trong lịch sử hỏi đáp..."
-                  className="w-full h-9 pl-8 pr-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs text-[#1e1d1a] dark:text-[#d6d1c7] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
-                />
-              </div>
-
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="relative shrink-0">
                 <select
                   aria-label="Lọc lịch sử theo chủ đề"
@@ -486,6 +501,24 @@ export function GuideView({
                 </select>
                 <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
               </div>
+
+              {historySearch.trim() !== "" && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/80 dark:bg-[#1c1e1c] border border-[#e4dfd6] dark:border-[#343934] text-xs text-[#45423c] dark:text-[#d6d1c7] max-w-full">
+                  <span className="truncate">
+                    Đang lọc: <strong className="font-medium">“{historySearch.trim()}”</strong>
+                  </span>
+                  {onClearExternalQuery && (
+                    <button
+                      type="button"
+                      onClick={onClearExternalQuery}
+                      aria-label="Xóa từ khóa lọc"
+                      className="text-[#8b2635] dark:text-[#e07b87] cursor-pointer shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </span>
+              )}
             </div>
           )}
 

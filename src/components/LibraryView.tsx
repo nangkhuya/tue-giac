@@ -16,7 +16,6 @@ import {
   Lock,
   Pause,
   Play,
-  Search,
   Square,
   Unlock,
   X,
@@ -135,6 +134,8 @@ interface LibraryViewProps {
   onStartPodcast: (lessons: SuttaLesson[], startIndex: number) => void;
   onToggleFavoritePodcast?: (lessonId: string) => void;
   onSaveFamilyNote?: (title: string, content: string, prompt: string) => void;
+  externalQuery?: string;
+  onClearExternalQuery?: () => void;
 }
 
 function HorizontalCardSlider({
@@ -246,12 +247,14 @@ export function LibraryView({
   onStartPodcast,
   onToggleFavoritePodcast,
   onSaveFamilyNote,
+  externalQuery = "",
+  onClearExternalQuery,
 }: LibraryViewProps) {
   const [section, setSection] = useState<"suttas" | "stories" | "practices">(
     "suttas"
   );
   const [suttaViewMode, setSuttaViewMode] = useState<"grid" | "list">("grid");
-  const [query, setQuery] = useState("");
+  const query = externalQuery;
   const [levelFilter, setLevelFilter] = useState<StudyLevel | "all">("all");
   const [themeFilter, setThemeFilter] = useState<ThemeId | "all">(initialTheme);
   const [traditionFilter, setTraditionFilter] = useState<TraditionFilter>("all");
@@ -467,6 +470,19 @@ export function LibraryView({
         s.title.toLowerCase().includes(q) ||
         s.themeName.toLowerCase().includes(q) ||
         s.lesson.toLowerCase().includes(q)
+    );
+  }, [query]);
+
+  const filteredPractices = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return MICRO_PRACTICES;
+    return MICRO_PRACTICES.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.whenLabel.toLowerCase().includes(q) ||
+        p.essence.toLowerCase().includes(q) ||
+        p.gentleCue.toLowerCase().includes(q) ||
+        p.steps.some((st) => st.toLowerCase().includes(q))
     );
   }, [query]);
 
@@ -785,108 +801,34 @@ export function LibraryView({
         </article>
       ) : (
         <>
-          {/* Search & Controls */}
-          <div className="space-y-3.5">
-            <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center">
-              <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#868178] pointer-events-none" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={
-                    section === "suttas"
-                      ? "Tìm tên kinh, mã kinh (Dhp, SN 36.6, MN 118)..."
-                      : "Tìm chuyện kể theo chủ đề..."
-                  }
-                  aria-label="Tìm kiếm trong thư viện"
-                  className="w-full h-10 pl-10 pr-9 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
-                />
-                {query && (
+          {/* Controls (search lives in sidebar / ⌘K modal) */}
+          <div className="space-y-3">
+            {section !== "suttas" && query.trim() !== "" && (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#f2efe9] dark:bg-[#232724] text-xs text-[#45423c] dark:text-[#d6d1c7]">
+                <span className="truncate">
+                  Đang lọc trong {section === "stories" ? "Chuyện kể" : "Thực tập 3 phút"}:{" "}
+                  <strong className="font-medium">“{query.trim()}”</strong>
+                </span>
+                {onClearExternalQuery && (
                   <button
                     type="button"
-                    onClick={() => setQuery("")}
-                    aria-label="Xóa từ khóa tìm kiếm"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#5c5952] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
+                    onClick={onClearExternalQuery}
+                    className="inline-flex items-center gap-1 text-[#8b2635] dark:text-[#e07b87] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
+                    <span>Bỏ lọc</span>
                   </button>
                 )}
               </div>
-
-              {section === "suttas" && (
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-                  {favoritePodcastIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const favLessons = SUTTA_LESSONS.filter((l) =>
-                          favoritePodcastIds.includes(l.id)
-                        );
-                        if (favLessons.length > 0) onStartPodcast(favLessons, 0);
-                      }}
-                      title="Nghe danh sách Podcast yêu thích"
-                      aria-label={`Nghe ${favoritePodcastIds.length} bài yêu thích`}
-                      className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#9c4c38] dark:text-[#d88f7a] text-xs font-medium hover:border-[#9c4c38]/50 whitespace-nowrap cursor-pointer"
-                    >
-                      <Heart className="w-3.5 h-3.5" fill="currentColor" />
-                      <span className="tabular-nums">{favoritePodcastIds.length}</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={filtered.length === 0}
-                    onClick={() => onStartPodcast(filtered, 0)}
-                    title="Nghe nối tiếp (Podcast tối)"
-                    className="inline-flex items-center gap-2 h-10 px-3.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
-                  >
-                    <Headphones className="w-3.5 h-3.5" />
-                    <span>Nghe tối</span>
-                  </button>
-
-                  <div
-                    role="group"
-                    aria-label="Kiểu hiển thị thư viện"
-                    className="inline-flex items-center h-10 gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSuttaViewMode("grid")}
-                      aria-label="Xem dạng thẻ"
-                      aria-pressed={suttaViewMode === "grid"}
-                      className={`h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
-                        suttaViewMode === "grid"
-                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                          : "text-[#5c5952] dark:text-[#a8a49c]"
-                      }`}
-                    >
-                      <LayoutGrid className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSuttaViewMode("list")}
-                      aria-label="Xem dạng danh sách gọn"
-                      aria-pressed={suttaViewMode === "list"}
-                      className={`h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
-                        suttaViewMode === "list"
-                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                          : "text-[#5c5952] dark:text-[#a8a49c]"
-                      }`}
-                    >
-                      <List className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            )}
 
             {section === "suttas" && (
-              <div className="space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div className="relative min-w-0">
-                    <select
-                      aria-label="Lọc theo bậc học"
+              <div className="space-y-2.5 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
+                <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 min-w-0">
+                    <div className="relative min-w-0">
+                      <select
+                        aria-label="Lọc theo bậc học"
                       value={levelFilter}
                       onChange={(e) => setLevelFilter(e.target.value as StudyLevel | "all")}
                       className={`w-full appearance-none h-9 pl-3 pr-7 rounded-lg border text-xs font-medium truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
@@ -981,6 +923,71 @@ export function LibraryView({
                     </select>
                     <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
                   </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 self-end lg:self-auto">
+                    {favoritePodcastIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const favLessons = SUTTA_LESSONS.filter((l) =>
+                            favoritePodcastIds.includes(l.id)
+                          );
+                          if (favLessons.length > 0) onStartPodcast(favLessons, 0);
+                        }}
+                        title="Nghe danh sách Podcast yêu thích"
+                        aria-label={`Nghe ${favoritePodcastIds.length} bài yêu thích`}
+                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#9c4c38] dark:text-[#d88f7a] text-xs font-medium hover:border-[#9c4c38]/50 whitespace-nowrap cursor-pointer"
+                      >
+                        <Heart className="w-3.5 h-3.5" fill="currentColor" />
+                        <span className="tabular-nums">{favoritePodcastIds.length}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={filtered.length === 0}
+                      onClick={() => onStartPodcast(filtered, 0)}
+                      title="Nghe nối tiếp (Podcast tối)"
+                      className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <Headphones className="w-3.5 h-3.5" />
+                      <span>Nghe tối</span>
+                    </button>
+
+                    <div
+                      role="group"
+                      aria-label="Kiểu hiển thị thư viện"
+                      className="inline-flex items-center h-9 gap-0.5 p-0.5 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSuttaViewMode("grid")}
+                        aria-label="Xem dạng thẻ"
+                        aria-pressed={suttaViewMode === "grid"}
+                        className={`h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
+                          suttaViewMode === "grid"
+                            ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                            : "text-[#5c5952] dark:text-[#a8a49c]"
+                        }`}
+                      >
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSuttaViewMode("list")}
+                        aria-label="Xem dạng danh sách gọn"
+                        aria-pressed={suttaViewMode === "list"}
+                        className={`h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
+                          suttaViewMode === "list"
+                            ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                            : "text-[#5c5952] dark:text-[#a8a49c]"
+                        }`}
+                      >
+                        <List className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 {(levelFilter !== "all" ||
@@ -988,10 +995,27 @@ export function LibraryView({
                   canonFilter !== "all" ||
                   themeFilter !== "all" ||
                   query.trim() !== "") && (
-                  <div className="flex items-center justify-between text-xs pt-0.5">
-                    <span className="text-[#6a665f] dark:text-[#9c9890] tabular-nums">
-                      Đang hiện {filtered.length} / {SUTTA_LESSONS.length} bài
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+                        Đang hiện {filtered.length} / {SUTTA_LESSONS.length} bài
+                      </span>
+                      {query.trim() !== "" && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#f2efe9] dark:bg-[#232724] text-[#45423c] dark:text-[#d6d1c7] max-w-[220px]">
+                          <span className="truncate">“{query.trim()}”</span>
+                          {onClearExternalQuery && (
+                            <button
+                              type="button"
+                              onClick={onClearExternalQuery}
+                              aria-label="Xóa từ khóa lọc"
+                              className="text-[#8b2635] dark:text-[#e07b87] cursor-pointer shrink-0"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </span>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
@@ -999,7 +1023,7 @@ export function LibraryView({
                         setTraditionFilter("all");
                         setCanonFilter("all");
                         setThemeFilter("all");
-                        setQuery("");
+                        onClearExternalQuery?.();
                       }}
                       className="font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
                     >
@@ -1012,12 +1036,28 @@ export function LibraryView({
           </div>
 
           {section === "practices" ? (
+            filteredPractices.length === 0 ? (
+              <div className="py-14 text-center space-y-2 border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl">
+                <p className="font-serif text-lg text-[#1e1d1a] dark:text-[#ece8e1]">
+                  Chưa tìm thấy bài thực tập phù hợp
+                </p>
+                {onClearExternalQuery && (
+                  <button
+                    type="button"
+                    onClick={onClearExternalQuery}
+                    className="text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
+                  >
+                    Xem lại toàn bộ bài thực tập
+                  </button>
+                )}
+              </div>
+            ) : (
             <HorizontalCardSlider
-              itemCount={MICRO_PRACTICES.length}
-              resetKey="practices"
+              itemCount={filteredPractices.length}
+              resetKey={`practices-${query}`}
               label="Danh sách bài thực tập 3 phút"
             >
-              {MICRO_PRACTICES.map((item) => {
+              {filteredPractices.map((item) => {
                 const related = item.relatedSuttaId
                   ? SUTTA_LESSONS.find((s) => s.id === item.relatedSuttaId)
                   : undefined;
@@ -1072,7 +1112,24 @@ export function LibraryView({
                 );
               })}
             </HorizontalCardSlider>
+            )
           ) : section === "stories" ? (
+            filteredStories.length === 0 ? (
+              <div className="py-14 text-center space-y-2 border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl">
+                <p className="font-serif text-lg text-[#1e1d1a] dark:text-[#ece8e1]">
+                  Chưa tìm thấy chuyện kể phù hợp
+                </p>
+                {onClearExternalQuery && (
+                  <button
+                    type="button"
+                    onClick={onClearExternalQuery}
+                    className="text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
+                  >
+                    Xem lại toàn bộ chuyện kể
+                  </button>
+                )}
+              </div>
+            ) : (
             <HorizontalCardSlider
               itemCount={filteredStories.length}
               resetKey={`stories-${query}`}
@@ -1126,6 +1183,7 @@ export function LibraryView({
                 </button>
               ))}
             </HorizontalCardSlider>
+            )
           ) : filtered.length === 0 ? (
             <div className="py-16 text-center space-y-3 border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl">
               <p className="font-serif text-lg text-[#1e1d1a] dark:text-[#ece8e1]">
@@ -1134,7 +1192,7 @@ export function LibraryView({
               <button
                 type="button"
                 onClick={() => {
-                  setQuery("");
+                  onClearExternalQuery?.();
                   setLevelFilter("all");
                   setThemeFilter("all");
                   setTraditionFilter("all");

@@ -5,7 +5,6 @@ import {
   Bookmark,
   ChevronDown,
   RotateCcw,
-  Search,
   X,
 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
@@ -16,6 +15,8 @@ interface GlossaryViewProps {
   savedTermIds: string[];
   onToggleSaveTerm: (termId: string) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
+  externalQuery?: string;
+  onClearExternalQuery?: () => void;
 }
 
 type GlossarySort = "oldest" | "newest" | "az" | "za";
@@ -28,8 +29,10 @@ export function GlossaryView({
   savedTermIds,
   onToggleSaveTerm,
   onOpenLesson,
+  externalQuery = "",
+  onClearExternalQuery,
 }: GlossaryViewProps) {
-  const [query, setQuery] = useState("");
+  const query = externalQuery;
   const [category, setCategory] = useState<string>("all");
   const [sortBy, setSortBy] = useState<GlossarySort>("oldest");
   const [onlySaved, setOnlySaved] = useState(false);
@@ -245,29 +248,7 @@ export function GlossaryView({
         <>
       {/* Controls */}
       <div className="space-y-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-        <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#868178] pointer-events-none" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm Việt, Pāli, Sanskrit, Hán..."
-              aria-label="Tra cứu thuật ngữ"
-              className="w-full h-10 pl-9 pr-8 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                aria-label="Xóa từ khóa"
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#5c5952] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div className="relative">
               <select
@@ -342,17 +323,34 @@ export function GlossaryView({
         </div>
 
         {(category !== "all" || onlyPali || onlySaved || query.trim() !== "") && (
-          <div className="flex items-center justify-between text-xs pt-0.5">
-            <span className="text-[#868178] tabular-nums">
-              Hiển thị {filtered.length} thuật ngữ
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[#868178] tabular-nums">
+                Hiển thị {filtered.length} thuật ngữ
+              </span>
+              {query.trim() !== "" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#f2efe9] dark:bg-[#232724] text-[#45423c] dark:text-[#d6d1c7] max-w-[220px]">
+                  <span className="truncate">“{query.trim()}”</span>
+                  {onClearExternalQuery && (
+                    <button
+                      type="button"
+                      onClick={onClearExternalQuery}
+                      aria-label="Xóa từ khóa lọc"
+                      className="text-[#8b2635] dark:text-[#e07b87] cursor-pointer shrink-0"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => {
                 setCategory("all");
                 setOnlyPali(false);
                 setOnlySaved(false);
-                setQuery("");
+                onClearExternalQuery?.();
               }}
               className="text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer"
             >

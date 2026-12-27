@@ -67,6 +67,12 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [libraryTheme, setLibraryTheme] = useState<ThemeId | "all">("all");
   const [guidePrefill, setGuidePrefill] = useState<string>("");
+  const [pageSearchQueries, setPageSearchQueries] = useState<
+    Partial<Record<ActiveTab, string>>
+  >({});
+  const [pendingGuideSessionId, setPendingGuideSessionId] = useState<
+    string | null
+  >(null);
   const [showSearch, setShowSearch] = useState(false);
   const [showQuickCalm, setShowQuickCalm] = useState(false);
   const [showBell, setShowBell] = useState(false);
@@ -1471,6 +1477,9 @@ export default function App() {
             onCycleTheme={handleCycleTheme}
             onToggleFontSize={handleToggleFontSize}
             onSignIn={() => void handleSignIn()}
+            hasActivePageFilter={Boolean(
+              !activeLesson && pageSearchQueries[activeTab]?.trim()
+            )}
           />
           <Header
             activeTab={activeTab}
@@ -1538,6 +1547,10 @@ export default function App() {
             onOpenSearch={() => setShowSearch(true)}
             onNavigate={handleNavigate}
             onOpenTheme={handleOpenTheme}
+            externalQuery={pageSearchQueries.home || ""}
+            onClearExternalQuery={() =>
+              setPageSearchQueries((prev) => ({ ...prev, home: "" }))
+            }
           />
         ) : activeTab === "library" ? (
           <LibraryView
@@ -1550,6 +1563,10 @@ export default function App() {
             }
             onToggleFavoritePodcast={handleToggleFavoritePodcast}
             onSaveFamilyNote={handleSaveFamilyNote}
+            externalQuery={pageSearchQueries.library || ""}
+            onClearExternalQuery={() =>
+              setPageSearchQueries((prev) => ({ ...prev, library: "" }))
+            }
           />
         ) : activeTab === "guide" ? (
           <GuideView
@@ -1562,12 +1579,22 @@ export default function App() {
             onSaveSession={(s) => void handleSaveGuideSession(s)}
             onDeleteSession={(id) => void handleDeleteGuideSession(id)}
             onCreateCustomCard={(c) => void handleCreateCustomCard(c)}
+            externalQuery={pageSearchQueries.guide || ""}
+            onClearExternalQuery={() =>
+              setPageSearchQueries((prev) => ({ ...prev, guide: "" }))
+            }
+            pendingSessionId={pendingGuideSessionId}
+            onConsumePendingSession={() => setPendingGuideSessionId(null)}
           />
         ) : activeTab === "glossary" ? (
           <GlossaryView
             savedTermIds={progress.savedTermIds}
             onToggleSaveTerm={handleToggleSaveTerm}
             onOpenLesson={handleOpenLesson}
+            externalQuery={pageSearchQueries.glossary || ""}
+            onClearExternalQuery={() =>
+              setPageSearchQueries((prev) => ({ ...prev, glossary: "" }))
+            }
           />
         ) : activeTab === "quiz" ? (
           <ReviewHubView
@@ -1598,6 +1625,10 @@ export default function App() {
             onDeleteEntry={(id) => void handleDeleteEntry(id)}
             onSaveMood={(mood, note) => void handleSaveMood(mood, note)}
             onOpenLesson={handleOpenLesson}
+            externalQuery={pageSearchQueries.journal || ""}
+            onClearExternalQuery={() =>
+              setPageSearchQueries((prev) => ({ ...prev, journal: "" }))
+            }
           />
         )}
         </main>
@@ -1630,6 +1661,18 @@ export default function App() {
       {showSearch && (
         <GlobalSearchModal
           journalEntries={progress.journalEntries}
+          guideSessions={progress.guideSessions}
+          activeTab={activeTab}
+          activeLesson={activeLesson}
+          currentPageQuery={pageSearchQueries[activeTab] || ""}
+          onApplyPageQuery={(q) =>
+            setPageSearchQueries((prev) => ({ ...prev, [activeTab]: q }))
+          }
+          onSelectGuideSession={(sessionId) => {
+            setActiveLesson(null);
+            setActiveTab("guide");
+            setPendingGuideSessionId(sessionId);
+          }}
           onClose={() => setShowSearch(false)}
           onOpenLesson={handleOpenLesson}
           onNavigate={handleNavigate}

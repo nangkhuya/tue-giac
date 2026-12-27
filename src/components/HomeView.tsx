@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Clock,
   Copy,
-  Search,
   Wind,
   X,
 } from "lucide-react";
@@ -34,6 +33,8 @@ interface HomeViewProps {
   onOpenSearch: () => void;
   onNavigate: (tab: ActiveTab) => void;
   onOpenTheme: (themeId: ThemeId) => void;
+  externalQuery?: string;
+  onClearExternalQuery?: () => void;
 }
 
 type ListFilter = StudyLevel | "all" | "done" | string; // string supports focus path id prefixed "fp:"
@@ -54,12 +55,14 @@ export function HomeView({
   onOpenBell,
   onNavigate,
   onOpenTheme,
+  externalQuery = "",
+  onClearExternalQuery,
 }: HomeViewProps) {
   const [openGroupId, setOpenGroupId] = useState<ListFilter | null>(null);
-  const [localQuery, setLocalQuery] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [quickDoneIds, setQuickDoneIds] = useState<string[]>([]);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
+  const localQuery = externalQuery;
 
   const greeting = getGentleGreeting();
 
@@ -196,13 +199,7 @@ export function HomeView({
           target.tagName === "TEXTAREA" ||
           target.isContentEditable);
       if (isTyping && (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Enter")) {
-        // Allow arrow movement in search input only if navigating list
-        if (e.key === "Enter" && selectedLesson && target.getAttribute("data-home-search") === "true") {
-          e.preventDefault();
-          onOpenLesson(selectedLesson);
-          return;
-        }
-        if (target.getAttribute("data-home-search") !== "true") return;
+        return;
       }
       if (visibleLessons.length === 0) {
         if (e.key === "Enter" && !isTyping && selectedLesson) {
@@ -303,30 +300,26 @@ export function HomeView({
           aria-label="Danh sách bài học"
           className="lg:col-span-5 xl:col-span-4 flex flex-col min-h-0 lg:border-r border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816]"
         >
-          {/* Search input + horizontal single-row dropdown tabs (all closed by default) */}
+          {/* Horizontal single-row dropdown tabs (all closed by default) */}
           <div className="shrink-0 p-3 space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b]">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#868178] pointer-events-none" />
-              <input
-                type="text"
-                data-home-search="true"
-                value={localQuery}
-                onChange={(e) => setLocalQuery(e.target.value)}
-                placeholder="Lọc bài học, mã kinh, chủ đề..."
-                aria-label="Lọc danh sách bài học"
-                className="w-full h-9 pl-8 pr-8 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1c1f1c] text-[13px] text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/35"
-              />
-              {localQuery && (
-                <button
-                  type="button"
-                  onClick={() => setLocalQuery("")}
-                  aria-label="Xóa từ khóa"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#868178] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+            {isSearching && (
+              <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#f2efe9] dark:bg-[#232724] text-xs text-[#45423c] dark:text-[#d6d1c7]">
+                <span className="truncate">
+                  Đang lọc: <strong className="font-medium">“{localQuery.trim()}”</strong>
+                </span>
+                {onClearExternalQuery && (
+                  <button
+                    type="button"
+                    onClick={onClearExternalQuery}
+                    aria-label="Xóa bộ lọc trang"
+                    className="inline-flex items-center gap-1 text-[#8b2635] dark:text-[#e07b87] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Bỏ lọc</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             <div
               role="tablist"
@@ -386,10 +379,10 @@ export function HomeView({
                         ? "Chưa có bài học nào khớp từ khóa này."
                         : "Chưa có bài học nào trong mục này."}
                     </p>
-                    {isSearching && (
+                    {isSearching && onClearExternalQuery && (
                       <button
                         type="button"
-                        onClick={() => setLocalQuery("")}
+                        onClick={onClearExternalQuery}
                         className="font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
                       >
                         Xóa từ khóa tìm kiếm

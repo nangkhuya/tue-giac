@@ -40,6 +40,7 @@ interface SidebarNavProps {
   onCycleTheme: () => void;
   onToggleFontSize: () => void;
   onSignIn: () => void;
+  hasActivePageFilter?: boolean;
 }
 
 const NAV_ITEMS: {
@@ -72,6 +73,7 @@ export function SidebarNav({
   onCycleTheme,
   onToggleFontSize,
   onSignIn,
+  hasActivePageFilter = false,
 }: SidebarNavProps) {
   const [flyoutOpen, setFlyoutOpen] = useState(false);
 
@@ -136,11 +138,21 @@ export function SidebarNav({
         <button
           type="button"
           onClick={onOpenSearch}
-          title="Tìm nhanh (⌘K)"
-          aria-label="Tìm nhanh"
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc] dark:hover:bg-[#232724] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] transition-colors cursor-pointer mb-3"
+          title="Tìm kiếm: toàn app hoặc trang này (⌘K)"
+          aria-label="Tìm kiếm toàn app hoặc trong trang đang mở"
+          className={`relative w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer mb-3 ${
+            hasActivePageFilter
+              ? "text-[#8b2635] dark:text-[#e07b87] bg-[#8b2635]/8 dark:bg-[#e07b87]/12"
+              : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc] dark:hover:bg-[#232724] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+          }`}
         >
           <Search className="w-[18px] h-[18px]" strokeWidth={1.8} />
+          {hasActivePageFilter && (
+            <span
+              className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#8b2635] dark:bg-[#e07b87]"
+              aria-hidden="true"
+            />
+          )}
         </button>
 
         {/* Primary Icon Navigation */}
@@ -285,8 +297,16 @@ export function SidebarNav({
               className="w-full h-9 px-2.5 rounded-lg border border-[#e0dad0] dark:border-[#2c322d] bg-[#faf8f4] dark:bg-[#131513] hover:border-[#c8c0b3] dark:hover:border-[#3c433d] flex items-center justify-between gap-2 text-xs text-[#6a665f] dark:text-[#9c9890] transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2 truncate">
-                <Search className="w-3.5 h-3.5 shrink-0 text-[#868178]" />
-                <span className="truncate">Tìm nhanh...</span>
+                <Search
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    hasActivePageFilter
+                      ? "text-[#8b2635] dark:text-[#e07b87]"
+                      : "text-[#868178]"
+                  }`}
+                />
+                <span className="truncate">
+                  {hasActivePageFilter ? "Đang lọc trang..." : "Tìm kiếm..."}
+                </span>
               </span>
               <kbd className="font-mono text-[10px] text-[#868178] shrink-0">
                 ⌘K

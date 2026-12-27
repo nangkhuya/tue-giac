@@ -14,7 +14,6 @@ import {
   Pencil,
   Plus,
   Printer,
-  Search,
   Trash2,
   Upload,
   X,
@@ -61,6 +60,8 @@ interface JournalViewProps {
   onDeleteEntry: (id: string) => void;
   onSaveMood: (mood: MoodType, note: string) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
+  externalQuery?: string;
+  onClearExternalQuery?: () => void;
 }
 
 export function JournalView({
@@ -78,6 +79,8 @@ export function JournalView({
   onDeleteEntry,
   onSaveMood,
   onOpenLesson,
+  externalQuery = "",
+  onClearExternalQuery,
 }: JournalViewProps) {
   const [sectionTab, setSectionTab] = useState<"personal" | "groups">(
     "personal"
@@ -90,7 +93,7 @@ export function JournalView({
   const [filterType, setFilterType] = useState<"all" | JournalEntry["type"]>(
     "all"
   );
-  const [searchQuery, setSearchQuery] = useState("");
+  const searchQuery = externalQuery;
   const [summaryWindow, setSummaryWindow] = useState<"week" | "month">("week");
   const [promptIndex, setPromptIndex] = useState(() =>
     Math.floor(Date.now() / (7 * 86_400_000)) % WEEKEND_REFLECTIONS.length
@@ -796,24 +799,30 @@ export function JournalView({
             </form>
           </section>
 
-          {/* Journal Timeline with Search & Filter */}
+          {/* Journal Timeline with Filter */}
           <section className="space-y-5">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
               <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
                 Trang sổ đã lưu ({filteredEntries.length})
               </h2>
 
-              <div className="relative w-full md:w-72">
-                <Search className="w-3.5 h-3.5 text-[#868178] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm trong ghi chép, chủ đề, mã kinh..."
-                  aria-label="Tìm kiếm trong Sổ tay"
-                  className="w-full min-h-[38px] pl-9 pr-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
-                />
-              </div>
+              {searchQuery.trim() !== "" && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f2efe9] dark:bg-[#232724] text-xs text-[#45423c] dark:text-[#d6d1c7] max-w-full">
+                  <span className="truncate">
+                    Đang lọc: <strong className="font-medium">“{searchQuery.trim()}”</strong>
+                  </span>
+                  {onClearExternalQuery && (
+                    <button
+                      type="button"
+                      onClick={onClearExternalQuery}
+                      aria-label="Xóa từ khóa lọc"
+                      className="text-[#8b2635] dark:text-[#e07b87] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -878,7 +887,7 @@ export function JournalView({
                     onClick={() => {
                       setFilterType("all");
                       setTagFilter("all");
-                      setSearchQuery("");
+                      onClearExternalQuery?.();
                     }}
                     className="text-xs text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
                   >
