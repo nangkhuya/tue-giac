@@ -374,13 +374,9 @@ export function GlossaryView({
         </div>
       ) : (
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-3 text-xs text-[#6a665f] dark:text-[#9c9890]">
-            <span>
-              {expandedIds.length > 0
-                ? `Đang mở ${expandedIds.length} thuật ngữ · bấm để thu gọn`
-                : "Bấm vào từng từ để mở giải nghĩa"}
-            </span>
-            {expandedIds.length > 0 && (
+          {expandedIds.length > 0 && (
+            <div className="flex items-center justify-between gap-3 text-xs text-[#6a665f] dark:text-[#9c9890]">
+              <span>Đang mở {expandedIds.length} thuật ngữ</span>
               <button
                 type="button"
                 onClick={() => setExpandedIds([])}
@@ -388,8 +384,8 @@ export function GlossaryView({
               >
                 Thu gọn tất cả
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] overflow-hidden">
             <div
@@ -531,12 +527,6 @@ export function GlossaryView({
               );
             })}
             </div>
-            {filtered.length > 10 && (
-              <div className="px-4 sm:px-5 py-2 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/70 dark:bg-[#171a18] flex items-center justify-between text-[11px] text-[#868178]">
-                <span className="tabular-nums">{filtered.length} thuật ngữ</span>
-                <span>Cuộn bên trong để xem thêm</span>
-              </div>
-            )}
           </div>
         </div>
       )}
