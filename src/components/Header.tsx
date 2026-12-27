@@ -40,15 +40,15 @@ export function Header({ activeTab, onNavigate, onOpenSearch }: HeaderProps) {
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`relative py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4a3c] rounded-sm ${
+                className={`relative py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b2635] rounded-sm ${
                   isActive
-                    ? "text-[#1f4a3c] dark:text-[#89bda8]"
+                    ? "text-[#8b2635] dark:text-[#e07b87]"
                     : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
                 }`}
               >
                 {item.label}
                 {isActive && (
-                  <span className="absolute left-0 right-0 -bottom-[21px] h-[2px] bg-[#1f4a3c] dark:bg-[#89bda8]" />
+                  <span className="absolute left-0 right-0 -bottom-[21px] h-[2px] bg-[#8b2635] dark:bg-[#e07b87]" />
                 )}
               </button>
             );
@@ -71,9 +71,9 @@ export function Header({ activeTab, onNavigate, onOpenSearch }: HeaderProps) {
             type="button"
             onClick={() => onNavigate("guide")}
             aria-current={activeTab === "guide" ? "page" : undefined}
-            className={`inline-flex items-center justify-center px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1f4a3c] ${
+            className={`inline-flex items-center justify-center px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#8b2635] ${
               activeTab === "guide"
-                ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
+                ? "bg-[#8b2635] dark:bg-[#9e3545] text-[#faf8f4]"
                 : "border border-[#1f4a3c]/35 dark:border-[#89bda8]/40 text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/8 dark:hover:bg-[#89bda8]/10"
             }`}
           >

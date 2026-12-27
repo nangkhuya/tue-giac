@@ -47,19 +47,19 @@ export function BottomNav({
               type="button"
               onClick={() => onNavigate(id)}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1f4a3c] ${
+              className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#8b2635] ${
                 isActive
-                  ? "text-[#1f4a3c] dark:text-[#89bda8]"
+                  ? "text-[#8b2635] dark:text-[#e07b87]"
                   : "text-[#5c5952] dark:text-[#a8a49c] active:bg-[#f2efe9]/70 dark:active:bg-[#232724]/70"
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 left-3 right-3 h-[2px] rounded-b-full bg-[#1f4a3c] dark:bg-[#89bda8]"
+                  className="absolute top-0 left-3 right-3 h-[2px] rounded-b-full bg-[#8b2635] dark:bg-[#e07b87]"
                 />
               )}
-              <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.2 : 1.75} />
+              <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.25 : 1.75} />
               <span className="leading-none truncate max-w-full px-1">{label}</span>
             </button>
           );

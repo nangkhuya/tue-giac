@@ -155,13 +155,13 @@ export function SidebarNav({
                 title={label}
                 aria-label={label}
                 aria-current={isActive ? "page" : undefined}
-                className={`group relative w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4a3c] ${
+                className={`group relative w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b2635] ${
                   isActive
-                    ? "bg-white dark:bg-[#232724] text-[#1f4a3c] dark:text-[#89bda8] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    ? "bg-white dark:bg-[#232724] text-[#8b2635] dark:text-[#e07b87] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                     : "text-[#635f57] dark:text-[#a5a097] hover:bg-[#ebe6dc]/85 dark:hover:bg-[#222623] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
                 }`}
               >
-                <Icon className="w-[19px] h-[19px]" strokeWidth={isActive ? 2.15 : 1.75} />
+                <Icon className="w-[19px] h-[19px]" strokeWidth={isActive ? 2.2 : 1.75} />
                 {/* Subtle hover tooltip */}
                 <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-[52px] px-2.5 py-1 rounded-md bg-[#1e1d1a] dark:bg-[#ece8e1] text-[#faf8f4] dark:text-[#161816] text-xs font-medium whitespace-nowrap shadow-md z-50">
                   {label}
@@ -307,7 +307,7 @@ export function SidebarNav({
                   aria-current={isActive ? "page" : undefined}
                   className={`w-full h-9 px-3 rounded-lg flex items-center justify-between gap-2 text-[13.5px] transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-white dark:bg-[#232724] text-[#1f4a3c] dark:text-[#89bda8] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                      ? "bg-white dark:bg-[#232724] text-[#8b2635] dark:text-[#e07b87] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                       : "text-[#4a4741] dark:text-[#b4b0a8] hover:bg-[#ebe6dc]/75 dark:hover:bg-[#202421] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
                   }`}
                 >
@@ -315,10 +315,10 @@ export function SidebarNav({
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
                         isActive
-                          ? "text-[#1f4a3c] dark:text-[#89bda8]"
+                          ? "text-[#8b2635] dark:text-[#e07b87]"
                           : "text-[#7a756c] dark:text-[#8f8a82]"
                       }`}
-                      strokeWidth={isActive ? 2 : 1.75}
+                      strokeWidth={isActive ? 2.1 : 1.75}
                     />
                     <span className="truncate">{label}</span>
                   </span>
@@ -326,7 +326,7 @@ export function SidebarNav({
                     <span
                       className={`font-mono text-[11px] tabular-nums shrink-0 ${
                         isActive
-                          ? "text-[#1f4a3c]/80 dark:text-[#89bda8]/80"
+                          ? "text-[#8b2635]/80 dark:text-[#e07b87]/80"
                           : "text-[#868178]"
                       }`}
                     >
