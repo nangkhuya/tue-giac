@@ -284,13 +284,35 @@ export function InteractiveGlossaryText({
             <span className="font-serif font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               {activeTerm.termVi}
               {activeTerm.pali && (
-                <span className="ml-2 text-xs italic font-normal text-[#8a6a33] dark:text-[#c9a96e]">
-                  Pāli: {activeTerm.pali}
+                <span
+                  title="Pāli"
+                  className="ml-2 text-xs italic font-normal text-[#8a6a33] dark:text-[#c9a96e]"
+                >
+                  P: {activeTerm.pali}
                 </span>
               )}
               {activeTerm.sanskrit && activeTerm.sanskrit !== activeTerm.pali && (
-                <span className="ml-2 text-xs italic font-normal text-[#5c5952] dark:text-[#a8a49c]">
-                  Skt: {activeTerm.sanskrit}
+                <span
+                  title="Sanskrit (Phạn)"
+                  className="ml-2 text-xs italic font-normal text-[#5c5952] dark:text-[#a8a49c]"
+                >
+                  S: {activeTerm.sanskrit}
+                </span>
+              )}
+              {activeTerm.hanViet && (
+                <span
+                  title="Hán"
+                  className="ml-2 text-xs font-normal text-[#1e1d1a] dark:text-[#ece8e1]"
+                >
+                  H: {activeTerm.hanViet}
+                </span>
+              )}
+              {activeTerm.english && (
+                <span
+                  title="English"
+                  className="ml-2 text-xs font-normal text-[#45423c] dark:text-[#c7c2b8]"
+                >
+                  E: {activeTerm.english}
                 </span>
               )}
             </span>

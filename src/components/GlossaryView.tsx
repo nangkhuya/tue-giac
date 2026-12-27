@@ -299,9 +299,9 @@ export function GlossaryView({
                       {(term.sanskrit || term.hanViet || term.english) && (
                         <p className="text-[11px] text-[#868178] no-justify">
                           {[
-                            term.sanskrit ? `Phạn: ${term.sanskrit}` : null,
-                            term.hanViet ? `Hán: ${term.hanViet}` : null,
-                            open && term.english ? `EN: ${term.english}` : null,
+                            term.sanskrit ? `S: ${term.sanskrit}` : null,
+                            term.hanViet ? `H: ${term.hanViet}` : null,
+                            open && term.english ? `E: ${term.english}` : null,
                           ]
                             .filter(Boolean)
                             .join(" · ")}
@@ -529,17 +529,17 @@ export function GlossaryView({
                           (term.pali || term.sanskrit || term.hanViet || term.english) && (
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[12px] sm:text-[12.5px] leading-snug text-[#5c5952] dark:text-[#a8a49c] no-justify">
                               {term.pali && (
-                                <span>
-                                  <span className="text-[#868178]">Pāli: </span>
+                                <span title="Pāli">
+                                  <span className="text-[#868178]">P: </span>
                                   <span className="font-serif italic text-[#1f4a3c] dark:text-[#89bda8]">
                                     {term.pali}
                                   </span>
                                 </span>
                               )}
                               {term.sanskrit && (
-                                <span>
+                                <span title="Sanskrit (Phạn)">
                                   <span className="text-[#868178]">
-                                    {term.pali ? "· " : ""}Phạn:{" "}
+                                    {term.pali ? "· " : ""}S:{" "}
                                   </span>
                                   <span className="font-serif italic text-[#8a6a33] dark:text-[#c9a96e]">
                                     {term.sanskrit}
@@ -547,9 +547,9 @@ export function GlossaryView({
                                 </span>
                               )}
                               {term.hanViet && (
-                                <span>
+                                <span title="Hán">
                                   <span className="text-[#868178]">
-                                    {term.pali || term.sanskrit ? "· " : ""}Hán:{" "}
+                                    {term.pali || term.sanskrit ? "· " : ""}H:{" "}
                                   </span>
                                   <span className="text-[#1e1d1a] dark:text-[#ece8e1]">
                                     {term.hanViet}
@@ -557,9 +557,9 @@ export function GlossaryView({
                                 </span>
                               )}
                               {term.english && (
-                                <span>
+                                <span title="English">
                                   <span className="text-[#868178]">
-                                    {term.pali || term.sanskrit || term.hanViet ? "· " : ""}EN:{" "}
+                                    {term.pali || term.sanskrit || term.hanViet ? "· " : ""}E:{" "}
                                   </span>
                                   <span className="text-[#45423c] dark:text-[#c7c2b8]">
                                     {term.english}
@@ -739,10 +739,10 @@ export function GlossaryView({
                             {(term.pali || term.sanskrit || term.hanViet || term.english) && (
                               <span>
                                 {[
-                                  term.pali ? `Pāli: ${term.pali}` : null,
-                                  term.sanskrit ? `Phạn: ${term.sanskrit}` : null,
-                                  term.hanViet ? `Hán: ${term.hanViet}` : null,
-                                  term.english ? `EN: ${term.english}` : null,
+                                  term.pali ? `P: ${term.pali}` : null,
+                                  term.sanskrit ? `S: ${term.sanskrit}` : null,
+                                  term.hanViet ? `H: ${term.hanViet}` : null,
+                                  term.english ? `E: ${term.english}` : null,
                                 ]
                                   .filter(Boolean)
                                   .join(" · ")}

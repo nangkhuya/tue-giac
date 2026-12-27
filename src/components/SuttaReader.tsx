@@ -1993,9 +1993,10 @@ export function SuttaReader({
                 </h3>
                 <p className="text-xs text-[#5c5952] dark:text-[#9c9890] mt-0.5">
                   {[
-                    activeTerm.pali ? `Pāli: ${activeTerm.pali}` : null,
-                    activeTerm.sanskrit ? `Sanskrit: ${activeTerm.sanskrit}` : null,
-                    activeTerm.hanViet ? `Hán: ${activeTerm.hanViet}` : null,
+                    activeTerm.pali ? `P: ${activeTerm.pali}` : null,
+                    activeTerm.sanskrit ? `S: ${activeTerm.sanskrit}` : null,
+                    activeTerm.hanViet ? `H: ${activeTerm.hanViet}` : null,
+                    activeTerm.english ? `E: ${activeTerm.english}` : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}

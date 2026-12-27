@@ -53,7 +53,7 @@ export function ReadingComfortModal({
         aria-modal="true"
         aria-labelledby="reading-comfort-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-[#faf8f4] dark:bg-[#1b1f1c] border border-[#e4dfd6] dark:border-[#2a2f2b] p-6 sm:p-7 space-y-6 shadow-2xl"
+        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-[#faf8f4] dark:bg-[#1b1f1c] border border-[#e4dfd6] dark:border-[#2a2f2b] p-6 sm:p-7 space-y-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5">
@@ -254,6 +254,22 @@ export function ReadingComfortModal({
                 );
               })}
             </div>
+          </div>
+
+          {/* Abbreviation Legend */}
+          <div className="space-y-1.5 pt-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b]">
+            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] no-justify">
+              Chú thích ký hiệu ngôn ngữ
+            </p>
+            <p className="text-[11.5px] leading-relaxed text-[#5c5952] dark:text-[#9c9890] no-justify">
+              <strong className="font-mono text-[#1f4a3c] dark:text-[#89bda8]">P</strong>: Pāli
+              <span className="mx-1.5 opacity-60">·</span>
+              <strong className="font-mono text-[#8a6a33] dark:text-[#c9a96e]">S</strong>: Sanskrit (Phạn)
+              <span className="mx-1.5 opacity-60">·</span>
+              <strong className="font-mono text-[#1e1d1a] dark:text-[#ece8e1]">H</strong>: Hán
+              <span className="mx-1.5 opacity-60">·</span>
+              <strong className="font-mono text-[#45423c] dark:text-[#c7c2b8]">E</strong>: English
+            </p>
           </div>
 
           {/* OS Dark Mode Toggle */}
