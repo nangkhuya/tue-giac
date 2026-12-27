@@ -23,6 +23,13 @@ export function GlossaryView({
     "dictionary"
   );
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((cur) =>
+      cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
+    );
+  };
 
   const categories = useMemo(
     () => Array.from(new Set(GLOSSARY_TERMS.map((t) => t.category))),
@@ -295,7 +302,7 @@ export function GlossaryView({
         )}
       </div>
 
-      {/* Term Cards */}
+      {/* Collapsible Term List (collapsed by default) */}
       {filtered.length === 0 ? (
         <div className="py-16 text-center space-y-2 border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl">
           <p className="font-serif text-lg text-[#1e1d1a] dark:text-[#ece8e1]">
@@ -306,101 +313,157 @@ export function GlossaryView({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {filtered.map((term) => {
-            const isSaved = savedTermIds.includes(term.id);
-            const relatedLessons = term.relatedSuttaIds
-              .map((id) => SUTTA_LESSONS.find((s) => s.id === id))
-              .filter((s): s is SuttaLesson => Boolean(s));
-
-            return (
-              <article
-                key={term.id}
-                className="p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] flex flex-col justify-between gap-5"
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-3 text-xs text-[#6a665f] dark:text-[#9c9890]">
+            <span>
+              {expandedIds.length > 0
+                ? `Đang mở ${expandedIds.length} thuật ngữ · bấm để thu gọn`
+                : "Bấm vào từng từ để mở giải nghĩa"}
+            </span>
+            {expandedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setExpandedIds([])}
+                className="font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
               >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs text-[#8a6a33] dark:text-[#c9a96e]">
-                        {term.category}
-                      </p>
-                      <h2 className="mt-0.5 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                        {term.termVi}
+                Thu gọn tất cả
+              </button>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b] overflow-hidden">
+            {filtered.map((term) => {
+              const isSaved = savedTermIds.includes(term.id);
+              const isOpen = expandedIds.includes(term.id);
+              const relatedLessons = term.relatedSuttaIds
+                .map((id) => SUTTA_LESSONS.find((s) => s.id === id))
+                .filter((s): s is SuttaLesson => Boolean(s));
+
+              return (
+                <article
+                  key={term.id}
+                  className={
+                    isOpen ? "bg-[#faf8f4]/70 dark:bg-[#181b19]" : ""
+                  }
+                >
+                  <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 hover:bg-[#f2efe9]/50 dark:hover:bg-[#232724]/50 transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(term.id)}
+                      aria-expanded={isOpen}
+                      className="flex-1 min-w-0 flex items-center justify-between gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4a3c] rounded-md"
+                    >
+                      <div className="min-w-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                        <h2 className="font-serif text-[17px] sm:text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                          {term.termVi}
+                        </h2>
                         {term.pali && (
-                          <span className="ml-2 font-serif italic font-normal text-lg text-[#1f4a3c] dark:text-[#89bda8]">
+                          <span className="font-serif italic text-[15px] text-[#1f4a3c] dark:text-[#89bda8]">
                             {term.pali}
                           </span>
                         )}
-                      </h2>
-                      {(term.sanskrit || term.hanViet) && (
-                        <p className="mt-1 text-xs text-[#5c5952] dark:text-[#9c9890] no-justify">
-                          {[
-                            term.sanskrit ? `Sanskrit: ${term.sanskrit}` : null,
-                            term.hanViet ? `Hán: ${term.hanViet}` : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
+                      </div>
+                      <span className="hidden sm:inline text-xs text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
+                        {term.category}
+                      </span>
+                    </button>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleSaveTerm(term.id);
+                        }}
+                        aria-label={isSaved ? "Bỏ lưu thuật ngữ" : "Lưu thuật ngữ"}
+                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                          isSaved
+                            ? "text-[#8a6a33] dark:text-[#c9a96e] bg-[#f2efe9] dark:bg-[#232724]"
+                            : "text-[#868178] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+                        }`}
+                      >
+                        <Bookmark
+                          className="w-4 h-4"
+                          fill={isSaved ? "currentColor" : "none"}
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(term.id)}
+                        aria-expanded={isOpen}
+                        aria-label={isOpen ? `Thu gọn ${term.termVi}` : `Mở giải nghĩa ${term.termVi}`}
+                        className="p-1.5 rounded-lg text-[#6a665f] dark:text-[#9c9890] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
+                      >
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-200 ${
+                            isOpen ? "rotate-180 text-[#1f4a3c] dark:text-[#89bda8]" : ""
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div className="px-4 sm:px-5 pb-5 pt-1 space-y-3 border-t border-[#e4dfd6]/60 dark:border-[#262b27]">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#6a665f] dark:text-[#9c9890] no-justify pt-2">
+                        <span className="sm:hidden text-[#8a6a33] dark:text-[#c9a96e]">
+                          {term.category}
+                        </span>
+                        {(term.sanskrit || term.hanViet) && (
+                          <span>
+                            {[
+                              term.sanskrit ? `Sanskrit: ${term.sanskrit}` : null,
+                              term.hanViet ? `Hán: ${term.hanViet}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed max-w-[68ch]">
+                        {term.shortDef}
+                      </p>
+                      <p className="text-sm text-[#5c5952] dark:text-[#b4b0a8] leading-relaxed max-w-[68ch]">
+                        {term.plainExplanation}
+                      </p>
+                      <p className="text-sm text-[#2b2926] dark:text-[#d6d1c9] leading-relaxed max-w-[68ch]">
+                        <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                          Ví dụ:{" "}
+                        </span>
+                        {term.dailyExample}
+                      </p>
+                      <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] leading-relaxed max-w-[68ch]">
+                        <span className="font-medium">Tránh nhầm: </span>
+                        {term.commonMisconception}
+                      </p>
+
+                      {relatedLessons.length > 0 && (
+                        <div className="pt-3 border-t border-[#e4dfd6]/70 dark:border-[#2a2f2b] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                          <span className="text-[#5c5952] dark:text-[#9c9890]">
+                            Gặp trong:
+                          </span>
+                          {relatedLessons.map((lesson) => (
+                            <button
+                              key={lesson.id}
+                              type="button"
+                              onClick={() => onOpenLesson(lesson)}
+                              className="inline-flex items-center gap-1 font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
+                            >
+                              <span>
+                                {lesson.refCode} · {lesson.title}
+                              </span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onToggleSaveTerm(term.id)}
-                      aria-label={isSaved ? "Bỏ lưu thuật ngữ" : "Lưu thuật ngữ"}
-                      className={`p-2 rounded-lg transition-colors cursor-pointer shrink-0 ${
-                        isSaved
-                          ? "text-[#8a6a33] dark:text-[#c9a96e] bg-[#f2efe9] dark:bg-[#232724]"
-                          : "text-[#868178] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
-                      }`}
-                    >
-                      <Bookmark
-                        className="w-4 h-4"
-                        fill={isSaved ? "currentColor" : "none"}
-                      />
-                    </button>
-                  </div>
-
-                  <p className="text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed">
-                    {term.shortDef}
-                  </p>
-                  <p className="text-sm text-[#5c5952] dark:text-[#b4b0a8] leading-relaxed">
-                    {term.plainExplanation}
-                  </p>
-                  <p className="text-sm text-[#2b2926] dark:text-[#d6d1c9] leading-relaxed">
-                    <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                      Ví dụ:{" "}
-                    </span>
-                    {term.dailyExample}
-                  </p>
-                  <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] leading-relaxed">
-                    <span className="font-medium">Tránh nhầm: </span>
-                    {term.commonMisconception}
-                  </p>
-                </div>
-
-                {relatedLessons.length > 0 && (
-                  <div className="pt-3 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-                    <span className="text-[#5c5952] dark:text-[#9c9890]">
-                      Gặp trong:
-                    </span>
-                    {relatedLessons.map((lesson) => (
-                      <button
-                        key={lesson.id}
-                        type="button"
-                        onClick={() => onOpenLesson(lesson)}
-                        className="inline-flex items-center gap-1 font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
-                      >
-                        <span>
-                          {lesson.refCode} · {lesson.title}
-                        </span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </article>
-            );
-          })}
+                  )}
+                </article>
+              );
+            })}
+          </div>
         </div>
       )}
         </>

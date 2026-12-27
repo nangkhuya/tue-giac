@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   BookmarkPlus,
   BookOpen,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Headphones,
   Heart,
@@ -127,6 +129,105 @@ interface LibraryViewProps {
   onStartPodcast: (lessons: SuttaLesson[], startIndex: number) => void;
   onToggleFavoritePodcast?: (lessonId: string) => void;
   onSaveFamilyNote?: (title: string, content: string, prompt: string) => void;
+}
+
+function HorizontalCardSlider({
+  itemCount,
+  resetKey,
+  label,
+  children,
+}: {
+  itemCount: number;
+  resetKey: string;
+  label: string;
+  children: ReactNode;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const updateScrollState = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    setCanPrev(scrollLeft > 8);
+    setCanNext(scrollLeft + clientWidth < scrollWidth - 8);
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    if (firstCard) {
+      const step = firstCard.offsetWidth + 20;
+      const idx = Math.min(
+        Math.max(0, Math.round(scrollLeft / step)),
+        Math.max(0, itemCount - 1)
+      );
+      setActiveIndex(idx);
+    }
+  };
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollTo({ left: 0, behavior: "auto" });
+    const raf = window.requestAnimationFrame(updateScrollState);
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [resetKey, itemCount]);
+
+  const scrollByCard = (dir: -1 | 1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    const delta = firstCard ? firstCard.offsetWidth + 20 : el.clientWidth * 0.85;
+    el.scrollBy({ left: dir * delta, behavior: "smooth" });
+  };
+
+  return (
+    <div className="space-y-3">
+      {itemCount > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+            <span className="font-mono">
+              {activeIndex + 1}/{itemCount}
+            </span>
+            <span className="hidden sm:inline"> · Trượt trái phải để xem thêm</span>
+          </p>
+          <div className="inline-flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => scrollByCard(-1)}
+              disabled={!canPrev}
+              aria-label={`Trượt về trước trong ${label}`}
+              className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] disabled:opacity-35 disabled:hover:border-[#e4dfd6] disabled:hover:text-[#1e1d1a] disabled:cursor-default transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollByCard(1)}
+              disabled={!canNext}
+              aria-label={`Trượt tiếp theo trong ${label}`}
+              className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] disabled:opacity-35 disabled:hover:border-[#e4dfd6] disabled:hover:text-[#1e1d1a] disabled:cursor-default transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div
+        ref={trackRef}
+        onScroll={updateScrollState}
+        role="region"
+        aria-label={label}
+        className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 scroll-thin items-stretch -mx-1 px-1"
+      >
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export function LibraryView({
@@ -903,7 +1004,11 @@ export function LibraryView({
           </div>
 
           {section === "practices" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <HorizontalCardSlider
+              itemCount={MICRO_PRACTICES.length}
+              resetKey="practices"
+              label="Danh sách bài thực tập 3 phút"
+            >
               {MICRO_PRACTICES.map((item) => {
                 const related = item.relatedSuttaId
                   ? SUTTA_LESSONS.find((s) => s.id === item.relatedSuttaId)
@@ -911,7 +1016,7 @@ export function LibraryView({
                 return (
                   <article
                     key={item.id}
-                    className="p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] flex flex-col justify-between gap-5"
+                    className="w-[84vw] sm:w-[340px] md:w-[46%] lg:w-[36%] shrink-0 snap-start p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] flex flex-col justify-between gap-5"
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-xs">
@@ -958,9 +1063,13 @@ export function LibraryView({
                   </article>
                 );
               })}
-            </div>
+            </HorizontalCardSlider>
           ) : section === "stories" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <HorizontalCardSlider
+              itemCount={filteredStories.length}
+              resetKey={`stories-${query}`}
+              label="Danh sách chuyện kể gia đình"
+            >
               {filteredStories.map((story) => (
                 <button
                   key={story.id}
@@ -971,7 +1080,7 @@ export function LibraryView({
                     setFamilySaved(false);
                     setActiveStory(story);
                   }}
-                  className="group text-left flex flex-col justify-between overflow-hidden rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer"
+                  className="w-[84vw] sm:w-[340px] md:w-[46%] lg:w-[36%] shrink-0 snap-start group text-left flex flex-col justify-between overflow-hidden rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#1f4a3c] dark:hover:border-[#78ad98] transition-colors cursor-pointer"
                 >
                   <div>
                     {story.imageUrl && (
@@ -1007,7 +1116,7 @@ export function LibraryView({
                   </div>
                 </button>
               ))}
-            </div>
+            </HorizontalCardSlider>
           ) : filtered.length === 0 ? (
             <div className="py-16 text-center space-y-3 border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl">
               <p className="font-serif text-lg text-[#1e1d1a] dark:text-[#ece8e1]">
@@ -1122,13 +1231,17 @@ export function LibraryView({
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <HorizontalCardSlider
+              itemCount={filtered.length}
+              resetKey={`suttas-${query}-${levelFilter}-${traditionFilter}-${canonFilter}-${themeFilter}`}
+              label="Thanh trượt thẻ bài kinh"
+            >
               {filtered.map((lesson, idx) => {
                 const done = completedIds.includes(lesson.id);
                 return (
                   <article
                     key={lesson.id}
-                    className="flex flex-col justify-between p-6 sm:p-7 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#b8b1a4] dark:hover:border-[#424943] transition-colors"
+                    className="w-[86vw] sm:w-[360px] md:w-[46%] lg:w-[44%] shrink-0 snap-start flex flex-col justify-between p-6 sm:p-7 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#b8b1a4] dark:hover:border-[#424943] transition-colors"
                   >
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5c5952] dark:text-[#9c9890]">
@@ -1232,7 +1345,7 @@ export function LibraryView({
                   </article>
                 );
               })}
-            </div>
+            </HorizontalCardSlider>
           )}
         </>
       )}
