@@ -111,10 +111,12 @@ export function SidebarNav({
           title="Mở menu điều hướng"
           aria-label="Mở menu điều hướng"
           aria-expanded={flyoutOpen}
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#ebe6dc] dark:hover:bg-[#232724] transition-colors cursor-pointer mb-2"
+          className="w-10 h-10 rounded-xl flex items-center justify-center text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#ebe6dc] dark:hover:bg-[#232724] transition-colors cursor-pointer"
         >
           <PanelLeftOpen className="w-[18px] h-[18px]" strokeWidth={1.85} />
         </button>
+
+        <div className="w-6 h-px bg-[#dfd9ce] dark:bg-[#2c322d] my-2" aria-hidden="true" />
 
         {/* Instant Search icon */}
         <button
