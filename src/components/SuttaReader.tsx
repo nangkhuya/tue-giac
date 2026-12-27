@@ -17,6 +17,7 @@ import {
   Maximize2,
   MessageSquarePlus,
   Minimize2,
+  PenLine,
   X,
 } from "lucide-react";
 import { getConfidenceTone, getLessonAcademicMeta } from "../data/academicSources";
@@ -156,6 +157,16 @@ export function SuttaReader({
   const compareMenuRef = useRef<HTMLDivElement | null>(null);
   const [showQuoteCard, setShowQuoteCard] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [practiceNoteOpen, setPracticeNoteOpen] = useState(false);
+  const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
+
+  const getTodayKey = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  };
 
   useEffect(() => {
     setNote("");
@@ -180,7 +191,42 @@ export function SuttaReader({
     );
     setShowQuoteCard(false);
     setSourcesOpen(false);
+    setPracticeNoteOpen(false);
+    try {
+      const raw = window.localStorage.getItem(
+        `dhamma_practice_steps_${lesson.id}`
+      );
+      if (raw) {
+        const parsed = JSON.parse(raw) as { date?: string; steps?: number[] };
+        if (parsed.date === getTodayKey() && Array.isArray(parsed.steps)) {
+          setCheckedSteps(
+            parsed.steps.filter((i) => typeof i === "number" && i >= 0)
+          );
+          return;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setCheckedSteps([]);
   }, [lesson.id, lesson.excerptPali]);
+
+  const togglePracticeStep = (stepIndex: number) => {
+    setCheckedSteps((prev) => {
+      const next = prev.includes(stepIndex)
+        ? prev.filter((i) => i !== stepIndex)
+        : [...prev, stepIndex].sort((a, b) => a - b);
+      try {
+        window.localStorage.setItem(
+          `dhamma_practice_steps_${lesson.id}`,
+          JSON.stringify({ date: getTodayKey(), steps: next })
+        );
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   // Laptop reading keyboard shortcuts: F toggles focus mode, Esc exits modal/focus mode
   useEffect(() => {
@@ -287,7 +333,8 @@ export function SuttaReader({
     setSavedNotice(true);
     setNote("");
     setApplication("");
-    window.setTimeout(() => setSavedNotice(false), 4000);
+    setPracticeNoteOpen(false);
+    window.setTimeout(() => setSavedNotice(false), 4500);
   };
 
   const academicMeta = getLessonAcademicMeta(lesson);
@@ -1371,81 +1418,230 @@ export function SuttaReader({
             </div>
           </section>
 
-          {/* 5. Daily Practice Exercise */}
-          <section
-            id="sec-practice"
-            className="scroll-mt-24 p-6 sm:p-8 rounded-xl border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-[#f4f7f5] dark:bg-[#1a221e] space-y-5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                Bài thực tập hôm nay
-              </p>
-              <span className="text-xs text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
-                {lesson.dailyPractice.duration}
-              </span>
-            </div>
+          {/* 5. Daily Practice Exercise — compact, interactive checklist & collapsible reflection drawer */}
+          {(() => {
+            const totalSteps = lesson.dailyPractice.steps.length;
+            const validChecked = checkedSteps.filter(
+              (i) => i >= 0 && i < totalSteps
+            );
+            const doneSteps = validChecked.length;
+            const stepsPct =
+              totalSteps > 0 ? Math.round((doneSteps / totalSteps) * 100) : 0;
+            const allStepsDone = totalSteps > 0 && doneSteps === totalSteps;
+            const hasDraft = Boolean(note.trim() || application.trim());
 
-            <h2 className="font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-              {lesson.dailyPractice.title}
-            </h2>
+            return (
+              <section
+                id="sec-practice"
+                className="scroll-mt-24 p-5 sm:p-6 rounded-xl border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-[#f4f7f5] dark:bg-[#1a221e] space-y-3.5"
+              >
+                {/* Header row: label + duration + live step counter */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                        Bài thực tập hôm nay
+                      </p>
+                      {isCompleted && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1f4a3c] dark:text-[#89bda8] bg-[#1f4a3c]/10 dark:bg-[#78ad98]/15 px-1.5 py-0.5 rounded">
+                          <Check className="w-3 h-3" />
+                          <span>Đã xong</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2.5 text-xs text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 opacity-75" />
+                        <span>{lesson.dailyPractice.duration}</span>
+                      </span>
+                      <span aria-hidden="true" className="opacity-40">
+                        ·
+                      </span>
+                      <span
+                        className={
+                          allStepsDone
+                            ? "font-mono font-medium text-[#1f4a3c] dark:text-[#89bda8]"
+                            : "font-mono"
+                        }
+                      >
+                        {doneSteps}/{totalSteps} bước
+                      </span>
+                    </div>
+                  </div>
 
-            <ol className="space-y-3 text-[15px] leading-relaxed text-[#2b2926] dark:text-[#dbd6ce]">
-              {lesson.dailyPractice.steps.map((step, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <span className="font-mono text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] mt-1 tabular-nums shrink-0">
-                    {i + 1}.
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
+                  <h2 className="font-serif text-xl sm:text-[22px] font-semibold leading-snug text-[#1e1d1a] dark:text-[#ece8e1]">
+                    {lesson.dailyPractice.title}
+                  </h2>
 
-            <div className="pt-4 border-t border-[#1f4a3c]/15 dark:border-[#78ad98]/20 space-y-4">
-              <p className="text-sm font-serif italic text-[#1e1d1a] dark:text-[#ece8e1]">
-                Câu hỏi soi lại cuối ngày: {lesson.dailyPractice.reflectionPrompt}
-              </p>
+                  {/* Thin step-completion rail */}
+                  <div
+                    className="h-[2px] w-full rounded-full bg-[#1f4a3c]/15 dark:bg-[#78ad98]/15 overflow-hidden"
+                    role="progressbar"
+                    aria-valuenow={doneSteps}
+                    aria-valuemin={0}
+                    aria-valuemax={totalSteps}
+                    aria-label="Tiến độ các bước thực tập hôm nay"
+                  >
+                    <div
+                      className="h-full bg-[#1f4a3c] dark:bg-[#6fa892] transition-all duration-300 ease-out"
+                      style={{ width: `${stepsPct}%` }}
+                    />
+                  </div>
+                </div>
 
-              <div className="space-y-3">
-                <textarea
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  rows={2}
-                  placeholder="Điều mình tâm đắc từ bài kinh này... (có thể để trống)"
-                  aria-label="Ghi chú bài học"
-                  className="w-full rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] px-3.5 py-2.5 text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
-                />
-                <input
-                  type="text"
-                  value={application}
-                  onChange={(e) => setApplication(e.target.value)}
-                  placeholder="Một việc nhỏ mình sẽ vận dụng hôm nay..."
-                  aria-label="Việc vận dụng trong ngày"
-                  className="w-full min-h-[42px] rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] px-3.5 text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4 pt-1">
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer"
+                {/* Interactive checkable steps */}
+                <div
+                  role="group"
+                  aria-label="Các bước thực tập"
+                  className="divide-y divide-[#1f4a3c]/12 dark:divide-[#78ad98]/15"
                 >
-                  <Check className="w-4 h-4" />
-                  <span>
-                    {isCompleted
-                      ? "Lưu thêm ghi chép vào Sổ tay"
-                      : "Hoàn thành & Lưu vào Sổ tay"}
-                  </span>
-                </button>
+                  {lesson.dailyPractice.steps.map((step, i) => {
+                    const checked = validChecked.includes(i);
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        onClick={() => togglePracticeStep(i)}
+                        className="w-full py-2.5 flex items-start gap-3 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1f4a3c] rounded-md"
+                      >
+                        <span
+                          className={`mt-0.5 w-5 h-5 rounded-[5px] shrink-0 flex items-center justify-center border transition-colors ${
+                            checked
+                              ? "bg-[#1f4a3c] border-[#1f4a3c] dark:bg-[#2f6b57] dark:border-[#2f6b57] text-[#faf8f4]"
+                              : "bg-white dark:bg-[#161816] border-[#1f4a3c]/30 dark:border-[#78ad98]/35 text-[#1f4a3c] dark:text-[#89bda8] group-hover:border-[#1f4a3c]"
+                          }`}
+                        >
+                          {checked ? (
+                            <Check className="w-3.5 h-3.5 stroke-[2.4]" />
+                          ) : (
+                            <span className="font-mono text-[10px] font-semibold tabular-nums leading-none">
+                              {i + 1}
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          className={`text-[14.5px] leading-[1.58] transition-colors ${
+                            checked
+                              ? "text-[#5c5952] dark:text-[#9c9890] line-through decoration-[#1f4a3c]/35 dark:decoration-[#78ad98]/35"
+                              : "text-[#2b2926] dark:text-[#dbd6ce] group-hover:text-[#1e1d1a] dark:group-hover:text-[#ece8e1]"
+                          }`}
+                        >
+                          {step}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-                {savedNotice && (
-                  <span className="text-sm font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                    Đã ghi lại vào Sổ tay hôm nay.
-                  </span>
-                )}
-              </div>
-            </div>
-          </section>
+                {/* Reflection prompt + compact action row + collapsible drawer */}
+                <div className="pt-3.5 border-t border-[#1f4a3c]/15 dark:border-[#78ad98]/20 space-y-3">
+                  <p className="text-[13.5px] font-serif italic leading-relaxed text-[#3a3732] dark:text-[#cfc9be]">
+                    <span className="not-italic font-sans text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] mr-1.5">
+                      Soi lại cuối ngày:
+                    </span>
+                    {lesson.dailyPractice.reflectionPrompt}
+                  </p>
+
+                  {practiceNoteOpen && (
+                    <div className="space-y-2.5 pt-0.5">
+                      <textarea
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        onKeyDown={(e) => {
+                          if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                            e.preventDefault();
+                            handleSave();
+                          }
+                        }}
+                        rows={2}
+                        placeholder="Điều mình tâm đắc từ bài kinh này... (có thể để trống)"
+                        aria-label="Ghi chú bài học"
+                        className="w-full rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] px-3 py-2 text-[13.5px] leading-relaxed text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                      />
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <input
+                          type="text"
+                          value={application}
+                          onChange={(e) => setApplication(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleSave();
+                            }
+                          }}
+                          placeholder="Một việc nhỏ mình sẽ vận dụng hôm nay..."
+                          aria-label="Việc vận dụng trong ngày"
+                          className="flex-1 min-h-[38px] rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] px-3 text-[13.5px] text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                        />
+                        <span className="hidden sm:inline text-[11px] text-[#7a766e] dark:text-[#96928a] whitespace-nowrap shrink-0">
+                          Ctrl+Enter để lưu
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setPracticeNoteOpen((o) => !o)}
+                        aria-expanded={practiceNoteOpen}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-white/75 dark:bg-[#161816]/70 hover:bg-white dark:hover:bg-[#1f2622] text-xs font-medium text-[#1f4a3c] dark:text-[#a8d0be] transition-colors cursor-pointer"
+                      >
+                        <PenLine className="w-3.5 h-3.5" />
+                        <span>
+                          {practiceNoteOpen
+                            ? "Thu gọn ghi chép"
+                            : hasDraft
+                            ? "Tiếp tục ghi chép"
+                            : "Ghi chép cảm nhận"}
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 ${
+                            practiceNoteOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {savedNotice && (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                          <span>Đã lưu vào Sổ tay.</span>
+                          {onOpenJournal && (
+                            <button
+                              type="button"
+                              onClick={onOpenJournal}
+                              className="underline underline-offset-2 hover:opacity-80 cursor-pointer"
+                            >
+                              Mở Sổ tay →
+                            </button>
+                          )}
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer shrink-0"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>
+                        {isCompleted
+                          ? hasDraft || practiceNoteOpen
+                            ? "Lưu thêm vào Sổ tay"
+                            : "Ghi nhận lần thực tập"
+                          : hasDraft || practiceNoteOpen
+                          ? "Hoàn thành & Lưu"
+                          : "Hoàn thành"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
 
           {/* 6. Academic Sources, Scholarly Consensus % & Citation */}
           {(() => {
