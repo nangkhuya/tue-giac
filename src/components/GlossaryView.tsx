@@ -134,13 +134,14 @@ export function GlossaryView({
           <button
             type="button"
             onClick={() => setViewMode("pali-deck")}
+            title="Ôn nhẹ các từ Pāli đã lưu theo dạng thẻ lật"
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               viewMode === "pali-deck"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
             }`}
           >
-            Pāli đã lưu ({savedPaliTerms.length})
+            Thẻ Pāli ({savedPaliTerms.length})
           </button>
         </div>
       </div>
