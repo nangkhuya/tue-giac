@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Bookmark, RotateCcw, Search, X } from "lucide-react";
+import { ArrowRight, Bookmark, ChevronDown, RotateCcw, Search, X } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { SUTTA_LESSONS } from "../data/suttas";
 import { SuttaLesson } from "../types/dharma";
@@ -194,17 +194,17 @@ export function GlossaryView({
       ) : (
         <>
       {/* Controls */}
-      <div className="space-y-4">
-        <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5c5952] dark:text-[#9c9890]" />
+      <div className="space-y-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
+        <div className="flex flex-col md:flex-row gap-2.5 md:items-center">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#868178] pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Gõ từ cần tra (ví dụ: chánh niệm, dukkha, xả)..."
+              placeholder="Tìm từ tiếng Việt, Pāli, Sanskrit hoặc Hán-Việt..."
               aria-label="Tra cứu thuật ngữ"
-              className="w-full min-h-[44px] pl-10 pr-9 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+              className="w-full h-[42px] pl-10 pr-9 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
             />
             {query && (
               <button
@@ -218,14 +218,35 @@ export function GlossaryView({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="relative">
+              <select
+                aria-label="Lọc theo nhóm thuật ngữ"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className={`appearance-none h-[42px] pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors ${
+                  category !== "all"
+                    ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                    : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
+                }`}
+              >
+                <option value="all">Tất cả nhóm</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+            </div>
+
             <button
               type="button"
               onClick={() => setOnlyPali((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-lg border text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 h-[42px] px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 onlyPali
                   ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
-                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
               }`}
             >
               <span className="font-serif italic">Pāli</span>
@@ -235,50 +256,40 @@ export function GlossaryView({
             <button
               type="button"
               onClick={() => setOnlySaved((prev) => !prev)}
-              className={`inline-flex items-center gap-2 px-4 min-h-[42px] rounded-lg border text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 h-[42px] px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 onlySaved
                   ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
-                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
               }`}
             >
               <Bookmark
-                className="w-4 h-4"
+                className="w-3.5 h-3.5"
                 fill={onlySaved ? "currentColor" : "none"}
               />
-              <span className="tabular-nums">
-                Đã lưu ({savedTermIds.length})
-              </span>
+              <span className="tabular-nums">Đã lưu ({savedTermIds.length})</span>
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
-          <button
-            type="button"
-            onClick={() => setCategory("all")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              category === "all"
-                ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
-                : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#5c5952] dark:text-[#a8a49c]"
-            }`}
-          >
-            Tất cả nhóm
-          </button>
-          {categories.map((cat) => (
+        {(category !== "all" || onlyPali || onlySaved || query.trim() !== "") && (
+          <div className="flex items-center justify-between text-xs pt-0.5">
+            <span className="text-[#868178] tabular-nums">
+              Hiển thị {filtered.length} thuật ngữ
+            </span>
             <button
-              key={cat}
               type="button"
-              onClick={() => setCategory(cat)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                category === cat
-                  ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
-                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#5c5952] dark:text-[#a8a49c]"
-              }`}
+              onClick={() => {
+                setCategory("all");
+                setOnlyPali(false);
+                setOnlySaved(false);
+                setQuery("");
+              }}
+              className="text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer"
             >
-              {cat}
+              Xóa lọc
             </button>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Term Cards */}

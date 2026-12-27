@@ -746,24 +746,36 @@ export function SuttaReader({
           </header>
 
           {/* 0. Optional 1-minute quick card + collapsible mini Table of Contents */}
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[#e4dfd6]/80 dark:border-[#2a2f2b] pb-3 text-xs">
               <button
                 type="button"
                 onClick={() => setQuickSummaryOpen((o) => !o)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                className={`inline-flex items-center gap-1.5 font-medium transition-colors cursor-pointer ${
+                  quickSummaryOpen
+                    ? "text-[#8a6a33] dark:text-[#c9a96e]"
+                    : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
+                }`}
               >
                 <Zap className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
                 <span>
-                  {quickSummaryOpen ? "Ẩn thẻ tóm tắt 1 phút" : "Xem nhanh trong 1 phút"}
+                  {quickSummaryOpen ? "Ẩn tóm tắt 1 phút" : "Tóm tắt 1 phút"}
                 </span>
               </button>
+
+              <span className="text-[#d8d1c5] dark:text-[#343934]" aria-hidden="true">
+                ·
+              </span>
 
               <button
                 type="button"
                 aria-expanded={tocOpen}
                 onClick={() => setTocOpen((o) => !o)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                className={`inline-flex items-center gap-1.5 font-medium transition-colors cursor-pointer ${
+                  tocOpen
+                    ? "text-[#1f4a3c] dark:text-[#89bda8]"
+                    : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                }`}
               >
                 <List className="w-3.5 h-3.5" />
                 <span>Mục lục bài</span>
@@ -778,7 +790,7 @@ export function SuttaReader({
             {tocOpen && (
               <nav
                 aria-label="Mục lục bài học"
-                className="p-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] grid grid-cols-2 sm:grid-cols-3 gap-2"
+                className="p-3.5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] grid grid-cols-2 sm:grid-cols-3 gap-1.5"
               >
                 {tocItems.map((item, idx) => (
                   <button
@@ -816,48 +828,46 @@ export function SuttaReader({
             )}
           </div>
 
-          {/* Quick Pāli–Vietnamese vocabulary strip for daily bilingual readers */}
+          {/* Quiet book-style Pāli–Vietnamese inline glossary line */}
           {relatedTerms.some((t) => t.pali) && (
-            <div className="space-y-2.5">
-              <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
-                Thuật ngữ Pāli – Việt trong bài
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {relatedTerms
-                  .filter((t) => t.pali)
-                  .slice(0, 6)
-                  .map((term) => {
-                    const selected = activeTerm?.id === term.id;
-                    return (
+            <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c] no-justify">
+              <span className="uppercase tracking-[0.08em] text-[10.5px] font-semibold text-[#8a6a33] dark:text-[#c9a96e] mr-2">
+                Thuật ngữ:
+              </span>
+              {relatedTerms
+                .filter((t) => t.pali)
+                .slice(0, 6)
+                .map((term, idx) => {
+                  const selected = activeTerm?.id === term.id;
+                  return (
+                    <span key={term.id}>
+                      {idx > 0 && (
+                        <span className="mx-2 text-[#cfc8bc] dark:text-[#3a403a]" aria-hidden="true">
+                          ·
+                        </span>
+                      )}
                       <button
-                        key={term.id}
                         type="button"
                         onClick={() =>
                           setActiveTerm((cur) =>
                             cur?.id === term.id ? null : term
                           )
                         }
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
+                        className={`inline cursor-pointer transition-colors underline decoration-dotted underline-offset-4 ${
                           selected
-                            ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#78ad98] dark:bg-[#2f6b57]"
-                            : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]"
+                            ? "text-[#1f4a3c] dark:text-[#89bda8] font-semibold decoration-[#1f4a3c] dark:decoration-[#89bda8]"
+                            : "text-[#1e1d1a] dark:text-[#d6d1c7] decoration-[#c4bba9] dark:decoration-[#4a5049] hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
                         }`}
                       >
-                        <span className="font-medium">{term.termVi}</span>
-                        <span
-                          className={`font-serif italic ${
-                            selected
-                              ? "text-[#faf8f4]/90"
-                              : "text-[#8a6a33] dark:text-[#c9a96e]"
-                          }`}
-                        >
-                          {term.pali}
+                        {term.termVi}{" "}
+                        <span className="font-serif italic text-[#8a6a33] dark:text-[#c9a96e]">
+                          ({term.pali})
                         </span>
                       </button>
-                    );
-                  })}
-              </div>
-            </div>
+                    </span>
+                  );
+                })}
+            </p>
           )}
 
           {/* 1. Concise Summary */}
@@ -882,105 +892,137 @@ export function SuttaReader({
                 : ""
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890] no-justify">
-                {lesson.excerptLabel}
-              </p>
-              <div className="flex flex-wrap items-center gap-3">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890] no-justify">
+                  {lesson.excerptLabel}
+                </p>
+                <div className="flex items-center gap-3.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setShowQuoteCard(true)}
+                    className="inline-flex items-center gap-1.5 font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer whitespace-nowrap"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>Thẻ ảnh</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleHighlight("excerpt", lesson.excerptVi)}
+                    className="inline-flex items-center gap-1.5 font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                  >
+                    <Highlighter className="w-3.5 h-3.5" />
+                    <span>
+                      {quoteSavedKey === "excerpt"
+                        ? "Đã lưu trích dẫn"
+                        : lessonNote.highlights.includes("excerpt")
+                        ? "Đã tô sáng"
+                        : "Tô sáng & lưu"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div
+                role="tablist"
+                aria-label="Chế độ hiển thị đoạn kinh"
+                className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto"
+              >
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={!verseMode && !parallelView && vnCompareMode === "off"}
                   onClick={() => {
-                    setVerseMode((v) => !v);
-                    if (!verseMode) {
-                      setParallelView(false);
-                      setVnCompareMode("off");
-                    }
+                    setVerseMode(false);
+                    setParallelView(false);
+                    setVnCompareMode("off");
                   }}
-                  className={`inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer ${
-                    verseMode
-                      ? "text-[#1f4a3c] dark:text-[#89bda8] underline underline-offset-4"
-                      : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    !verseMode && !parallelView && vnCompareMode === "off"
+                      ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                      : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
                   }`}
                 >
-                  <AlignCenter className="w-3.5 h-3.5" />
-                  <span>{verseMode ? "Đang xem câu kệ" : "Câu kệ"}</span>
+                  Giản dị
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={verseMode}
+                  onClick={() => {
+                    setVerseMode(true);
+                    setParallelView(false);
+                    setVnCompareMode("off");
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    verseMode
+                      ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                      : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                  }`}
+                >
+                  <AlignCenter className="w-3 h-3" />
+                  <span>Câu kệ</span>
                 </button>
                 {(lesson.excerptPali || PALI_COMPARISON_NOTES[lesson.id]?.length) && (
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={parallelView}
                     onClick={() => {
-                      setParallelView((p) => !p);
-                      if (!parallelView) {
-                        setVerseMode(false);
-                        setVnCompareMode("off");
-                      }
+                      setParallelView(true);
+                      setVerseMode(false);
+                      setVnCompareMode("off");
                     }}
-                    className={`inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       parallelView
-                        ? "text-[#1f4a3c] dark:text-[#89bda8] underline underline-offset-4"
-                        : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
+                        ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                        : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
                     }`}
                   >
-                    <Columns2 className="w-3.5 h-3.5" />
-                    <span>{parallelView ? "Song song Pāli" : "Song song"}</span>
+                    <Columns2 className="w-3 h-3" />
+                    <span>Song song Pāli</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setShowQuoteCard(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
-                >
-                  <ImageIcon className="w-3.5 h-3.5" />
-                  <span>Tạo thẻ ảnh</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleToggleHighlight("excerpt", lesson.excerptVi)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer"
-                >
-                  <Highlighter className="w-3.5 h-3.5" />
-                  <span>
-                    {quoteSavedKey === "excerpt"
-                      ? "Đã lưu trích dẫn vào Sổ tay"
-                      : lessonNote.highlights.includes("excerpt")
-                      ? "Đã tô sáng"
-                      : "Tô sáng & lưu trích dẫn"}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {vnComparison && (
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span className="text-[#868178] mr-1">Bản dịch Việt:</span>
-                {(
-                  [
-                    ["off", "Giản dị"],
-                    ["traditional", "Truyền thống"],
-                    ["compare", "Đối chiếu 2 bản"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      setVnCompareMode(id);
-                      if (id !== "off") {
+                {vnComparison && (
+                  <>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={vnCompareMode === "traditional"}
+                      onClick={() => {
+                        setVnCompareMode("traditional");
                         setParallelView(false);
                         setVerseMode(false);
-                      }
-                    }}
-                    className={`px-2.5 py-1 rounded-md border font-medium transition-colors cursor-pointer ${
-                      vnCompareMode === id
-                        ? "border-[#1f4a3c] bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                        : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] dark:text-[#a8a49c]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+                      }}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        vnCompareMode === "traditional"
+                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                          : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                      }`}
+                    >
+                      Truyền thống
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={vnCompareMode === "compare"}
+                      onClick={() => {
+                        setVnCompareMode("compare");
+                        setParallelView(false);
+                        setVerseMode(false);
+                      }}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        vnCompareMode === "compare"
+                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                          : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                      }`}
+                    >
+                      Đối chiếu 2 bản
+                    </button>
+                  </>
+                )}
               </div>
-            )}
+            </div>
 
             {vnCompareMode === "compare" && vnComparison ? (
               <div className="space-y-3 pt-1">

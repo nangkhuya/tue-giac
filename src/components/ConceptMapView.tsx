@@ -15,11 +15,11 @@ interface ConceptMapViewProps {
 }
 
 const CLUSTER_TABS: { id: ConceptCluster; label: string }[] = [
-  { id: "all", label: "Toàn bộ mạng lưới" },
-  { id: "mind", label: "Tâm & Hiểu khổ" },
-  { id: "laws", label: "Quy luật tự nhiên" },
-  { id: "path", label: "Con đường thực hành" },
-  { id: "heritage", label: "Đại thừa · Thiền · Việt Nam" },
+  { id: "all", label: "Toàn bộ" },
+  { id: "mind", label: "Tâm & Khổ" },
+  { id: "laws", label: "Quy luật" },
+  { id: "path", label: "Thực hành" },
+  { id: "heritage", label: "Đại thừa & VN" },
 ];
 
 export function ConceptMapView({
@@ -66,7 +66,7 @@ export function ConceptMapView({
           Bấm vào một khái niệm trên sơ đồ để thấy nó nối kết thế nào với các giáo lý khác và gợi ý thực hành tương ứng.
         </p>
 
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto">
           {CLUSTER_TABS.map((tab) => (
             <button
               key={tab.id}

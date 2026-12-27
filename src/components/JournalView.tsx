@@ -817,67 +817,77 @@ export function JournalView({
               </div>
             </div>
 
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]">
-              {(
-                [
-                  ["all", "Tất cả"],
-                  ["lesson", "Bài kinh"],
-                  ["quote", "Trích dẫn"],
-                  ["quick", "5 phút"],
-                  ["reflection", "Tự ghi"],
-                  ["guide", "Học 1:1"],
-                ] as const
-              ).map(([val, label]) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => {
-                    setFilterType(val);
-                    setTagFilter("all");
-                  }}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    filterType === val
-                      ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                      : "text-[#5c5952] dark:text-[#a8a49c]"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {availableTags.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-[#5c5952] dark:text-[#9c9890] mr-1 no-justify">
-                  {filterType === "quote" ? "Bộ sưu tập:" : "Chủ đề:"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setTagFilter("all")}
-                  className={`px-2.5 py-1 rounded-full border text-[11px] font-medium cursor-pointer ${
-                    tagFilter === "all"
-                      ? "border-[#1f4a3c] bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                      : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] dark:text-[#a8a49c]"
-                  }`}
-                >
-                  Tất cả
-                </button>
-                {availableTags.map(([t, count]) => (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto self-start">
+                {(
+                  [
+                    ["all", "Tất cả"],
+                    ["lesson", "Bài kinh"],
+                    ["quote", "Trích dẫn"],
+                    ["quick", "5 phút"],
+                    ["reflection", "Tự ghi"],
+                    ["guide", "Học 1:1"],
+                  ] as const
+                ).map(([val, label]) => (
                   <button
-                    key={t}
+                    key={val}
                     type="button"
-                    onClick={() => setTagFilter(t)}
-                    className={`px-2.5 py-1 rounded-full border text-[11px] font-medium cursor-pointer ${
-                      tagFilter === t
-                        ? "border-[#1f4a3c] bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                        : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] dark:text-[#a8a49c]"
+                    onClick={() => {
+                      setFilterType(val);
+                      setTagFilter("all");
+                    }}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      filterType === val
+                        ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                        : "text-[#5c5952] dark:text-[#a8a49c]"
                     }`}
                   >
-                    {t} ({count})
+                    {label}
                   </button>
                 ))}
               </div>
-            )}
+
+              <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+                {availableTags.length > 0 && (
+                  <div className="relative">
+                    <select
+                      aria-label={filterType === "quote" ? "Lọc theo bộ sưu tập" : "Lọc theo chủ đề"}
+                      value={tagFilter}
+                      onChange={(e) => setTagFilter(e.target.value)}
+                      className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors max-w-[220px] ${
+                        tagFilter !== "all"
+                          ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
+                      }`}
+                    >
+                      <option value="all">
+                        {filterType === "quote" ? "Tất cả bộ sưu tập" : "Tất cả chủ đề"}
+                      </option>
+                      {availableTags.map(([t, count]) => (
+                        <option key={t} value={t}>
+                          {t} ({count})
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                  </div>
+                )}
+
+                {(filterType !== "all" || tagFilter !== "all" || searchQuery.trim() !== "") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilterType("all");
+                      setTagFilter("all");
+                      setSearchQuery("");
+                    }}
+                    className="text-xs text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                  >
+                    Xóa lọc
+                  </button>
+                )}
+              </div>
+            </div>
 
             {filteredEntries.length === 0 ? (
               <div className="py-12 text-center border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl text-sm text-[#5c5952] dark:text-[#a8a49c]">

@@ -129,7 +129,7 @@ export function FlashcardsView({
     <div className="space-y-8">
       {/* Deck selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start max-w-full overflow-x-auto">
           {(
             [
               ["terms", `Thuật ngữ (${GLOSSARY_TERMS.length})`],

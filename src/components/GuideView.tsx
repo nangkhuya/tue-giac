@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   BookmarkPlus,
   Check,
+  ChevronDown,
   FileText,
   History,
   ImagePlus,
@@ -453,44 +454,37 @@ export function GuideView({
           </div>
 
           {sessions.length > 0 && (
-            <div className="space-y-2.5">
-              <div className="relative">
+            <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+              <div className="relative flex-1 min-w-0">
                 <Search className="w-3.5 h-3.5 text-[#868178] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
                   placeholder="Tìm trong lịch sử hỏi đáp..."
-                  className="w-full min-h-[36px] pl-8 pr-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs text-[#1e1d1a] dark:text-[#d6d1c7] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                  className="w-full h-9 pl-8 pr-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs text-[#1e1d1a] dark:text-[#d6d1c7] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setHistoryTagFilter("all")}
-                  className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
-                    historyTagFilter === "all"
-                      ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
-                      : "bg-white/70 dark:bg-[#1c1e1c] text-[#5c5952] dark:text-[#a8a49c]"
+              <div className="relative shrink-0">
+                <select
+                  aria-label="Lọc lịch sử theo chủ đề"
+                  value={historyTagFilter}
+                  onChange={(e) => setHistoryTagFilter(e.target.value)}
+                  className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 ${
+                    historyTagFilter !== "all"
+                      ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                      : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-[#45423c] dark:text-[#c7c2b8]"
                   }`}
                 >
-                  Tất cả
-                </button>
-                {TOPIC_TAG_OPTIONS.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => setHistoryTagFilter(tag)}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
-                      historyTagFilter === tag
-                        ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
-                        : "bg-white/70 dark:bg-[#1c1e1c] text-[#5c5952] dark:text-[#a8a49c]"
-                    }`}
-                  >
-                    {tag}
-                  </button>
-                ))}
+                  <option value="all">Tất cả chủ đề</option>
+                  {TOPIC_TAG_OPTIONS.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {tag}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
               </div>
             </div>
           )}
@@ -557,18 +551,18 @@ export function GuideView({
       )}
 
       {/* Mode & Level Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#e4dfd6] dark:border-[#2a2f2b]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#e4dfd6] dark:border-[#2a2f2b]">
         <div
           role="tablist"
           aria-label="Chế độ trò chuyện"
-          className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start"
+          className="inline-flex items-center h-9 gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start max-w-full overflow-x-auto"
         >
           <button
             type="button"
             role="tab"
             aria-selected={mode === "teacher"}
             onClick={() => setMode("teacher")}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3 h-7 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               mode === "teacher"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -581,7 +575,7 @@ export function GuideView({
             role="tab"
             aria-selected={mode === "situation"}
             onClick={() => setMode("situation")}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3 h-7 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               mode === "situation"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -591,32 +585,35 @@ export function GuideView({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
             onClick={() => setSimpleChildMode((v) => !v)}
-            className={`min-h-[38px] px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
               simpleChildMode
                 ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
-                : "border-[#e4dfd6] dark:border-[#323632] bg-white dark:bg-[#242724] text-[#1e1d1a] dark:text-[#d6d1c7]"
+                : "border-[#e4dfd6] dark:border-[#323632] bg-white dark:bg-[#242724] text-[#45423c] dark:text-[#d6d1c7]"
             }`}
           >
             {simpleChildMode ? "Đang bật: Trẻ 8+" : "Giải thích ngắn (8+)"}
           </button>
 
-          <select
-            id="guide-level"
-            aria-label="Cách giảng"
-            value={level}
-            onChange={(e) => setLevel(e.target.value as StudyLevel)}
-            className="min-h-[38px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#323632] bg-white dark:bg-[#242724] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
-          >
-            {STUDY_LEVELS.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.title} ({l.subtitle})
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="guide-level"
+              aria-label="Cách giảng"
+              value={level}
+              onChange={(e) => setLevel(e.target.value as StudyLevel)}
+              className="appearance-none h-9 pl-3 pr-8 rounded-lg border border-[#e4dfd6] dark:border-[#323632] bg-white dark:bg-[#242724] text-xs font-medium text-[#45423c] dark:text-[#d6d1c7] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 cursor-pointer"
+            >
+              {STUDY_LEVELS.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.title} · {l.subtitle}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+          </div>
         </div>
       </div>
 
