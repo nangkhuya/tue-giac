@@ -4,6 +4,7 @@ import {
   Bell,
   BookOpen,
   Check,
+  ChevronDown,
   Clock,
   Copy,
   Search,
@@ -54,7 +55,7 @@ export function HomeView({
   onNavigate,
   onOpenTheme,
 }: HomeViewProps) {
-  const [filter, setFilter] = useState<ListFilter>(progress.selectedLevel);
+  const [openGroupId, setOpenGroupId] = useState<ListFilter | null>(null);
   const [localQuery, setLocalQuery] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [quickDoneIds, setQuickDoneIds] = useState<string[]>([]);
@@ -72,68 +73,98 @@ export function HomeView({
   const dayIndex = Math.floor(Date.now() / 86_400_000) % SUTTA_LESSONS.length;
   const dailyLesson = SUTTA_LESSONS[dayIndex];
 
-  const items = useMemo(() => {
-    let base: SuttaLesson[];
-    if (filter === "all") {
-      base = SUTTA_LESSONS;
-    } else if (filter === "done") {
-      base = SUTTA_LESSONS.filter((l) =>
-        progress.completedSuttaIds.includes(l.id)
-      );
-    } else if (filter.startsWith("fp:")) {
-      const fpId = filter.slice(3);
-      const fp = FOCUS_PATHS.find((p) => p.id === fpId);
-      base = fp
-        ? fp.lessonIds
-            .map((id) => SUTTA_LESSONS.find((l) => l.id === id))
-            .filter((l): l is SuttaLesson => Boolean(l))
-        : SUTTA_LESSONS;
-    } else {
-      base = SUTTA_LESSONS.filter((l) => l.level === filter);
-    }
+  const isSearching = localQuery.trim() !== "";
 
+  const groups = useMemo(() => {
     const q = localQuery.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter(
-      (l) =>
+    const matchQuery = (l: SuttaLesson) => {
+      if (!q) return true;
+      return (
         l.title.toLowerCase().includes(q) ||
         l.refCode.toLowerCase().includes(q) ||
         l.themeName.toLowerCase().includes(q) ||
         l.summary.toLowerCase().includes(q) ||
         l.excerptVi.toLowerCase().includes(q)
-    );
-  }, [filter, localQuery, progress.completedSuttaIds]);
+      );
+    };
+
+    const defs: { id: ListFilter; label: string; lessons: SuttaLesson[] }[] = [
+      {
+        id: "beginner",
+        label: "Sơ tâm",
+        lessons: SUTTA_LESSONS.filter(
+          (l) => l.level === "beginner" && matchQuery(l)
+        ),
+      },
+      {
+        id: "intermediate",
+        label: "Tiến tu",
+        lessons: SUTTA_LESSONS.filter(
+          (l) => l.level === "intermediate" && matchQuery(l)
+        ),
+      },
+      {
+        id: "advanced",
+        label: "Quán chiếu",
+        lessons: SUTTA_LESSONS.filter(
+          (l) => l.level === "advanced" && matchQuery(l)
+        ),
+      },
+      {
+        id: "all",
+        label: "Tất cả",
+        lessons: SUTTA_LESSONS.filter(matchQuery),
+      },
+      {
+        id: "done",
+        label: "Đã học",
+        lessons: SUTTA_LESSONS.filter(
+          (l) => progress.completedSuttaIds.includes(l.id) && matchQuery(l)
+        ),
+      },
+    ];
+
+    return defs;
+  }, [localQuery, progress.completedSuttaIds]);
+
+  const activeGroupId: ListFilter | null = isSearching
+    ? openGroupId ?? "all"
+    : openGroupId;
+
+  const activeGroup = activeGroupId
+    ? groups.find((g) => g.id === activeGroupId) || null
+    : null;
+
+  const visibleLessons = activeGroup ? activeGroup.lessons : [];
 
   const defaultSelectedId = useMemo(() => {
-    if (resumeLesson && items.some((l) => l.id === resumeLesson.id)) {
-      return resumeLesson.id;
-    }
-    const firstUnread = items.find(
+    if (resumeLesson) return resumeLesson.id;
+    const firstUnread = SUTTA_LESSONS.find(
       (l) => !progress.completedSuttaIds.includes(l.id)
     );
-    return (firstUnread || items[0] || dailyLesson).id;
-  }, [items, resumeLesson, progress.completedSuttaIds, dailyLesson]);
+    return (firstUnread || dailyLesson).id;
+  }, [resumeLesson, progress.completedSuttaIds, dailyLesson]);
 
   const [selectedId, setSelectedId] = useState<string>(defaultSelectedId);
 
-  useEffect(() => {
-    if (!items.some((l) => l.id === selectedId) && items.length > 0) {
-      setSelectedId(defaultSelectedId);
-    }
-  }, [items, selectedId, defaultSelectedId]);
-
   const selectedLesson =
-    items.find((l) => l.id === selectedId) || items[0] || null;
+    SUTTA_LESSONS.find((l) => l.id === selectedId) || dailyLesson || null;
 
   const selectedLevelMeta = selectedLesson
     ? STUDY_LEVELS.find((lvl) => lvl.id === selectedLesson.level)
     : null;
 
-  const handleSelectFilter = (next: ListFilter) => {
-    setFilter(next);
-    if (next === "beginner" || next === "intermediate" || next === "advanced") {
-      onSelectLevel(next);
-    }
+  const toggleGroup = (id: ListFilter) => {
+    setOpenGroupId((cur) => {
+      const willOpen = cur !== id;
+      if (
+        willOpen &&
+        (id === "beginner" || id === "intermediate" || id === "advanced")
+      ) {
+        onSelectLevel(id);
+      }
+      return willOpen ? id : null;
+    });
   };
 
   const handleCopyExcerpt = async (lesson: SuttaLesson) => {
@@ -173,21 +204,29 @@ export function HomeView({
         }
         if (target.getAttribute("data-home-search") !== "true") return;
       }
-      if (items.length === 0) return;
+      if (visibleLessons.length === 0) {
+        if (e.key === "Enter" && !isTyping && selectedLesson) {
+          if (document.activeElement?.tagName !== "BUTTON") {
+            e.preventDefault();
+            onOpenLesson(selectedLesson);
+          }
+        }
+        return;
+      }
 
-      const idx = items.findIndex((l) => l.id === selectedId);
+      const idx = visibleLessons.findIndex((l) => l.id === selectedId);
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        const nextIdx = idx < items.length - 1 ? idx + 1 : 0;
-        const nextLesson = items[nextIdx];
+        const nextIdx = idx < visibleLessons.length - 1 ? idx + 1 : 0;
+        const nextLesson = visibleLessons[nextIdx];
         setSelectedId(nextLesson.id);
         listContainerRef.current
           ?.querySelector(`[data-lesson-row="${nextLesson.id}"]`)
           ?.scrollIntoView({ block: "nearest" });
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        const prevIdx = idx > 0 ? idx - 1 : items.length - 1;
-        const prevLesson = items[prevIdx];
+        const prevIdx = idx > 0 ? idx - 1 : visibleLessons.length - 1;
+        const prevLesson = visibleLessons[prevIdx];
         setSelectedId(prevLesson.id);
         listContainerRef.current
           ?.querySelector(`[data-lesson-row="${prevLesson.id}"]`)
@@ -201,7 +240,7 @@ export function HomeView({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [items, selectedId, selectedLesson, onOpenLesson]);
+  }, [visibleLessons, selectedId, selectedLesson, onOpenLesson]);
 
   const completedCount = progress.completedSuttaIds.length;
   const totalCount = SUTTA_LESSONS.length;
@@ -264,7 +303,7 @@ export function HomeView({
           aria-label="Danh sách bài học"
           className="lg:col-span-5 xl:col-span-4 flex flex-col min-h-0 lg:border-r border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816]"
         >
-          {/* Search + segmented filter bar */}
+          {/* Search input + horizontal single-row dropdown tabs (all closed by default) */}
           <div className="shrink-0 p-3 space-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b]">
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#868178] pointer-events-none" />
@@ -289,169 +328,191 @@ export function HomeView({
               )}
             </div>
 
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
-              {[
-                { id: "beginner", label: "Sơ tâm" },
-                { id: "intermediate", label: "Tiến tu" },
-                { id: "advanced", label: "Quán chiếu" },
-                { id: "all", label: "Tất cả" },
-                { id: "done", label: `Đã học (${completedCount})` },
-              ].map((tab) => {
-                const active = filter === tab.id;
+            <div
+              role="tablist"
+              aria-label="Nhóm bài học"
+              className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5"
+            >
+              {groups.map((group) => {
+                const isOpen = activeGroupId === group.id;
                 return (
                   <button
-                    key={tab.id}
+                    key={group.id}
                     type="button"
-                    onClick={() => handleSelectFilter(tab.id)}
-                    className={`px-2.5 py-1 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                      active
+                    role="tab"
+                    aria-selected={isOpen}
+                    aria-expanded={isOpen}
+                    onClick={() => toggleGroup(group.id)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4a3c] ${
+                      isOpen
                         ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] font-medium"
                         : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f0ece4] dark:hover:bg-[#232724]"
                     }`}
                   >
-                    {tab.label}
+                    <span>{group.label}</span>
+                    <span
+                      className={`font-mono text-[10px] tabular-nums ${
+                        isOpen ? "text-[#faf8f4]/80" : "text-[#868178]"
+                      }`}
+                    >
+                      {group.lessons.length}
+                    </span>
+                    <ChevronDown
+                      className={`w-3 h-3 transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : "opacity-65"
+                      }`}
+                    />
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Scrollable Clipboard-style rows */}
-          <div
-            ref={listContainerRef}
-            className={`divide-y divide-[#ede8df] dark:divide-[#232724] ${
-              items.length > 5
-                ? "max-h-[304px] overflow-y-auto overscroll-contain scroll-thin"
-                : ""
-            }`}
-          >
-            {items.length === 0 ? (
-              <div className="p-8 text-center space-y-2 text-xs text-[#6a665f] dark:text-[#9c9890]">
-                <p>Chưa có bài học nào khớp bộ lọc này.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLocalQuery("");
-                    handleSelectFilter("all");
-                  }}
-                  className="font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
-                >
-                  Hiện tất cả {totalCount} bài
-                </button>
-              </div>
-            ) : (
-              items.map((lesson, idx) => {
-                const isSelected = selectedLesson?.id === lesson.id;
-                const done = progress.completedSuttaIds.includes(lesson.id);
-                const isDaily = lesson.id === dailyLesson.id;
-
-                return (
-                  <div
-                    key={lesson.id}
-                    data-lesson-row={lesson.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedId(lesson.id)}
-                    onDoubleClick={() => onOpenLesson(lesson)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        if (isSelected) onOpenLesson(lesson);
-                        else setSelectedId(lesson.id);
-                      }
-                    }}
-                    className={`group px-3.5 py-2.5 flex items-start justify-between gap-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1f4a3c] ${
-                      isSelected
-                        ? "bg-[#ede9e0] dark:bg-[#232824]"
-                        : "hover:bg-[#f4f1ea]/80 dark:hover:bg-[#1c201d]"
-                    }`}
-                  >
-                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                      <span
-                        className={`mt-1 w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-[10px] font-mono tabular-nums ${
-                          done
-                            ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
-                            : "text-[#868178]"
-                        }`}
-                        title={done ? "Đã đọc" : `Bài ${idx + 1}`}
-                      >
-                        {done ? (
-                          <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
-                        ) : (
-                          idx + 1
-                        )}
-                      </span>
-
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <p
-                          className={`text-[13.5px] leading-snug truncate ${
-                            isSelected
-                              ? "font-semibold text-[#1e1d1a] dark:text-[#ece8e1]"
-                              : "font-medium text-[#2b2926] dark:text-[#dcd7ce]"
-                          }`}
-                        >
-                          {lesson.title}
-                        </p>
-                        <div className="flex items-center gap-1.5 text-[11px] text-[#6a665f] dark:text-[#9c9890] truncate">
-                          <span className="font-mono shrink-0">{lesson.refCode}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="truncate">{lesson.themeName}</span>
-                          {isDaily && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
-                                Hôm nay
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1 shrink-0 pt-0.5">
+          {/* Expandable lesson list panel directly below the horizontal tab row */}
+          {activeGroup ? (
+            <>
+              <div
+                ref={listContainerRef}
+                className={`divide-y divide-[#ede8df] dark:divide-[#232724] bg-white/60 dark:bg-[#171917] border-b border-[#e4dfd6] dark:border-[#2a2f2b] ${
+                  activeGroup.lessons.length > 5
+                    ? "max-h-[304px] overflow-y-auto overscroll-contain scroll-thin"
+                    : ""
+                }`}
+              >
+                {activeGroup.lessons.length === 0 ? (
+                  <div className="p-6 text-center space-y-2 text-xs text-[#6a665f] dark:text-[#9c9890]">
+                    <p>
+                      {isSearching
+                        ? "Chưa có bài học nào khớp từ khóa này."
+                        : "Chưa có bài học nào trong mục này."}
+                    </p>
+                    {isSearching && (
                       <button
                         type="button"
-                        title="Sao chép trích dẫn"
-                        aria-label={`Sao chép trích dẫn ${lesson.title}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void handleCopyExcerpt(lesson);
+                        onClick={() => setLocalQuery("")}
+                        className="font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
+                      >
+                        Xóa từ khóa tìm kiếm
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  activeGroup.lessons.map((lesson, idx) => {
+                    const isSelected = selectedLesson?.id === lesson.id;
+                    const done = progress.completedSuttaIds.includes(lesson.id);
+                    const isDaily = lesson.id === dailyLesson.id;
+
+                    return (
+                      <div
+                        key={`${activeGroup.id}-${lesson.id}`}
+                        data-lesson-row={lesson.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedId(lesson.id)}
+                        onDoubleClick={() => onOpenLesson(lesson)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            if (isSelected) onOpenLesson(lesson);
+                            else setSelectedId(lesson.id);
+                          }
                         }}
-                        className={`p-1 rounded transition-opacity cursor-pointer ${
-                          copiedId === lesson.id
-                            ? "opacity-100 text-[#1f4a3c] dark:text-[#89bda8]"
-                            : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6a665f] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                        className={`group px-3.5 py-2.5 flex items-start justify-between gap-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1f4a3c] ${
+                          isSelected
+                            ? "bg-[#ede9e0] dark:bg-[#232824]"
+                            : "hover:bg-[#f4f1ea]/80 dark:hover:bg-[#1c201d]"
                         }`}
                       >
-                        {copiedId === lesson.id ? (
-                          <Check className="w-3.5 h-3.5" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                      <span className="text-[11px] font-mono tabular-nums text-[#868178]">
-                        {lesson.durationMinutes}p
-                      </span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                          <span
+                            className={`mt-1 w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-[10px] font-mono tabular-nums ${
+                              done
+                                ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
+                                : "text-[#868178]"
+                            }`}
+                            title={done ? "Đã đọc" : `Bài ${idx + 1}`}
+                          >
+                            {done ? (
+                              <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
+                            ) : (
+                              idx + 1
+                            )}
+                          </span>
 
-          {/* Subtle count & scroll hint footer directly under the list */}
-          <div
-            className={`shrink-0 px-3.5 py-2 border-y border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f7f4ee]/60 dark:bg-[#191c19] items-center justify-between text-[11px] text-[#868178] ${
-              items.length > 5 ? "flex" : "hidden lg:flex"
-            }`}
-          >
-            <span>
-              {items.length > 5
-                ? `${items.length} bài · cuộn bên trong`
-                : `${items.length} bài hiển thị`}
-            </span>
-            <span className="hidden lg:inline font-mono">↑↓ chọn · Enter đọc</span>
-          </div>
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p
+                              className={`text-[13.5px] leading-snug truncate ${
+                                isSelected
+                                  ? "font-semibold text-[#1e1d1a] dark:text-[#ece8e1]"
+                                  : "font-medium text-[#2b2926] dark:text-[#dcd7ce]"
+                              }`}
+                            >
+                              {lesson.title}
+                            </p>
+                            <div className="flex items-center gap-1.5 text-[11px] text-[#6a665f] dark:text-[#9c9890] truncate">
+                              <span className="font-mono shrink-0">
+                                {lesson.refCode}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">{lesson.themeName}</span>
+                              {isDaily && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
+                                    Hôm nay
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0 pt-0.5">
+                          <button
+                            type="button"
+                            title="Sao chép trích dẫn"
+                            aria-label={`Sao chép trích dẫn ${lesson.title}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleCopyExcerpt(lesson);
+                            }}
+                            className={`p-1 rounded transition-opacity cursor-pointer ${
+                              copiedId === lesson.id
+                                ? "opacity-100 text-[#1f4a3c] dark:text-[#89bda8]"
+                                : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6a665f] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                            }`}
+                          >
+                            {copiedId === lesson.id ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <span className="text-[11px] font-mono tabular-nums text-[#868178]">
+                            {lesson.durationMinutes}p
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="shrink-0 px-3.5 py-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f7f4ee]/60 dark:bg-[#191c19] flex items-center justify-between text-[11px] text-[#868178]">
+                <span>
+                  {activeGroup.lessons.length > 5
+                    ? `${activeGroup.lessons.length} bài · cuộn bên trong`
+                    : `${activeGroup.label} · ${activeGroup.lessons.length} bài`}
+                </span>
+                <span className="hidden lg:inline font-mono">↑↓ chọn · Enter đọc</span>
+              </div>
+            </>
+          ) : (
+            <div className="hidden lg:flex shrink-0 px-3.5 py-2.5 border-b border-[#e4dfd6]/70 dark:border-[#2a2f2b] items-center justify-between text-[11px] text-[#868178]">
+              <span>Bấm một mục phía trên để mở danh sách</span>
+              <span className="font-mono">Enter đọc bài</span>
+            </div>
+          )}
         </section>
 
         {/* RIGHT PANE: Spacious Clipboard Preview Canvas */}
@@ -536,13 +597,26 @@ export function HomeView({
                         Lộ trình nhanh:
                       </span>
                       {FOCUS_PATHS.map((fp) => {
-                        const fpKey = `fp:${fp.id}`;
-                        const active = filter === fpKey;
+                        const firstLesson =
+                          fp.lessonIds
+                            .map((id) => SUTTA_LESSONS.find((l) => l.id === id))
+                            .find(
+                              (l): l is SuttaLesson =>
+                                Boolean(l) &&
+                                !progress.completedSuttaIds.includes(l!.id)
+                            ) ||
+                          SUTTA_LESSONS.find((l) => l.id === fp.lessonIds[0]);
+                        const active = Boolean(
+                          selectedLesson &&
+                            fp.lessonIds.includes(selectedLesson.id)
+                        );
                         return (
                           <button
                             key={fp.id}
                             type="button"
-                            onClick={() => handleSelectFilter(fpKey)}
+                            onClick={() => {
+                              if (firstLesson) setSelectedId(firstLesson.id);
+                            }}
                             className={`cursor-pointer transition-colors underline-offset-4 ${
                               active
                                 ? "font-medium text-[#1f4a3c] dark:text-[#89bda8] underline"
