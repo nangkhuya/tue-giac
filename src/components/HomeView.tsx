@@ -144,16 +144,14 @@ export function HomeView({
     : null;
 
   const toggleGroup = (id: ListFilter) => {
-    setOpenGroupId((cur) => {
-      const willOpen = cur !== id;
-      if (
-        willOpen &&
-        (id === "beginner" || id === "intermediate" || id === "advanced")
-      ) {
-        onSelectLevel(id);
-      }
-      return willOpen ? id : null;
-    });
+    const willOpen = openGroupId !== id;
+    setOpenGroupId(willOpen ? id : null);
+    if (
+      willOpen &&
+      (id === "beginner" || id === "intermediate" || id === "advanced")
+    ) {
+      onSelectLevel(id);
+    }
   };
 
   const handleCopyExcerpt = async (lesson: SuttaLesson) => {
