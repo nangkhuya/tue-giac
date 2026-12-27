@@ -5,7 +5,6 @@ import {
   BookText,
   Cloud,
   Compass,
-  Feather,
   Layers,
   Moon,
   NotebookPen,
@@ -15,6 +14,7 @@ import {
   SlidersHorizontal,
   Sun,
   Type,
+  Users,
   Wind,
 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
@@ -51,7 +51,7 @@ const NAV_ITEMS: {
   { id: "glossary", label: "Từ điển", Icon: BookText },
   { id: "quiz", label: "Ôn tập", Icon: Layers },
   { id: "journal", label: "Sổ tay", Icon: NotebookPen },
-  { id: "guide", label: "Học 1:1", Icon: Feather },
+  { id: "guide", label: "Học 1:1", Icon: Users },
 ];
 
 export function SidebarNav({
