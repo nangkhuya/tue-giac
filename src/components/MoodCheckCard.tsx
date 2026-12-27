@@ -5,6 +5,7 @@ import { MoodLog, MoodType } from "../types/dharma";
 interface MoodCheckCardProps {
   moodLogs: MoodLog[];
   onSaveMood: (mood: MoodType, note: string) => void;
+  embedded?: boolean;
 }
 
 export const MOOD_META: Record<
@@ -45,7 +46,11 @@ export function getTodayDateKey(): string {
   return `${y}-${m}-${day}`;
 }
 
-export function MoodCheckCard({ moodLogs, onSaveMood }: MoodCheckCardProps) {
+export function MoodCheckCard({
+  moodLogs,
+  onSaveMood,
+  embedded = false,
+}: MoodCheckCardProps) {
   const todayKey = getTodayDateKey();
   const todayLog = moodLogs.find((m) => m.dateKey === todayKey);
 
@@ -64,22 +69,41 @@ export function MoodCheckCard({ moodLogs, onSaveMood }: MoodCheckCardProps) {
   };
 
   return (
-    <section className="p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-0.5">
-          <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-            Nhật ký cảm xúc hôm nay
-          </h2>
+    <div
+      className={
+        embedded
+          ? "space-y-3.5"
+          : "p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4"
+      }
+    >
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-[#5c5952] dark:text-[#9c9890] no-justify">
             Gọi tên nhẹ trạng thái tâm lúc này — không phán xét đúng sai.
           </p>
+          {todayLog && (
+            <span className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+              Đã ghi: {MOOD_META[todayLog.mood].label}
+            </span>
+          )}
         </div>
-        {todayLog && (
-          <span className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-            Đã ghi: {MOOD_META[todayLog.mood].label}
-          </span>
-        )}
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-0.5">
+            <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+              Nhật ký cảm xúc hôm nay
+            </h2>
+            <p className="text-xs text-[#5c5952] dark:text-[#9c9890] no-justify">
+              Gọi tên nhẹ trạng thái tâm lúc này — không phán xét đúng sai.
+            </p>
+          </div>
+          {todayLog && (
+            <span className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+              Đã ghi: {MOOD_META[todayLog.mood].label}
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         {(Object.keys(MOOD_META) as MoodType[]).map((key) => {
@@ -152,6 +176,6 @@ export function MoodCheckCard({ moodLogs, onSaveMood }: MoodCheckCardProps) {
           ))}
         </div>
       )}
-    </section>
+    </div>
   );
 }
