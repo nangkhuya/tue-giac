@@ -63,6 +63,8 @@ export function SearchableSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
+  const [resolvedAlign, setResolvedAlign] = useState<"left" | "right">(align);
+  const [resolvedUp, setResolvedUp] = useState(placement === "overlay-up");
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value) || null,
@@ -80,6 +82,65 @@ export function SearchableSelect({
       return hay.includes(qNorm);
     });
   }, [options, query, isSearchable]);
+
+  useEffect(() => {
+    setResolvedAlign(align);
+  }, [align]);
+
+  useEffect(() => {
+    setResolvedUp(placement === "overlay-up");
+  }, [placement]);
+
+  // Auto-flip horizontal side and vertical direction if the menu would clip
+  useEffect(() => {
+    if (!open || placement === "inline" || !containerRef.current) return;
+    const updatePosition = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const margin = 12;
+      const estWidth = Math.min(placement === "overlay-up" ? 280 : 320, vw - 32);
+
+      const spaceRightFromLeftEdge = vw - rect.left - margin;
+      const spaceLeftFromRightEdge = rect.right - margin;
+      if (align === "right" && spaceLeftFromRightEdge < estWidth && spaceRightFromLeftEdge > spaceLeftFromRightEdge) {
+        setResolvedAlign("left");
+      } else if (align === "left" && spaceRightFromLeftEdge < estWidth && spaceLeftFromRightEdge > spaceRightFromLeftEdge) {
+        setResolvedAlign("right");
+      } else {
+        setResolvedAlign(align);
+      }
+
+      // Check vertical space against viewport and nearest scrollable ancestor
+      let topBound = 0;
+      let bottomBound = window.innerHeight;
+      let parent = el.parentElement;
+      while (parent) {
+        const cs = window.getComputedStyle(parent);
+        if (/(auto|scroll)/.test(cs.overflowY)) {
+          const pRect = parent.getBoundingClientRect();
+          topBound = Math.max(topBound, pRect.top);
+          bottomBound = Math.min(bottomBound, pRect.bottom);
+          break;
+        }
+        parent = parent.parentElement;
+      }
+      const spaceBelow = bottomBound - rect.bottom;
+      const spaceAbove = rect.top - topBound;
+      const desiredHeight = 232;
+      if (placement === "overlay-down" && spaceBelow < desiredHeight && spaceAbove > spaceBelow) {
+        setResolvedUp(true);
+      } else if (placement === "overlay-up" && spaceAbove < desiredHeight && spaceBelow > spaceAbove) {
+        setResolvedUp(false);
+      } else {
+        setResolvedUp(placement === "overlay-up");
+      }
+    };
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    return () => window.removeEventListener("resize", updatePosition);
+  }, [open, align, placement]);
 
   useEffect(() => {
     if (!open) return;
@@ -160,13 +221,13 @@ export function SearchableSelect({
   const leftPadding = hasLeftIcon ? "pl-8" : "pl-3";
   const rightPadding = canClear ? "pr-12" : "pr-7";
 
-  const alignClass = align === "right" ? "right-0" : "left-0";
+  const alignClass = resolvedAlign === "right" ? "right-0" : "left-0";
   const panelPositionClass =
-    placement === "overlay-up"
+    placement === "inline"
+      ? "mt-1.5 w-full shadow-sm"
+      : resolvedUp
       ? `absolute ${alignClass} bottom-full mb-1.5 z-50 shadow-lg min-w-full w-max max-w-[min(280px,calc(100vw-2rem))]`
-      : placement === "overlay-down"
-      ? `absolute ${alignClass} top-full mt-1.5 z-40 shadow-lg min-w-full w-max max-w-[min(320px,calc(100vw-2rem))]`
-      : "mt-1.5 w-full shadow-sm";
+      : `absolute ${alignClass} top-full mt-1.5 z-40 shadow-lg min-w-full w-max max-w-[min(320px,calc(100vw-2rem))]`;
 
   // Precompute group headings order
   let lastGroup = "";

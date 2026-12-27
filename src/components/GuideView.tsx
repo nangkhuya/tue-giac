@@ -550,7 +550,7 @@ export function GuideView({
                       {s.messages.length} lượt · {formatViTime(s.updatedAt)}
                     </p>
                   </button>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                     <SearchableSelect
                       value={s.tag || ""}
                       onChange={(val) => setTagForSession(s.id, val)}

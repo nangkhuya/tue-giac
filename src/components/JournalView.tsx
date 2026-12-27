@@ -476,7 +476,7 @@ export function JournalView({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto shrink-0">
           {/* Segmented tab switcher */}
           <div
             role="tablist"
@@ -536,7 +536,7 @@ export function JournalView({
               {toolsOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-52 rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] shadow-lg py-1.5 z-30"
+                  className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] shadow-lg py-1.5 z-30"
                 >
                   <button
                     type="button"
@@ -1376,7 +1376,7 @@ export function JournalView({
                     ))}
                   </div>
 
-                  <div className="flex flex-wrap items-start gap-2.5 shrink-0 self-start sm:self-auto">
+                  <div className="flex flex-wrap items-start gap-2.5 w-full sm:w-auto shrink-0">
                     {availableTags.length > 0 && (
                       <SearchableSelect
                         ariaLabel={
@@ -1394,7 +1394,7 @@ export function JournalView({
                             : "Tất cả chủ đề"
                         }
                         activeTone={tagFilter !== "all" ? "forest" : "neutral"}
-                        className="w-52 max-w-[240px]"
+                        className="flex-1 sm:flex-none sm:w-52 min-w-[160px] max-w-full sm:max-w-[240px]"
                         options={[
                           {
                             value: "all",

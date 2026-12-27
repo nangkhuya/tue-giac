@@ -380,6 +380,7 @@ export function GlossaryView({
               onChange={(val) => setLangPair(val as LangPairMode)}
               searchable={false}
               showClear={false}
+              align="right"
               activeTone={langPair !== "all" ? "forest" : "neutral"}
               className="w-full sm:w-40"
               options={LANG_PAIR_OPTIONS}

@@ -780,7 +780,7 @@ export function SuttaReader({
                 <div
                   role="tablist"
                   aria-label="Chế độ hiển thị đoạn kinh"
-                  className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto no-scrollbar"
+                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full"
                 >
                   <button
                     type="button"
@@ -848,7 +848,7 @@ export function SuttaReader({
                         <div
                           role="menu"
                           aria-label="Chọn chế độ đối chiếu bản dịch"
-                          className="absolute right-0 mt-2 w-48 rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] shadow-lg py-1.5 z-30"
+                          className="absolute right-0 mt-2 w-48 max-w-[calc(100vw-2rem)] rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] shadow-lg py-1.5 z-30"
                         >
                           {hasPaliParallel && (
                             <button

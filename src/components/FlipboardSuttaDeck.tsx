@@ -121,12 +121,12 @@ export function FlipboardSuttaDeck({
   return (
     <div
       ref={containerRef}
-      className="space-y-4 select-none"
+      className="space-y-2.5 sm:space-y-4 select-none w-full max-w-full"
       role="region"
       aria-label="Chế độ đọc tạp chí lật trang kiểu Flipboard"
     >
       {/* Magazine Stage with stacked depth & 3D flip */}
-      <div className="relative perspective-[1600px]">
+      <div className="relative perspective-[1600px] overflow-x-clip">
         {/* Subtle stacked page edge behind the active magazine sheet */}
         {lessons.length > 1 && safeIndex < lessons.length - 1 && (
           <div
@@ -152,8 +152,8 @@ export function FlipboardSuttaDeck({
           }`}
         >
           {/* Top Editorial Masthead Bar */}
-          <div className="px-5 sm:px-7 py-3 border-b border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex items-center justify-between gap-3 text-[11.5px] text-[#5c5952] dark:text-[#9c9890]">
-            <div className="flex items-center gap-2 min-w-0 truncate">
+          <div className="px-3.5 sm:px-7 py-2 sm:py-3 border-b border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-[11.5px] text-[#5c5952] dark:text-[#9c9890]">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 truncate">
               <span className="font-mono font-semibold text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
                 {lesson.refCode}
               </span>
@@ -176,27 +176,27 @@ export function FlipboardSuttaDeck({
               })()}
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 tabular-nums">
               {done && (
                 <span className="inline-flex items-center gap-1 font-medium text-[#1f4a3c] dark:text-[#89bda8]">
                   <Check className="w-3.5 h-3.5" strokeWidth={2.4} />
                   <span className="hidden sm:inline">Đã học</span>
                 </span>
               )}
-              <span className="inline-flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 opacity-75" />
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-75" />
                 <span>{lesson.durationMinutes} phút</span>
               </span>
-              <span className="font-mono text-[#868178] border-l border-[#e4dfd6] dark:border-[#2a2f2b] pl-2.5">
+              <span className="hidden sm:inline font-mono text-[#868178] border-l border-[#e4dfd6] dark:border-[#2a2f2b] pl-2.5">
                 {String(safeIndex + 1).padStart(2, "0")}/{String(lessons.length).padStart(2, "0")}
               </span>
             </div>
           </div>
 
-          {/* Magazine Spread Content (fixed height across all lessons) */}
-          <div className="grid grid-cols-1 md:grid-cols-12 h-[540px] sm:h-[560px] md:h-[430px] overflow-hidden">
+          {/* Magazine Spread Content (natural compact height on mobile, fixed spread on desktop) */}
+          <div className="grid grid-cols-1 md:grid-cols-12 md:h-[430px] overflow-hidden">
             {/* Visual / Cover Column */}
-            <div className="md:col-span-5 relative h-[180px] sm:h-[200px] md:h-full overflow-hidden bg-[#f2efe9] dark:bg-[#161917] flex flex-col justify-between shrink-0">
+            <div className="md:col-span-5 relative h-[124px] sm:h-[180px] md:h-full overflow-hidden bg-[#f2efe9] dark:bg-[#161917] flex flex-col justify-between shrink-0">
               {themeImage ? (
                 <>
                   <div className="absolute inset-0">
@@ -210,32 +210,32 @@ export function FlipboardSuttaDeck({
                       className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
                     />
                   </div>
-                  <div className="relative mt-auto p-4 sm:p-6 space-y-1">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#f0ddb4] no-justify truncate">
+                  <div className="relative mt-auto p-3 sm:p-6 space-y-0.5 sm:space-y-1">
+                    <p className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.12em] text-[#f0ddb4] no-justify truncate">
                       {lesson.themeName}
                     </p>
-                    <p className="font-serif italic text-[13px] leading-snug text-white/95 line-clamp-2 no-justify">
+                    <p className="font-serif italic text-[12px] sm:text-[13px] leading-snug text-white/95 line-clamp-1 sm:line-clamp-2 no-justify">
                       {lesson.collection}
                     </p>
                   </div>
                 </>
               ) : (
-                <div className="h-full p-5 sm:p-7 flex flex-col justify-between bg-[#f4f7f5] dark:bg-[#18201c]">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a6a33] dark:text-[#c9a96e] no-justify truncate">
+                <div className="h-full p-3.5 sm:p-7 flex flex-col justify-between bg-[#f4f7f5] dark:bg-[#18201c]">
+                  <p className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a6a33] dark:text-[#c9a96e] no-justify truncate">
                     {lesson.themeName}
                   </p>
-                  <div className="space-y-1.5 min-w-0">
+                  <div className="space-y-0.5 sm:space-y-1.5 min-w-0">
                     <p
                       aria-hidden="true"
-                      className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#1f4a3c]/18 dark:text-[#89bda8]/20 leading-none select-none truncate no-justify"
+                      className="font-serif text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#1f4a3c]/18 dark:text-[#89bda8]/20 leading-none select-none truncate no-justify"
                     >
                       {lesson.refCode}
                     </p>
-                    <p className="font-serif italic text-base sm:text-lg lg:text-xl text-[#1f4a3c] dark:text-[#89bda8] leading-snug line-clamp-2 no-justify">
+                    <p className="font-serif italic text-sm sm:text-lg lg:text-xl text-[#1f4a3c] dark:text-[#89bda8] leading-snug line-clamp-1 sm:line-clamp-2 no-justify">
                       {lesson.paliTitle}
                     </p>
                   </div>
-                  <p className="text-xs italic text-[#5c5952] dark:text-[#a8a49c] border-t border-[#1f4a3c]/15 pt-2.5 truncate no-justify">
+                  <p className="text-[11px] sm:text-xs italic text-[#5c5952] dark:text-[#a8a49c] border-t border-[#1f4a3c]/15 pt-1.5 sm:pt-2.5 truncate no-justify">
                     {lesson.collection}
                   </p>
                 </div>
@@ -243,10 +243,10 @@ export function FlipboardSuttaDeck({
             </div>
 
             {/* Editorial Text Column */}
-            <div className="md:col-span-7 h-[360px] sm:h-[360px] md:h-full min-h-0 p-5 sm:p-6 lg:p-8 flex flex-col justify-between gap-3 overflow-hidden">
-              <div className="space-y-3 min-h-0 overflow-hidden">
-                <div className="space-y-1">
-                  <h2 className="font-serif text-xl sm:text-[26px] lg:text-[28px] leading-[1.2] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+            <div className="md:col-span-7 md:h-full min-h-[210px] sm:min-h-[250px] md:min-h-0 p-3.5 sm:p-6 lg:p-8 flex flex-col justify-between gap-2.5 sm:gap-3 overflow-hidden">
+              <div className="space-y-2 sm:space-y-3 min-h-0 overflow-hidden">
+                <div className="space-y-0.5 sm:space-y-1">
+                  <h2 className="font-serif text-[18px] sm:text-[26px] lg:text-[28px] leading-[1.22] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
                     <button
                       type="button"
                       onClick={() => onOpenLesson(lesson)}
@@ -255,23 +255,23 @@ export function FlipboardSuttaDeck({
                       {lesson.title}
                     </button>
                   </h2>
-                  <p className="text-xs sm:text-[13px] italic text-[#6a665f] dark:text-[#9c9890] truncate no-justify">
+                  <p className="text-[11.5px] sm:text-[13px] italic text-[#6a665f] dark:text-[#9c9890] truncate no-justify">
                     {lesson.paliTitle}
                   </p>
                 </div>
 
                 {/* Magazine Pull-Quote */}
-                <blockquote className="pl-3.5 border-l-2 border-[#8a6a33]/65 dark:border-[#c9a96e]/65 font-serif italic text-[14px] sm:text-[15.5px] leading-[1.58] text-[#2b2926] dark:text-[#dfd9ce] line-clamp-3 md:line-clamp-4">
+                <blockquote className="pl-3 sm:pl-3.5 border-l-2 border-[#8a6a33]/65 dark:border-[#c9a96e]/65 font-serif italic text-[13px] sm:text-[15.5px] leading-[1.48] sm:leading-[1.58] text-[#2b2926] dark:text-[#dfd9ce] line-clamp-3 md:line-clamp-4">
                   “{lesson.excerptVi}”
                 </blockquote>
 
-                <p className="text-[13px] sm:text-[13.5px] leading-[1.58] text-[#5c5952] dark:text-[#b4b0a8] line-clamp-2 md:line-clamp-3">
+                <p className="text-[12.5px] sm:text-[13.5px] leading-[1.48] sm:leading-[1.58] text-[#5c5952] dark:text-[#b4b0a8] line-clamp-2 md:line-clamp-3">
                   {lesson.summary}
                 </p>
               </div>
 
               {/* Single-line Magazine Footer Actions */}
-              <div className="mt-auto shrink-0 pt-3.5 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex items-center justify-between gap-3">
+              <div className="mt-auto shrink-0 pt-2.5 sm:pt-3.5 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex items-center justify-between gap-2.5 sm:gap-3">
                 <div className="flex items-center gap-1">
                   {onToggleFavoritePodcast && (
                     <button
@@ -282,14 +282,14 @@ export function FlipboardSuttaDeck({
                           ? `Bỏ yêu thích bài ${lesson.title}`
                           : `Lưu bài ${lesson.title} vào yêu thích`
                       }
-                      className={`h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#e4dfd6] dark:border-[#343934] transition-colors cursor-pointer ${
+                      className={`h-8 w-8 sm:h-9 sm:w-9 inline-flex items-center justify-center rounded-lg border border-[#e4dfd6] dark:border-[#343934] transition-colors cursor-pointer ${
                         isFav
                           ? "text-[#9c4c38] dark:text-[#d88f7a] border-[#9c4c38]/40"
                           : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#9c4c38]"
                       }`}
                     >
                       <Heart
-                        className="w-4 h-4"
+                        className="w-3.5 h-3.5 sm:w-4 sm:h-4"
                         fill={isFav ? "currentColor" : "none"}
                       />
                     </button>
@@ -299,7 +299,7 @@ export function FlipboardSuttaDeck({
                 <button
                   type="button"
                   onClick={() => onOpenLesson(lesson)}
-                  className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 h-8 sm:h-9 px-3.5 sm:px-4 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
                 >
                   <span>Đọc bài đầy đủ</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -312,19 +312,19 @@ export function FlipboardSuttaDeck({
 
       {/* Flip Navigation Bar */}
       {lessons.length > 1 && (
-        <div className="flex items-center justify-between gap-3 px-1">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3 px-0.5 sm:px-1">
           <button
             type="button"
             onClick={handlePrev}
             disabled={safeIndex === 0}
             aria-label="Lật về trang trước"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shrink-0"
           >
             <ChevronLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Trang trước</span>
           </button>
 
-          <div className="flex-1 max-w-[320px] flex flex-col items-center gap-1.5">
+          <div className="flex-1 min-w-0 max-w-[320px] flex flex-col items-center gap-1 sm:gap-1.5">
             <div className="w-full h-1 rounded-full bg-[#e4dfd6] dark:bg-[#2a2f2b] overflow-hidden">
               <div
                 className="h-full rounded-full bg-[#8b2635] dark:bg-[#e07b87] transition-[width] duration-300"
@@ -334,6 +334,7 @@ export function FlipboardSuttaDeck({
             <p className="text-[11px] text-[#6a665f] dark:text-[#9c9890] tabular-nums no-justify">
               Trang {safeIndex + 1} / {lessons.length}
               <span className="hidden sm:inline"> · Vuốt hoặc phím ← → để lật</span>
+              <span className="sm:hidden"> · Vuốt để lật</span>
             </p>
           </div>
 
@@ -342,7 +343,7 @@ export function FlipboardSuttaDeck({
             onClick={handleNext}
             disabled={safeIndex >= lessons.length - 1}
             aria-label="Lật sang trang tiếp"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shrink-0"
           >
             <span className="hidden sm:inline">Trang sau</span>
             <ChevronRight className="w-4 h-4" />

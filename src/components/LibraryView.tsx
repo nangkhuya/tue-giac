@@ -631,7 +631,7 @@ export function LibraryView({
             {section === "suttas" && (
               <div className="space-y-2.5 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-2">
-                  <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 items-start">
+                  <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-2 items-start">
                     <SearchableSelect
                       ariaLabel="Lọc theo bậc học"
                       value={levelFilter}
@@ -731,7 +731,11 @@ export function LibraryView({
                     />
                   </div>
 
-                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                    <span className="sm:hidden text-xs text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+                      Đang hiện {filtered.length} / {SUTTA_LESSONS.length} bài
+                    </span>
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     {favoritePodcastIds.length > 0 && (
                       <button
                         type="button"
@@ -791,7 +795,7 @@ export function LibraryView({
                         <div
                           role="menu"
                           aria-label="Kiểu hiển thị thư viện"
-                          className="absolute right-0 mt-2 w-52 rounded-xl border border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#1b1f1c] shadow-lg p-1.5 z-40 space-y-0.5"
+                          className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#1b1f1c] shadow-lg p-1.5 z-40 space-y-0.5"
                         >
                           {(
                             [
@@ -840,6 +844,7 @@ export function LibraryView({
                         </div>
                       )}
                     </div>
+                    </div>
                   </div>
                 </div>
 
@@ -850,7 +855,7 @@ export function LibraryView({
                   query.trim() !== "") && (
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+                      <span className="hidden sm:inline text-[#6a665f] dark:text-[#9c9890] tabular-nums">
                         Đang hiện {filtered.length} / {SUTTA_LESSONS.length} bài
                       </span>
                       {query.trim() !== "" && (
