@@ -189,7 +189,7 @@ export function InteractiveGlossaryText({
                 );
               }
             }}
-            className="inline underline decoration-dotted decoration-[#8b2635] dark:decoration-[#e07b87] decoration-[1.5px] underline-offset-4 hover:text-[#8b2635] dark:hover:text-[#e07b87] transition-colors cursor-pointer font-inherit focus-visible:outline-1 focus-visible:outline-[#8b2635] focus-visible:outline-offset-2 rounded-xs"
+            className="inline underline decoration-solid decoration-[#8b2635]/55 dark:decoration-[#e08995]/65 decoration-[1.5px] underline-offset-[5px] bg-[#8b2635]/[0.045] dark:bg-[#e08995]/[0.09] hover:bg-[#8b2635]/[0.11] dark:hover:bg-[#e08995]/[0.16] hover:decoration-[#8b2635] dark:hover:decoration-[#e08995] transition-colors cursor-pointer font-inherit focus-visible:outline-1 focus-visible:outline-[#8b2635] focus-visible:outline-offset-2 rounded-[2px]"
             title={
               seg.savedNote.note
                 ? `Ghi chú cá nhân: ${seg.savedNote.note}`
@@ -221,7 +221,7 @@ export function InteractiveGlossaryText({
                 );
               }
             }}
-            className="inline underline decoration-dotted decoration-[#8a6a33]/75 dark:decoration-[#c9a96e]/75 underline-offset-4 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer font-inherit focus-visible:outline-1 focus-visible:outline-[#8a6a33] focus-visible:outline-offset-2 rounded-xs"
+            className="inline underline decoration-dotted decoration-[#8a6a33]/65 dark:decoration-[#c9a96e]/70 underline-offset-[5px] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer font-inherit focus-visible:outline-1 focus-visible:outline-[#8a6a33] focus-visible:outline-offset-2 rounded-[2px]"
             title={`Chạm để xem nghĩa: ${seg.term.termVi}`}
           >
             {seg.text}

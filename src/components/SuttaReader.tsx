@@ -175,6 +175,8 @@ export function SuttaReader({
   const [vnCompareMode, setVnCompareMode] = useState<
     "off" | "traditional" | "compare"
   >("off");
+  const [compareMenuOpen, setCompareMenuOpen] = useState(false);
+  const compareMenuRef = useRef<HTMLDivElement | null>(null);
   const [showQuoteCard, setShowQuoteCard] = useState(false);
 
   // Vietnamese Audio Reading
@@ -213,6 +215,7 @@ export function SuttaReader({
     setVnCompareMode("off");
     setHanPaliMode(false);
     setHanPaliCopied(false);
+    setCompareMenuOpen(false);
     setParallelView(
       Boolean(
         lesson.excerptPali &&
@@ -459,6 +462,41 @@ export function SuttaReader({
   const academicMeta = getLessonAcademicMeta(lesson);
   const vnComparison = TRANSLATION_COMPARISONS[lesson.id];
   const hanPali = HAN_PALI_COMPARISONS[lesson.id];
+
+  const hasPaliParallel = Boolean(
+    lesson.excerptPali || PALI_COMPARISON_NOTES[lesson.id]?.length
+  );
+  const hasCompareOptions = hasPaliParallel || Boolean(hanPali) || Boolean(vnComparison);
+  const activeCompareLabel = parallelView
+    ? "Song song Pāli"
+    : hanPaliMode
+    ? "Hán ↔ Pāli"
+    : vnCompareMode === "traditional"
+    ? "Truyền thống"
+    : vnCompareMode === "compare"
+    ? "Đối chiếu 2 bản"
+    : null;
+
+  useEffect(() => {
+    if (!compareMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (
+        compareMenuRef.current &&
+        !compareMenuRef.current.contains(e.target as Node)
+      ) {
+        setCompareMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCompareMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [compareMenuOpen]);
 
   const handleCopyHanPali = async () => {
     if (!hanPali) return;
@@ -982,130 +1020,165 @@ export function SuttaReader({
                 </div>
               </div>
 
-              <div
-                role="tablist"
-                aria-label="Chế độ hiển thị đoạn kinh"
-                className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!verseMode && !parallelView && !hanPaliMode && vnCompareMode === "off"}
-                  onClick={() => {
-                    setVerseMode(false);
-                    setParallelView(false);
-                    setHanPaliMode(false);
-                    setVnCompareMode("off");
-                  }}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    !verseMode && !parallelView && !hanPaliMode && vnCompareMode === "off"
-                      ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                      : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
-                  }`}
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="tablist"
+                  aria-label="Chế độ hiển thị đoạn kinh"
+                  className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
                 >
-                  Giản dị
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={verseMode}
-                  onClick={() => {
-                    setVerseMode(true);
-                    setParallelView(false);
-                    setHanPaliMode(false);
-                    setVnCompareMode("off");
-                  }}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    verseMode
-                      ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                      : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
-                  }`}
-                >
-                  <AlignCenter className="w-3 h-3" />
-                  <span>Câu kệ</span>
-                </button>
-                {(lesson.excerptPali || PALI_COMPARISON_NOTES[lesson.id]?.length) && (
                   <button
                     type="button"
                     role="tab"
-                    aria-selected={parallelView}
+                    aria-selected={!verseMode && !activeCompareLabel}
                     onClick={() => {
-                      setParallelView(true);
-                      setHanPaliMode(false);
                       setVerseMode(false);
-                      setVnCompareMode("off");
-                    }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      parallelView
-                        ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                        : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
-                    }`}
-                  >
-                    <Columns2 className="w-3 h-3" />
-                    <span>Song song Pāli</span>
-                  </button>
-                )}
-                {hanPali && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={hanPaliMode}
-                    title="Đối chiếu song song hai bản dịch Hán–Việt và Pāli–Việt"
-                    onClick={() => {
-                      setHanPaliMode(true);
                       setParallelView(false);
-                      setVerseMode(false);
+                      setHanPaliMode(false);
                       setVnCompareMode("off");
+                      setCompareMenuOpen(false);
                     }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      hanPaliMode
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      !verseMode && !activeCompareLabel
                         ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                         : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
                     }`}
                   >
-                    <span>Hán ↔ Pāli</span>
+                    Giản dị
                   </button>
-                )}
-                {vnComparison && (
-                  <>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={vnCompareMode === "traditional"}
-                      onClick={() => {
-                        setVnCompareMode("traditional");
-                        setParallelView(false);
-                        setHanPaliMode(false);
-                        setVerseMode(false);
-                      }}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        vnCompareMode === "traditional"
-                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                          : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
-                      }`}
-                    >
-                      Truyền thống
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={vnCompareMode === "compare"}
-                      onClick={() => {
-                        setVnCompareMode("compare");
-                        setParallelView(false);
-                        setHanPaliMode(false);
-                        setVerseMode(false);
-                      }}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        vnCompareMode === "compare"
-                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                          : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
-                      }`}
-                    >
-                      Đối chiếu 2 bản
-                    </button>
-                  </>
-                )}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={verseMode}
+                    onClick={() => {
+                      setVerseMode(true);
+                      setParallelView(false);
+                      setHanPaliMode(false);
+                      setVnCompareMode("off");
+                      setCompareMenuOpen(false);
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      verseMode
+                        ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                        : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                    }`}
+                  >
+                    <AlignCenter className="w-3 h-3" />
+                    <span>Câu kệ</span>
+                  </button>
+
+                  {hasCompareOptions && (
+                    <div className="relative" ref={compareMenuRef}>
+                      <button
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={compareMenuOpen}
+                        onClick={() => setCompareMenuOpen((o) => !o)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          activeCompareLabel
+                            ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                            : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                        }`}
+                      >
+                        <Columns2 className="w-3 h-3" />
+                        <span>{activeCompareLabel ?? "Đối chiếu"}</span>
+                        <ChevronDown
+                          className={`w-3 h-3 transition-transform duration-150 ${
+                            compareMenuOpen ? "rotate-180" : "opacity-70"
+                          }`}
+                        />
+                      </button>
+
+                      {compareMenuOpen && (
+                        <div
+                          role="menu"
+                          aria-label="Chọn chế độ đối chiếu bản dịch"
+                          className="absolute right-0 mt-2 w-48 rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] shadow-lg py-1.5 z-30"
+                        >
+                          {hasPaliParallel && (
+                            <button
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={parallelView}
+                              onClick={() => {
+                                setParallelView(true);
+                                setHanPaliMode(false);
+                                setVerseMode(false);
+                                setVnCompareMode("off");
+                                setCompareMenuOpen(false);
+                              }}
+                              className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center justify-between gap-2 cursor-pointer"
+                            >
+                              <span>Song song Pāli</span>
+                              {parallelView && (
+                                <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                              )}
+                            </button>
+                          )}
+                          {hanPali && (
+                            <button
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={hanPaliMode}
+                              onClick={() => {
+                                setHanPaliMode(true);
+                                setParallelView(false);
+                                setVerseMode(false);
+                                setVnCompareMode("off");
+                                setCompareMenuOpen(false);
+                              }}
+                              className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center justify-between gap-2 cursor-pointer"
+                            >
+                              <span>Hán ↔ Pāli</span>
+                              {hanPaliMode && (
+                                <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                              )}
+                            </button>
+                          )}
+                          {vnComparison && (
+                            <>
+                              <button
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={vnCompareMode === "traditional"}
+                                onClick={() => {
+                                  setVnCompareMode("traditional");
+                                  setParallelView(false);
+                                  setHanPaliMode(false);
+                                  setVerseMode(false);
+                                  setCompareMenuOpen(false);
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center justify-between gap-2 cursor-pointer"
+                              >
+                                <span>Bản truyền thống</span>
+                                {vnCompareMode === "traditional" && (
+                                  <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={vnCompareMode === "compare"}
+                                onClick={() => {
+                                  setVnCompareMode("compare");
+                                  setParallelView(false);
+                                  setHanPaliMode(false);
+                                  setVerseMode(false);
+                                  setCompareMenuOpen(false);
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center justify-between gap-2 cursor-pointer"
+                              >
+                                <span>Đối chiếu 2 bản</span>
+                                {vnCompareMode === "compare" && (
+                                  <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                                )}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  BookOpen,
   Check,
   ChevronDown,
   Clock,
@@ -294,6 +295,28 @@ export function HomeView({
               })}
             </div>
           </div>
+
+          {resumeLesson && progress.lastReading && (
+            <button
+              type="button"
+              onClick={() => onOpenLesson(resumeLesson)}
+              className="w-full shrink-0 px-3.5 py-2.5 flex items-center justify-between gap-2.5 border-b border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1e2622] hover:bg-[#e8f0eb] dark:hover:bg-[#24302a] text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1f4a3c]"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <BookOpen className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
+                <span className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] shrink-0">
+                  Đọc tiếp
+                </span>
+                <span className="text-xs text-[#2b2926] dark:text-[#dbd6ce] truncate">
+                  {resumeLesson.title}
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[#5c5952] dark:text-[#a8a49c] shrink-0">
+                <span>{progress.lastReading.scrollPct}%</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+              </span>
+            </button>
+          )}
 
           {/* Expandable lesson list panel directly below the horizontal tab row */}
           {activeGroup ? (
