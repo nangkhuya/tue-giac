@@ -319,7 +319,11 @@ export function HomeView({
           {/* Scrollable Clipboard-style rows */}
           <div
             ref={listContainerRef}
-            className="flex-1 overflow-y-auto divide-y divide-[#ede8df] dark:divide-[#232724]"
+            className={`divide-y divide-[#ede8df] dark:divide-[#232724] ${
+              items.length > 5
+                ? "max-h-[304px] overflow-y-auto overscroll-contain scroll-thin"
+                : ""
+            }`}
           >
             {items.length === 0 ? (
               <div className="p-8 text-center space-y-2 text-xs text-[#6a665f] dark:text-[#9c9890]">
@@ -435,10 +439,18 @@ export function HomeView({
             )}
           </div>
 
-          {/* Subtle keyboard hint footer on desktop */}
-          <div className="hidden lg:flex shrink-0 px-3.5 py-2 border-t border-[#e4dfd6] dark:border-[#2a2f2b] items-center justify-between text-[11px] text-[#868178]">
-            <span>{items.length} bài hiển thị</span>
-            <span className="font-mono">↑↓ chọn · Enter đọc</span>
+          {/* Subtle count & scroll hint footer directly under the list */}
+          <div
+            className={`shrink-0 px-3.5 py-2 border-y border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f7f4ee]/60 dark:bg-[#191c19] items-center justify-between text-[11px] text-[#868178] ${
+              items.length > 5 ? "flex" : "hidden lg:flex"
+            }`}
+          >
+            <span>
+              {items.length > 5
+                ? `${items.length} bài · cuộn bên trong`
+                : `${items.length} bài hiển thị`}
+            </span>
+            <span className="hidden lg:inline font-mono">↑↓ chọn · Enter đọc</span>
           </div>
         </section>
 

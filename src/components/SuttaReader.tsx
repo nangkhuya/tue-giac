@@ -1156,7 +1156,13 @@ export function SuttaReader({
                     <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890] no-justify">
                       Đối chiếu thuật ngữ then chốt
                     </p>
-                    <div className="divide-y divide-[#e4dfd6]/70 dark:divide-[#2a2f2b]">
+                    <div
+                      className={`divide-y divide-[#e4dfd6]/70 dark:divide-[#2a2f2b] ${
+                        hanPali.termDiffs.length > 5
+                          ? "max-h-[240px] overflow-y-auto overscroll-contain scroll-thin pr-1"
+                          : ""
+                      }`}
+                    >
                       {hanPali.termDiffs.map((diff, idx) => (
                         <div
                           key={idx}
@@ -1716,7 +1722,13 @@ export function SuttaReader({
                       <h3 className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
                         Trích dẫn nguồn kinh điển gốc
                       </h3>
-                      <div className="divide-y divide-[#e4dfd6]/70 dark:divide-[#2e322e]">
+                      <div
+                        className={`divide-y divide-[#e4dfd6]/70 dark:divide-[#2e322e] ${
+                          academicMeta.originalSources.length > 5
+                            ? "max-h-[270px] overflow-y-auto overscroll-contain scroll-thin pr-1"
+                            : ""
+                        }`}
+                      >
                         {academicMeta.originalSources.map((src, idx) => (
                           <div
                             key={idx}
@@ -1830,7 +1842,13 @@ export function SuttaReader({
               <h3 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
                 Từ vựng trong bài (bấm để xem)
               </h3>
-              <div className="divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b]">
+              <div
+                className={`divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b] ${
+                  relatedTerms.length > 5
+                    ? "max-h-[248px] overflow-y-auto overscroll-contain scroll-thin pr-1"
+                    : ""
+                }`}
+              >
                 {relatedTerms.map((term) => {
                   const saved = savedTermIds.includes(term.id);
                   return (
@@ -1860,6 +1878,11 @@ export function SuttaReader({
                   );
                 })}
               </div>
+              {relatedTerms.length > 5 && (
+                <p className="text-[11px] text-[#868178] pt-1 border-t border-[#e4dfd6]/70 dark:border-[#2a2f2b]">
+                  {relatedTerms.length} từ · cuộn để xem thêm
+                </p>
+              )}
             </div>
 
             <div className="p-5 sm:p-6 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-3 text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">

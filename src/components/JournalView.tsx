@@ -895,7 +895,13 @@ export function JournalView({
                   : "Chưa có dòng ghi chép nào ở mục này. Hoàn thành một bài kinh, tô sáng câu hay hoặc viết vài dòng bên trên để bắt đầu."}
               </div>
             ) : (
-              <div className="space-y-4">
+              <div
+                className={`space-y-4 ${
+                  filteredEntries.length > 5
+                    ? "max-h-[760px] overflow-y-auto overscroll-contain scroll-thin pr-1"
+                    : ""
+                }`}
+              >
                 {filteredEntries.map((entry) => {
                   const typeLabel =
                     entry.type === "lesson"

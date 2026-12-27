@@ -736,7 +736,13 @@ export function StudyGroupsView({
             <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] pb-1">
               Nhóm của bạn ({memberships.length})
             </p>
-            <div className="space-y-2">
+            <div
+              className={`space-y-2 ${
+                memberships.length > 5
+                  ? "max-h-[420px] overflow-y-auto overscroll-contain scroll-thin pr-1"
+                  : ""
+              }`}
+            >
               {memberships.map((m) => {
                 const active = m.groupId === selectedGroupId;
                 return (
@@ -760,6 +766,11 @@ export function StudyGroupsView({
                 );
               })}
             </div>
+            {memberships.length > 5 && (
+              <p className="text-[11px] text-[#868178] pt-1">
+                {memberships.length} nhóm · cuộn để xem thêm
+              </p>
+            )}
           </aside>
 
           {/* Main circle space */}

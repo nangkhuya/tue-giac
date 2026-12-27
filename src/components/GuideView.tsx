@@ -498,7 +498,13 @@ export function GuideView({
               Không tìm thấy buổi hỏi đáp phù hợp.
             </p>
           ) : (
-            <div className="divide-y divide-[#e4dfd6] dark:divide-[#2e322e]">
+            <div
+              className={`divide-y divide-[#e4dfd6] dark:divide-[#2e322e] ${
+                filteredSessions.length > 5
+                  ? "max-h-[296px] overflow-y-auto overscroll-contain scroll-thin pr-1"
+                  : ""
+              }`}
+            >
               {filteredSessions.map((s) => (
                 <div
                   key={s.id}
@@ -546,6 +552,11 @@ export function GuideView({
                 </div>
               ))}
             </div>
+          )}
+          {filteredSessions.length > 5 && (
+            <p className="pt-2 text-[11px] text-[#868178] border-t border-[#e4dfd6]/70 dark:border-[#2e322e]">
+              {filteredSessions.length} buổi đã lưu · cuộn bên trong để xem thêm
+            </p>
           )}
         </section>
       )}
@@ -623,7 +634,13 @@ export function GuideView({
           <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890]">
             Gợi ý để bắt đầu buổi trò chuyện:
           </p>
-          <div className="divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b] border-y border-[#e4dfd6] dark:border-[#2a2f2b]">
+          <div
+            className={`divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b] border-y border-[#e4dfd6] dark:border-[#2a2f2b] ${
+              starters.length > 5
+                ? "max-h-[285px] overflow-y-auto overscroll-contain scroll-thin pr-1"
+                : ""
+            }`}
+          >
             {starters.map((prompt, i) => (
               <button
                 key={i}

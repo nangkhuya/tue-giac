@@ -1028,7 +1028,14 @@ export function LibraryView({
               </button>
             </div>
           ) : suttaViewMode === "list" ? (
-            <div className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b]">
+            <div className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] overflow-hidden">
+              <div
+                className={`divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b] ${
+                  filtered.length > 5
+                    ? "max-h-[296px] overflow-y-auto overscroll-contain scroll-thin"
+                    : ""
+                }`}
+              >
               {filtered.map((lesson, idx) => {
                 const done = completedIds.includes(lesson.id);
                 return (
@@ -1106,6 +1113,13 @@ export function LibraryView({
                   </div>
                 );
               })}
+              </div>
+              {filtered.length > 5 && (
+                <div className="px-4 sm:px-5 py-2 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/70 dark:bg-[#171a18] flex items-center justify-between text-[11px] text-[#868178]">
+                  <span>{filtered.length} bài trong danh sách</span>
+                  <span>Cuộn bên trong để xem thêm</span>
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
