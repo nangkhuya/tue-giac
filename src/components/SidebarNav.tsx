@@ -205,11 +205,16 @@ export function SidebarNav({
           <button
             type="button"
             onClick={onToggleFontSize}
-            title={`Cỡ chữ: ${fontSize === "large" ? "Lớn" : "Vừa"}`}
+            title={`Cỡ chữ: ${fontSize === "large" ? "Lớn (bấm để về vừa)" : "Vừa (bấm để phóng lớn)"}`}
             aria-label={`Đổi cỡ chữ (${fontSize === "large" ? "Lớn" : "Vừa"})`}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/85 dark:hover:bg-[#222623] transition-colors cursor-pointer"
+            aria-pressed={fontSize === "large"}
+            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+              fontSize === "large"
+                ? "bg-[#ebe6dc] dark:bg-[#232724] text-[#1f4a3c] dark:text-[#89bda8]"
+                : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/85 dark:hover:bg-[#222623]"
+            }`}
           >
-            <Type className="w-4 h-4" />
+            <Type className={fontSize === "large" ? "w-[18px] h-[18px]" : "w-4 h-4"} strokeWidth={fontSize === "large" ? 2.2 : 1.9} />
           </button>
           <button
             type="button"
@@ -366,7 +371,12 @@ export function SidebarNav({
               <button
                 type="button"
                 onClick={onToggleFontSize}
-                className="flex-1 h-8 rounded-md inline-flex items-center justify-center gap-1 text-xs text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/80 dark:hover:bg-[#232724] cursor-pointer"
+                aria-pressed={fontSize === "large"}
+                className={`flex-1 h-8 rounded-md inline-flex items-center justify-center gap-1 text-xs cursor-pointer transition-colors ${
+                  fontSize === "large"
+                    ? "bg-[#ebe6dc] dark:bg-[#232724] text-[#1f4a3c] dark:text-[#89bda8] font-medium"
+                    : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/80 dark:hover:bg-[#232724]"
+                }`}
               >
                 <Type className="w-3.5 h-3.5" />
                 <span>{fontSize === "large" ? "Chữ lớn" : "Chữ vừa"}</span>

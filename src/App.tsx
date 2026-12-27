@@ -104,6 +104,11 @@ export default function App() {
     document.documentElement.dataset.accent = accent;
   }, [progress.readingPrefs?.accentColor]);
 
+  // Apply global font scale so the T button works on every screen
+  useEffect(() => {
+    document.documentElement.dataset.fontSize = progress.fontSize;
+  }, [progress.fontSize]);
+
   // Auto-hide mobile BottomNav when scrolling down inside a lesson
   useEffect(() => {
     if (!activeLesson) {

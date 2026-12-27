@@ -52,15 +52,12 @@ export function ReadingComfortModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5">
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] no-justify">
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Tùy chỉnh trang đọc</span>
-            </p>
             <h2
               id="reading-comfort-title"
-              className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]"
+              className="inline-flex items-center gap-2 font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]"
             >
-              Êm mắt trên Laptop & iPad
+              <SlidersHorizontal className="w-4 h-4 text-[#8a6a33] dark:text-[#c9a96e]" />
+              <span>Tùy chỉnh trang đọc</span>
             </h2>
           </div>
           <button
