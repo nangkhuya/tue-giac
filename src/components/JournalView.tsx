@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowUpDown,
   Bell,
   Check,
   ChevronDown,
@@ -12,9 +13,12 @@ import {
   Layers,
   LogOut,
   Mail,
+  NotebookPen,
   Pencil,
   Plus,
   Printer,
+  Quote,
+  Search,
   Trash2,
   Upload,
   X,
@@ -24,15 +28,19 @@ import { SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
 import {
   CustomFlashcard,
   JournalEntry,
+  JournalEntryType,
+  LessonMarginNote,
   MoodType,
   SuttaLesson,
   UserProgress,
 } from "../types/dharma";
 import { exportProgressJson, formatViTime } from "../utils/storage";
 import { exportJournalMarkdown } from "../utils/exportMarkdown";
+import { normalizeVi } from "../utils/localNotebook";
 import { formatSolarLunarHeader, getLunarMilestoneInfo } from "../utils/lunarDate";
 import { FreeWriteModal } from "./FreeWriteModal";
 import { GeminiNotebookPanel } from "./GeminiNotebookPanel";
+import { MarginNotesSection } from "./MarginNotesSection";
 import { MoodCheckCard } from "./MoodCheckCard";
 import { MonthlyLetterModal } from "./MonthlyLetterModal";
 import { PrintableBookletModal } from "./PrintableBookletModal";
@@ -55,13 +63,15 @@ interface JournalViewProps {
     title: string,
     content: string,
     application: string,
-    tag?: string
+    tag?: string,
+    options?: { type?: JournalEntryType; refCode?: string; suttaId?: string }
   ) => void;
   onUpdateEntry: (
     id: string,
     patch: { title: string; content: string; application: string; tag: string }
   ) => void;
   onDeleteEntry: (id: string) => void;
+  onSaveLessonNote?: (lessonId: string, note: LessonMarginNote) => void;
   onSaveMood: (mood: MoodType, note: string) => void;
   onCreateCustomCard?: (card: CustomFlashcard) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
@@ -82,6 +92,7 @@ export function JournalView({
   onAddEntry,
   onUpdateEntry,
   onDeleteEntry,
+  onSaveLessonNote,
   onSaveMood,
   onCreateCustomCard,
   onOpenLesson,
@@ -92,21 +103,42 @@ export function JournalView({
     "personal"
   );
   const [composerTab, setComposerTab] = useState<
-    "mood" | "gratitude" | "reflection" | "notebook"
+    "mood" | "gratitude" | "reflection" | "quote" | "notebook"
   >("mood");
+  const [archiveTab, setArchiveTab] = useState<
+    "entries" | "margins" | "overview"
+  >("entries");
+
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [application, setApplication] = useState("");
   const [tag, setTag] = useState("");
 
+  // Scripture quote composer state
+  const [quoteLessonId, setQuoteLessonId] = useState("");
+  const [quoteLessonQuery, setQuoteLessonQuery] = useState("");
+  const [quoteLessonOpen, setQuoteLessonOpen] = useState(false);
+  const [quoteLessonActiveIdx, setQuoteLessonActiveIdx] = useState(0);
+  const [quoteTitle, setQuoteTitle] = useState("");
+  const [quoteRefCode, setQuoteRefCode] = useState("");
+  const [quoteTag, setQuoteTag] = useState("");
+  const [quoteText, setQuoteText] = useState("");
+  const [quoteNote, setQuoteNote] = useState("");
+  const [quoteSaved, setQuoteSaved] = useState(false);
+
   const [filterType, setFilterType] = useState<"all" | JournalEntry["type"]>(
     "all"
   );
-  const searchQuery = externalQuery;
+  const [localQuery, setLocalQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
+  const searchQuery = localQuery.trim() || externalQuery;
   const [summaryWindow, setSummaryWindow] = useState<"week" | "month">("week");
   const [promptIndex, setPromptIndex] = useState(() =>
     Math.floor(Date.now() / (7 * 86_400_000)) % WEEKEND_REFLECTIONS.length
   );
+  const [pinnedNotebookSource, setPinnedNotebookSource] = useState<
+    string | null
+  >(null);
 
   // Inline entry editing
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -130,6 +162,8 @@ export function JournalView({
   const [recentlyCardedId, setRecentlyCardedId] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const composerCardRef = useRef<HTMLElement | null>(null);
+  const quoteLessonRef = useRef<HTMLDivElement | null>(null);
   const toolsRef = useRef<HTMLDivElement | null>(null);
   const [todayLabel, setTodayLabel] = useState(() =>
     formatSolarLunarHeader(new Date())
@@ -170,6 +204,27 @@ export function JournalView({
       document.removeEventListener("keydown", onKey);
     };
   }, [toolsOpen]);
+
+  useEffect(() => {
+    if (!quoteLessonOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (
+        quoteLessonRef.current &&
+        !quoteLessonRef.current.contains(e.target as Node)
+      ) {
+        setQuoteLessonOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setQuoteLessonOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [quoteLessonOpen]);
 
   const completedLessons = SUTTA_LESSONS.filter((s) =>
     progress.completedSuttaIds.includes(s.id)
@@ -218,9 +273,19 @@ export function JournalView({
       .slice(0, 12);
   }, [progress.journalEntries, filterType]);
 
+  const marginNotesCount = useMemo(() => {
+    return Object.values(progress.lessonNotes).reduce((sum, mn) => {
+      const hCount = mn?.highlights?.filter((h) => h.trim()).length || 0;
+      const nCount = Object.values(mn?.notes || {}).filter((n) =>
+        n?.trim()
+      ).length;
+      return sum + hCount + nCount;
+    }, 0);
+  }, [progress.lessonNotes]);
+
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return progress.journalEntries.filter((e) => {
+    const list = progress.journalEntries.filter((e) => {
       if (filterType !== "all" && e.type !== filterType) return false;
       if (tagFilter !== "all" && (e.tag?.trim() || "") !== tagFilter) return false;
       if (!q) return true;
@@ -232,7 +297,15 @@ export function JournalView({
         (e.refCode || "").toLowerCase().includes(q)
       );
     });
-  }, [progress.journalEntries, filterType, tagFilter, searchQuery]);
+    if (sortOrder === "oldest") {
+      return [...list].sort(
+        (a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0)
+      );
+    }
+    return [...list].sort(
+      (a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)
+    );
+  }, [progress.journalEntries, filterType, tagFilter, searchQuery, sortOrder]);
 
   const handleSaveGratitude = () => {
     const clean = gratitudeText.trim();
@@ -241,6 +314,71 @@ export function JournalView({
     setGratitudeText("");
     setGratitudeSaved(true);
     window.setTimeout(() => setGratitudeSaved(false), 2600);
+  };
+
+  const filteredQuoteLessons = useMemo(() => {
+    const qNorm = normalizeVi(quoteLessonQuery);
+    if (!qNorm) return SUTTA_LESSONS;
+    return SUTTA_LESSONS.filter((l) => {
+      const hay = normalizeVi(`${l.refCode} ${l.title} ${l.themeName}`);
+      return hay.includes(qNorm);
+    });
+  }, [quoteLessonQuery]);
+
+  const handlePickQuoteLesson = (lessonId: string) => {
+    setQuoteLessonId(lessonId);
+    const lesson = SUTTA_LESSONS.find((l) => l.id === lessonId);
+    if (!lesson) {
+      setQuoteLessonQuery("");
+      setQuoteLessonOpen(false);
+      return;
+    }
+    setQuoteLessonQuery(`${lesson.refCode} · ${lesson.title}`);
+    setQuoteLessonOpen(false);
+    if (!quoteTitle.trim()) setQuoteTitle(`Trích dẫn: ${lesson.title}`);
+    setQuoteRefCode(lesson.refCode);
+    setQuoteTag(lesson.themeName);
+  };
+
+  const handleSaveQuoteSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanText = quoteText.trim();
+    if (!cleanText) return;
+    const lesson = SUTTA_LESSONS.find((l) => l.id === quoteLessonId);
+    onAddEntry(
+      quoteTitle.trim() ||
+        (lesson ? `Trích dẫn: ${lesson.title}` : "Trích dẫn kinh điển"),
+      cleanText,
+      quoteNote.trim(),
+      quoteTag.trim() || lesson?.themeName || "Trích dẫn",
+      {
+        type: "quote",
+        refCode: quoteRefCode.trim() || lesson?.refCode || undefined,
+        suttaId: lesson?.id,
+      }
+    );
+    setQuoteLessonId("");
+    setQuoteLessonQuery("");
+    setQuoteLessonOpen(false);
+    setQuoteTitle("");
+    setQuoteRefCode("");
+    setQuoteTag("");
+    setQuoteText("");
+    setQuoteNote("");
+    setQuoteSaved(true);
+    setArchiveTab("entries");
+    window.setTimeout(() => setQuoteSaved(false), 2400);
+  };
+
+  const handlePinToNotebook = (sourceId: string) => {
+    setPinnedNotebookSource(sourceId);
+    setComposerTab("notebook");
+    window.setTimeout(() => {
+      composerCardRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 40);
   };
 
   const currentPrompt = WEEKEND_REFLECTIONS[promptIndex % WEEKEND_REFLECTIONS.length];
@@ -317,7 +455,7 @@ export function JournalView({
             Sổ tay học Pháp
           </h1>
           <span className="font-mono text-xs tabular-nums text-[#868178] whitespace-nowrap">
-            {progress.journalEntries.length} trang · {completedLessons.length}/{SUTTA_LESSONS.length} bài
+            {progress.journalEntries.length} trang · {marginNotesCount} ghi chú lề · {completedLessons.length}/{SUTTA_LESSONS.length} bài
           </span>
           <span className="text-[#d5cec2] dark:text-[#343934] shrink-0" aria-hidden="true">
             ·
@@ -556,7 +694,10 @@ export function JournalView({
           </section>
 
           {/* Unified Daily Check-in & Writing Studio */}
-          <section className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
+          <section
+            ref={composerCardRef}
+            className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4 scroll-mt-20"
+          >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6]/80 dark:border-[#2a2f2b] pb-3.5">
               <div className="flex flex-wrap items-center gap-3 min-w-0">
                 <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
@@ -572,7 +713,8 @@ export function JournalView({
                       ["mood", "Cảm xúc"],
                       ["gratitude", "Biết ơn"],
                       ["reflection", "Điều học"],
-                      ["notebook", "Sổ tay"],
+                      ["quote", "Trích dẫn"],
+                      ["notebook", "Tra cứu"],
                     ] as const
                   ).map(([id, label]) => (
                     <button
@@ -701,9 +843,204 @@ export function JournalView({
                   </button>
                 </div>
               </form>
+            ) : composerTab === "quote" ? (
+              <form onSubmit={handleSaveQuoteSubmit} className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-1.5 text-xs text-[#5c5952] dark:text-[#9c9890] no-justify">
+                    <Quote className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e] shrink-0" />
+                    <span>Lưu lại một câu kinh hoặc lời dạy hay kèm mã nguồn và suy ngẫm riêng.</span>
+                  </p>
+                  {quoteSaved && (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                      <Check className="w-3.5 h-3.5" /> Đã lưu trích dẫn
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                  <div className="sm:col-span-2 relative" ref={quoteLessonRef}>
+                    <Search className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute left-3 top-[14px]" />
+                    <input
+                      type="text"
+                      role="combobox"
+                      aria-expanded={quoteLessonOpen}
+                      aria-autocomplete="list"
+                      aria-controls="quote-lesson-listbox"
+                      aria-label="Tìm và liên kết bài kinh trong app"
+                      value={quoteLessonQuery}
+                      onFocus={() => setQuoteLessonOpen(true)}
+                      onChange={(e) => {
+                        setQuoteLessonQuery(e.target.value);
+                        setQuoteLessonId("");
+                        setQuoteLessonActiveIdx(0);
+                        setQuoteLessonOpen(true);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          setQuoteLessonOpen(true);
+                          setQuoteLessonActiveIdx((i) =>
+                            Math.min(i + 1, Math.max(0, filteredQuoteLessons.length - 1))
+                          );
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          setQuoteLessonActiveIdx((i) => Math.max(0, i - 1));
+                        } else if (
+                          e.key === "Enter" &&
+                          quoteLessonOpen &&
+                          filteredQuoteLessons[quoteLessonActiveIdx]
+                        ) {
+                          e.preventDefault();
+                          handlePickQuoteLesson(
+                            filteredQuoteLessons[quoteLessonActiveIdx].id
+                          );
+                        } else if (e.key === "Escape") {
+                          setQuoteLessonOpen(false);
+                        }
+                      }}
+                      placeholder="Gõ để tìm bài kinh liên quan (tùy chọn)..."
+                      className="w-full min-h-[42px] pl-9 pr-14 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-xs sm:text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                    />
+                    <div className="absolute right-2.5 top-[11px] flex items-center gap-1">
+                      {(quoteLessonQuery || quoteLessonId) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuoteLessonId("");
+                            setQuoteLessonQuery("");
+                            setQuoteLessonActiveIdx(0);
+                            setQuoteLessonOpen(true);
+                          }}
+                          aria-label="Xóa bài kinh đã chọn"
+                          className="p-0.5 text-[#868178] hover:text-[#8b2635] dark:hover:text-[#e07b87] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setQuoteLessonOpen((o) => !o)}
+                        aria-label={quoteLessonOpen ? "Thu gọn danh sách bài kinh" : "Mở danh sách bài kinh"}
+                        className="p-0.5 text-[#868178] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
+                      >
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform ${
+                            quoteLessonOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {quoteLessonOpen && (
+                      <div
+                        id="quote-lesson-listbox"
+                        role="listbox"
+                        className="mt-1.5 rounded-lg border border-[#d8d1c5] dark:border-[#323833] bg-[#faf8f4] dark:bg-[#161816] shadow-sm max-h-56 overflow-y-auto overscroll-contain scroll-thin divide-y divide-[#e4dfd6]/70 dark:divide-[#262c27]"
+                      >
+                        {filteredQuoteLessons.length === 0 ? (
+                          <p className="px-3.5 py-3 text-xs text-[#868178] text-center">
+                            Không tìm thấy bài kinh khớp “{quoteLessonQuery.trim()}”.
+                          </p>
+                        ) : (
+                          filteredQuoteLessons.map((l, idx) => {
+                            const isSelected = quoteLessonId === l.id;
+                            const isActive = idx === quoteLessonActiveIdx;
+                            return (
+                              <button
+                                key={l.id}
+                                type="button"
+                                role="option"
+                                aria-selected={isSelected}
+                                onMouseEnter={() => setQuoteLessonActiveIdx(idx)}
+                                onClick={() => handlePickQuoteLesson(l.id)}
+                                className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                                  isSelected
+                                    ? "bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8] font-medium"
+                                    : isActive
+                                    ? "bg-[#f2efe9] dark:bg-[#222723] text-[#1e1d1a] dark:text-[#ece8e1]"
+                                    : "text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#222723]"
+                                }`}
+                              >
+                                <span className="min-w-0 flex items-baseline gap-2">
+                                  <span className="font-mono text-[11px] text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
+                                    {l.refCode}
+                                  </span>
+                                  <span className="truncate">{l.title}</span>
+                                </span>
+                                {isSelected && (
+                                  <Check className="w-3.5 h-3.5 shrink-0 text-[#1f4a3c] dark:text-[#89bda8]" />
+                                )}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={quoteRefCode}
+                    onChange={(e) => setQuoteRefCode(e.target.value)}
+                    maxLength={60}
+                    placeholder="Mã nguồn (vd: Dhp 1-2)"
+                    aria-label="Mã nguồn trích dẫn"
+                    className="w-full min-h-[42px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm font-mono text-[#1e1d1a] dark:text-[#ece8e1] placeholder:font-sans placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                  />
+                </div>
+                <textarea
+                  value={quoteText}
+                  onChange={(e) => setQuoteText(e.target.value)}
+                  maxLength={4000}
+                  rows={2}
+                  placeholder="Dán câu kinh hoặc đoạn trích bạn muốn giữ lại..."
+                  aria-label="Nội dung trích dẫn kinh điển"
+                  className="w-full p-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm font-serif italic text-[#1e1d1a] dark:text-[#ece8e1] placeholder:not-italic placeholder:font-sans placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c] leading-relaxed"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:items-center">
+                  <input
+                    type="text"
+                    value={quoteTag}
+                    onChange={(e) => setQuoteTag(e.target.value)}
+                    maxLength={60}
+                    placeholder="Bộ sưu tập / chủ đề"
+                    aria-label="Bộ sưu tập trích dẫn"
+                    className="w-full min-h-[40px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                  />
+                  <input
+                    type="text"
+                    value={quoteNote}
+                    onChange={(e) => setQuoteNote(e.target.value)}
+                    maxLength={600}
+                    placeholder="Ghi chú suy ngẫm cá nhân (tùy chọn)"
+                    aria-label="Ghi chú cá nhân cho trích dẫn"
+                    className="sm:col-span-2 w-full min-h-[40px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                  />
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between">
+                  <input
+                    type="text"
+                    value={quoteTitle}
+                    onChange={(e) => setQuoteTitle(e.target.value)}
+                    maxLength={160}
+                    placeholder="Tiêu đề ngắn cho trích dẫn (tùy chọn)"
+                    aria-label="Tiêu đề trích dẫn"
+                    className="flex-1 min-h-[40px] px-3.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!quoteText.trim()}
+                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] disabled:opacity-50 text-[#faf8f4] text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Lưu trích dẫn</span>
+                  </button>
+                </div>
+              </form>
             ) : (
               <GeminiNotebookPanel
                 journalEntries={progress.journalEntries}
+                lessonNotes={progress.lessonNotes}
+                pinnedSourceId={pinnedNotebookSource}
+                onClearPinnedSource={() => setPinnedNotebookSource(null)}
                 onSaveNote={(noteTitle, noteContent, noteTag) =>
                   onAddEntry(noteTitle, noteContent, "", noteTag)
                 }
@@ -711,227 +1048,31 @@ export function JournalView({
             )}
           </section>
 
-          {/* Gentle Weekly / Monthly Journey Summary + Weekend Reflection */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <section className="lg:col-span-7 p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                  Nhịp học nhẹ nhàng
-                </h2>
-                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]">
-                  {(
-                    [
-                      ["week", "7 ngày qua"],
-                      ["month", "30 ngày qua"],
-                    ] as const
-                  ).map(([val, lbl]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setSummaryWindow(val)}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                        summaryWindow === val
-                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                          : "text-[#5c5952] dark:text-[#a8a49c]"
-                      }`}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b] pt-4">
-                <div>
-                  <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-                    Trang ghi chép
-                  </p>
-                  <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
-                    {summaryStats.totalNotes}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-                    Bài kinh ghi nhận
-                  </p>
-                  <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
-                    {summaryStats.lessonsLogged}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-                    Thực tập 5 phút
-                  </p>
-                  <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
-                    {summaryStats.quickPractices}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
-                    Câu kinh đã lưu
-                  </p>
-                  <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
-                    {summaryStats.quotes}
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section className="lg:col-span-5 p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f2efe9] dark:bg-[#1f2320] flex flex-col justify-between space-y-4">
-              <div className="space-y-2.5">
-                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
-                  <Feather className="w-3.5 h-3.5" />
-                  <span>Gợi ý tự soi cuối tuần</span>
-                </p>
-                <p className="font-serif text-lg leading-relaxed text-[#1e1d1a] dark:text-[#ece8e1] italic">
-                  “{currentPrompt}”
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPromptIndex((i) => (i + 1) % WEEKEND_REFLECTIONS.length)
-                  }
-                  className="text-xs text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
-                >
-                  Đổi câu hỏi khác
-                </button>
-                <button
-                  type="button"
-                  onClick={handleUsePrompt}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
-                >
-                  Viết theo gợi ý này
-                </button>
-              </div>
-            </section>
-          </div>
-
-          {/* Meditation Bell Session History (compact non-guilt overview) */}
-          {bellHistory.sessions.length > 0 && (
-            <section className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5]/80 dark:bg-[#1a221e] space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] no-justify">
-                  <Bell className="w-3.5 h-3.5" />
-                  <span>Lịch sử ngồi yên cùng chuông</span>
-                </p>
-                <span className="text-xs font-mono tabular-nums text-[#5c5952] dark:text-[#a8a49c]">
-                  {bellHistory.sessions.length} phiên · {bellHistory.totalMinutes} phút tổng cộng
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {bellHistory.sessions.slice(0, 6).map((s) => (
-                  <span
-                    key={s.id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#1b1f1c] border border-[#dce6df] dark:border-[#2c3a32] text-xs text-[#1e1d1a] dark:text-[#ece8e1]"
-                  >
-                    <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                      {s.title.match(/(\d+\s*phút)/)?.[1] || "Ngồi yên"}
-                    </span>
-                    <span aria-hidden="true" className="text-[#868178]">·</span>
-                    <span className="text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
-                      {formatViTime(s.date)}
-                    </span>
-                  </span>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Systematic summary of learned knowledge */}
+          {/* Archive Workspace: Saved Notes, Margin Notes & Overview */}
           <section className="space-y-4">
-            <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-              Hệ thống hóa kiến thức đã học ({completedLessons.length}/
-              {SUTTA_LESSONS.length} bài)
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {SUTTA_THEMES.map((theme) => {
-                const themeLessons = SUTTA_LESSONS.filter(
-                  (s) => s.themeId === theme.id
-                );
-                const doneCount = themeLessons.filter((s) =>
-                  progress.completedSuttaIds.includes(s.id)
-                ).length;
-                return (
-                  <div
-                    key={theme.id}
-                    className="p-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890]">
-                      <span>{theme.name}</span>
-                      <span className="font-mono tabular-nums text-[#1f4a3c] dark:text-[#89bda8]">
-                        {doneCount}/{themeLessons.length}
-                      </span>
-                    </div>
-                    <div className="h-1 rounded-full bg-[#e4dfd6] dark:bg-[#2a2f2b] overflow-hidden">
-                      <div
-                        className="h-full bg-[#1f4a3c] dark:bg-[#78ad98]"
-                        style={{
-                          width: `${
-                            themeLessons.length > 0
-                              ? (doneCount / themeLessons.length) * 100
-                              : 0
-                          }%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Journal Timeline with Filter */}
-          <section className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
-              <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                Trang sổ đã lưu ({filteredEntries.length})
-              </h2>
-
-              {searchQuery.trim() !== "" && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f2efe9] dark:bg-[#232724] text-xs text-[#45423c] dark:text-[#d6d1c7] max-w-full">
-                  <span className="truncate">
-                    Đang lọc: <strong className="font-medium">“{searchQuery.trim()}”</strong>
-                  </span>
-                  {onClearExternalQuery && (
-                    <button
-                      type="button"
-                      onClick={onClearExternalQuery}
-                      aria-label="Xóa từ khóa lọc"
-                      className="text-[#8b2635] dark:text-[#e07b87] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto self-start">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
+              <div
+                role="tablist"
+                aria-label="Chọn mục lưu trữ cá nhân"
+                className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start max-w-full overflow-x-auto no-scrollbar"
+              >
                 {(
                   [
-                    ["all", "Tất cả"],
-                    ["lesson", "Bài kinh"],
-                    ["quote", "Trích dẫn"],
-                    ["quick", "5 phút"],
-                    ["reflection", "Tự ghi"],
-                    ["guide", "Học 1:1"],
+                    ["entries", `Ghi chép (${progress.journalEntries.length})`],
+                    ["margins", `Ghi chú lề (${marginNotesCount})`],
+                    ["overview", "Tổng quan"],
                   ] as const
-                ).map(([val, label]) => (
+                ).map(([id, label]) => (
                   <button
-                    key={val}
+                    key={id}
                     type="button"
-                    onClick={() => {
-                      setFilterType(val);
-                      setTagFilter("all");
-                    }}
+                    role="tab"
+                    aria-selected={archiveTab === id}
+                    onClick={() => setArchiveTab(id)}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      filterType === val
+                      archiveTab === id
                         ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                        : "text-[#5c5952] dark:text-[#a8a49c]"
+                        : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
                     }`}
                   >
                     {label}
@@ -939,62 +1080,352 @@ export function JournalView({
                 ))}
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
-                {availableTags.length > 0 && (
-                  <div className="relative">
-                    <select
-                      aria-label={filterType === "quote" ? "Lọc theo bộ sưu tập" : "Lọc theo chủ đề"}
-                      value={tagFilter}
-                      onChange={(e) => setTagFilter(e.target.value)}
-                      className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors max-w-[220px] ${
-                        tagFilter !== "all"
-                          ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
-                          : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
-                      }`}
+              {archiveTab !== "overview" && (
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-[#868178] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={localQuery}
+                      onChange={(e) => setLocalQuery(e.target.value)}
+                      placeholder={
+                        archiveTab === "margins"
+                          ? "Tìm trong tô sáng & ghi chú lề..."
+                          : "Tìm ghi chép, câu kinh, mã nguồn..."
+                      }
+                      aria-label="Tìm kiếm trong sổ tay"
+                      className="w-full h-9 pl-8 pr-8 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                    />
+                    {(localQuery || externalQuery) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLocalQuery("");
+                          onClearExternalQuery?.();
+                        }}
+                        aria-label="Xóa từ khóa tìm kiếm"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#868178] hover:text-[#8b2635] dark:hover:text-[#e07b87] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {archiveTab === "entries" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSortOrder((s) =>
+                          s === "newest" ? "oldest" : "newest"
+                        )
+                      }
+                      title="Đổi thứ tự sắp xếp theo thời gian"
+                      className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <option value="all">
-                        {filterType === "quote" ? "Tất cả bộ sưu tập" : "Tất cả chủ đề"}
-                      </option>
-                      {availableTags.map(([t, count]) => (
-                        <option key={t} value={t}>
-                          {t} ({count})
-                        </option>
+                      <ArrowUpDown className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
+                      <span className="hidden sm:inline">
+                        {sortOrder === "newest" ? "Mới nhất" : "Cũ nhất"}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {archiveTab === "overview" ? (
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                  <div className="lg:col-span-7 p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                        Nhịp học nhẹ nhàng
+                      </h2>
+                      <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]">
+                        {(
+                          [
+                            ["week", "7 ngày qua"],
+                            ["month", "30 ngày qua"],
+                          ] as const
+                        ).map(([val, lbl]) => (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => setSummaryWindow(val)}
+                            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                              summaryWindow === val
+                                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                                : "text-[#5c5952] dark:text-[#a8a49c]"
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b] pt-4">
+                      <div>
+                        <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                          Trang ghi chép
+                        </p>
+                        <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+                          {summaryStats.totalNotes}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                          Bài kinh ghi nhận
+                        </p>
+                        <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+                          {summaryStats.lessonsLogged}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                          Thực tập 5 phút
+                        </p>
+                        <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+                          {summaryStats.quickPractices}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
+                          Câu kinh đã lưu
+                        </p>
+                        <p className="mt-1 font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+                          {summaryStats.quotes}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f2efe9] dark:bg-[#1f2320] flex flex-col justify-between space-y-4">
+                    <div className="space-y-2">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                        <Feather className="w-3.5 h-3.5" />
+                        <span>Gợi ý tự soi cuối tuần</span>
+                      </p>
+                      <p className="font-serif text-lg leading-relaxed text-[#1e1d1a] dark:text-[#ece8e1] italic">
+                        “{currentPrompt}”
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPromptIndex(
+                            (i) => (i + 1) % WEEKEND_REFLECTIONS.length
+                          )
+                        }
+                        className="text-xs text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
+                      >
+                        Đổi câu hỏi khác
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleUsePrompt}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+                      >
+                        Viết theo gợi ý này
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {bellHistory.sessions.length > 0 && (
+                  <div className="p-5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5]/80 dark:bg-[#1a221e] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                        <Bell className="w-3.5 h-3.5" />
+                        <span>Lịch sử ngồi yên cùng chuông</span>
+                      </p>
+                      <span className="text-xs font-mono tabular-nums text-[#5c5952] dark:text-[#a8a49c]">
+                        {bellHistory.sessions.length} phiên ·{" "}
+                        {bellHistory.totalMinutes} phút tổng cộng
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {bellHistory.sessions.slice(0, 8).map((s) => (
+                        <span
+                          key={s.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#1b1f1c] border border-[#dce6df] dark:border-[#2c3a32] text-xs text-[#1e1d1a] dark:text-[#ece8e1]"
+                        >
+                          <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                            {s.title.match(/(\d+\s*phút)/)?.[1] || "Ngồi yên"}
+                          </span>
+                          <span aria-hidden="true" className="text-[#868178]">
+                            ·
+                          </span>
+                          <span className="text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
+                            {formatViTime(s.date)}
+                          </span>
+                        </span>
                       ))}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                    </div>
                   </div>
                 )}
 
-                {(filterType !== "all" || tagFilter !== "all" || searchQuery.trim() !== "") && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFilterType("all");
-                      setTagFilter("all");
-                      onClearExternalQuery?.();
-                    }}
-                    className="text-xs text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
-                  >
-                    Xóa lọc
-                  </button>
-                )}
+                <div className="space-y-3">
+                  <h2 className="font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                    Hệ thống hóa kiến thức đã học ({completedLessons.length}/
+                    {SUTTA_LESSONS.length} bài)
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    {SUTTA_THEMES.map((theme) => {
+                      const themeLessons = SUTTA_LESSONS.filter(
+                        (s) => s.themeId === theme.id
+                      );
+                      const doneCount = themeLessons.filter((s) =>
+                        progress.completedSuttaIds.includes(s.id)
+                      ).length;
+                      return (
+                        <div
+                          key={theme.id}
+                          className="p-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890]">
+                            <span>{theme.name}</span>
+                            <span className="font-mono tabular-nums text-[#1f4a3c] dark:text-[#89bda8]">
+                              {doneCount}/{themeLessons.length}
+                            </span>
+                          </div>
+                          <div className="h-1 rounded-full bg-[#e4dfd6] dark:bg-[#2a2f2b] overflow-hidden">
+                            <div
+                              className="h-full bg-[#1f4a3c] dark:bg-[#78ad98]"
+                              style={{
+                                width: `${
+                                  themeLessons.length > 0
+                                    ? (doneCount / themeLessons.length) * 100
+                                    : 0
+                                }%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
-
-            {filteredEntries.length === 0 ? (
-              <div className="py-12 text-center border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl text-sm text-[#5c5952] dark:text-[#a8a49c]">
-                {searchQuery.trim()
-                  ? "Không tìm thấy trang sổ nào khớp từ khóa này."
-                  : "Chưa có dòng ghi chép nào ở mục này. Hoàn thành một bài kinh, tô sáng câu hay hoặc viết vài dòng bên trên để bắt đầu."}
-              </div>
+            ) : archiveTab === "margins" ? (
+              <MarginNotesSection
+                lessonNotes={progress.lessonNotes}
+                searchQuery={searchQuery}
+                onOpenLesson={onOpenLesson}
+                onSaveLessonNote={onSaveLessonNote}
+                onSaveAsQuote={(lesson, quote) =>
+                  onAddEntry(
+                    `Trích dẫn: ${lesson.title}`,
+                    quote,
+                    "",
+                    lesson.themeName,
+                    {
+                      type: "quote",
+                      refCode: lesson.refCode,
+                      suttaId: lesson.id,
+                    }
+                  )
+                }
+                onPinLessonToNotebook={(lessonId) =>
+                  handlePinToNotebook(`lesson:${lessonId}`)
+                }
+              />
             ) : (
-              <div
-                className={`space-y-4 ${
-                  filteredEntries.length > 5
-                    ? "max-h-[760px] overflow-y-auto overscroll-contain scroll-thin pr-1"
-                    : ""
-                }`}
-              >
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto no-scrollbar self-start">
+                    {(
+                      [
+                        ["all", "Tất cả"],
+                        ["quote", "Trích dẫn"],
+                        ["reflection", "Tự ghi"],
+                        ["lesson", "Bài kinh"],
+                        ["quick", "5 phút"],
+                        ["guide", "Học 1:1"],
+                      ] as const
+                    ).map(([val, label]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => {
+                          setFilterType(val);
+                          setTagFilter("all");
+                        }}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          filterType === val
+                            ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                            : "text-[#5c5952] dark:text-[#a8a49c]"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+                    {availableTags.length > 0 && (
+                      <div className="relative">
+                        <select
+                          aria-label={
+                            filterType === "quote"
+                              ? "Lọc theo bộ sưu tập"
+                              : "Lọc theo chủ đề"
+                          }
+                          value={tagFilter}
+                          onChange={(e) => setTagFilter(e.target.value)}
+                          className={`appearance-none h-9 pl-3 pr-8 rounded-lg border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40 transition-colors max-w-[220px] ${
+                            tagFilter !== "all"
+                              ? "border-[#1f4a3c]/50 bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                              : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
+                          }`}
+                        >
+                          <option value="all">
+                            {filterType === "quote"
+                              ? "Tất cả bộ sưu tập"
+                              : "Tất cả chủ đề"}
+                          </option>
+                          {availableTags.map(([t, count]) => (
+                            <option key={t} value={t}>
+                              {t} ({count})
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="w-3.5 h-3.5 text-[#868178] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                      </div>
+                    )}
+
+                    {(filterType !== "all" ||
+                      tagFilter !== "all" ||
+                      searchQuery.trim() !== "") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilterType("all");
+                          setTagFilter("all");
+                          setLocalQuery("");
+                          onClearExternalQuery?.();
+                        }}
+                        className="text-xs text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                      >
+                        Xóa lọc
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {filteredEntries.length === 0 ? (
+                  <div className="py-12 px-4 text-center border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl text-sm text-[#5c5952] dark:text-[#a8a49c]">
+                    {searchQuery.trim()
+                      ? "Không tìm thấy trang sổ nào khớp từ khóa này."
+                      : "Chưa có dòng ghi chép nào ở mục này. Viết vài dòng ở trên hoặc lưu trích dẫn khi đọc bài kinh để bắt đầu."}
+                  </div>
+                ) : (
+                  <div
+                    className={`space-y-4 ${
+                      filteredEntries.length > 6
+                        ? "max-h-[780px] overflow-y-auto overscroll-contain scroll-thin pr-1"
+                        : ""
+                    }`}
+                  >
                 {filteredEntries.map((entry) => {
                   const typeLabel =
                     entry.type === "lesson"
@@ -1105,6 +1536,17 @@ export function JournalView({
                               </h3>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handlePinToNotebook(`journal:${entry.id}`)
+                                }
+                                title="Đưa vào Tra cứu nội bộ"
+                                aria-label="Đưa ghi chép vào Tra cứu nội bộ"
+                                className="p-2 rounded-lg text-[#868178] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                              >
+                                <NotebookPen className="w-3.5 h-3.5" />
+                              </button>
                               {onCreateCustomCard && (() => {
                                 const cardId = `card-from-${entry.id}`;
                                 const alreadyCarded = progress.customCards.some(
@@ -1189,7 +1631,9 @@ export function JournalView({
                             </div>
                           </div>
 
-                          {entry.type === "guide" ? (
+                          {entry.type === "guide" ||
+                          entry.tag === "Sổ tay" ||
+                          entry.tag === "Sổ tay AI" ? (
                             <RichText
                               content={entry.content}
                               className="text-sm text-[#2b2926] dark:text-[#d6d1c9] font-serif"
@@ -1233,6 +1677,8 @@ export function JournalView({
                     </article>
                   );
                 })}
+                  </div>
+                )}
               </div>
             )}
           </section>

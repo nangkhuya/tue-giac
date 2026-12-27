@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { SUTTA_LESSONS } from "../data/suttas";
-import { JournalEntry, SuttaLesson } from "../types/dharma";
+import { JournalEntry, LessonMarginNote, SuttaLesson } from "../types/dharma";
 import {
   LocalNotebookAction,
   LocalNotebookSource,
@@ -52,6 +52,9 @@ interface NotebookMessage {
 
 interface GeminiNotebookPanelProps {
   journalEntries: JournalEntry[];
+  lessonNotes?: Record<string, LessonMarginNote>;
+  pinnedSourceId?: string | null;
+  onClearPinnedSource?: () => void;
   onSaveNote: (title: string, content: string, tag?: string) => void;
 }
 
@@ -104,6 +107,9 @@ function loadJson<T>(key: string, fallback: T): T {
 
 export function GeminiNotebookPanel({
   journalEntries,
+  lessonNotes = {},
+  pinnedSourceId = null,
+  onClearPinnedSource,
   onSaveNote,
 }: GeminiNotebookPanelProps) {
   const [customSources, setCustomSources] = useState<CustomSource[]>(() =>
@@ -181,6 +187,24 @@ export function GeminiNotebookPanel({
     return () => window.clearTimeout(t);
   }, [highlightedSourceTag]);
 
+  useEffect(() => {
+    if (!pinnedSourceId) return;
+    setSelectedIds((prev) => {
+      if (prev.includes(pinnedSourceId)) return prev;
+      if (prev.length >= MAX_SOURCES) {
+        return [...prev.slice(1), pinnedSourceId];
+      }
+      return [...prev, pinnedSourceId];
+    });
+    if (pinnedSourceId.startsWith("lesson:")) {
+      setSourceTab("lesson");
+    } else if (pinnedSourceId.startsWith("journal:")) {
+      setSourceTab("journal");
+    }
+    setMobileSourcesOpen(true);
+    onClearPinnedSource?.();
+  }, [pinnedSourceId, onClearPinnedSource]);
+
   const activeSources = useMemo<LocalNotebookSource[]>(() => {
     const journalMap = new Map(journalEntries.map((e) => [e.id, e]));
     const lessonMap = new Map(SUTTA_LESSONS.map((l) => [l.id, l]));
@@ -212,6 +236,7 @@ export function GeminiNotebookPanel({
             title: lesson.title,
             ref: lesson.refCode,
             lesson,
+            marginNote: lessonNotes[lesson.id],
           });
         }
       } else if (fullId.startsWith("custom:")) {
@@ -229,7 +254,7 @@ export function GeminiNotebookPanel({
       }
     }
     return result;
-  }, [selectedIds, journalEntries, customSources]);
+  }, [selectedIds, journalEntries, customSources, lessonNotes]);
 
   const toggleSource = (fullId: string) => {
     setLimitNotice(null);
@@ -426,9 +451,24 @@ export function GeminiNotebookPanel({
         </div>
 
         {activeSources.length === 0 ? (
-          <p className="text-xs text-[#868178] italic">
-            Chọn bài kinh, ghi chép hoặc dán đoạn văn bên dưới để bắt đầu.
-          </p>
+          <div className="space-y-1.5">
+            <p className="text-xs text-[#868178] italic">
+              Chọn bài kinh, ghi chép hoặc dán đoạn văn bên dưới để bắt đầu.
+            </p>
+            {journalEntries.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedIds(
+                    journalEntries.slice(0, 3).map((e) => `journal:${e.id}`)
+                  )
+                }
+                className="text-[11px] font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
+              >
+                + Chọn nhanh 3 ghi chép gần nhất
+              </button>
+            )}
+          </div>
         ) : (
           <div className="flex flex-wrap gap-1.5 max-h-[104px] overflow-y-auto scroll-thin pr-0.5">
             {activeSources.map((src) => {
@@ -608,6 +648,10 @@ export function GeminiNotebookPanel({
               filteredLessons.map((lesson) => {
                 const fullId = `lesson:${lesson.id}`;
                 const checked = selectedIds.includes(fullId);
+                const mn = lessonNotes[lesson.id];
+                const mnCount =
+                  (mn?.highlights?.length || 0) +
+                  Object.values(mn?.notes || {}).filter((v) => v?.trim()).length;
                 return (
                   <button
                     key={fullId}
@@ -634,6 +678,7 @@ export function GeminiNotebookPanel({
                       </span>
                       <span className="block text-[11px] text-[#5c5952] dark:text-[#9c9890] truncate">
                         {lesson.refCode} · {lesson.themeName}
+                        {mnCount > 0 ? ` · ${mnCount} ghi chú lề` : ""}
                       </span>
                     </span>
                   </button>

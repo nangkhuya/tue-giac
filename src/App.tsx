@@ -49,6 +49,7 @@ import {
   GuideSession,
   GuideSessionMessage,
   JournalEntry,
+  JournalEntryType,
   LessonMarginNote,
   MoodLog,
   MoodType,
@@ -925,16 +926,19 @@ export default function App() {
     title: string,
     content: string,
     application: string,
-    tag?: string
+    tag?: string,
+    options?: { type?: JournalEntryType; refCode?: string; suttaId?: string }
   ) => {
     const newEntry: JournalEntry = {
-      id: `note-${Date.now()}`,
+      id: `${options?.type === "quote" ? "quote" : "note"}-${Date.now()}`,
       date: new Date().toISOString(),
-      type: "reflection",
+      type: options?.type || "reflection",
       title,
       content,
       application: application || undefined,
       tag: tag || undefined,
+      refCode: options?.refCode?.trim() || undefined,
+      suttaId: options?.suttaId || undefined,
     };
     setProgress((prev) => ({
       ...prev,
@@ -1701,6 +1705,9 @@ export default function App() {
             onAddEntry={handleAddJournalEntry}
             onUpdateEntry={(id, patch) => void handleUpdateJournalEntry(id, patch)}
             onDeleteEntry={(id) => void handleDeleteEntry(id)}
+            onSaveLessonNote={(lessonId, note) =>
+              void handleSaveLessonNote(lessonId, note)
+            }
             onSaveMood={(mood, note) => void handleSaveMood(mood, note)}
             onCreateCustomCard={(c) => void handleCreateCustomCard(c)}
             onOpenLesson={handleOpenLesson}

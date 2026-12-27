@@ -1,6 +1,11 @@
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { SUTTA_LESSONS } from "../data/suttas";
-import { GlossaryTerm, JournalEntry, SuttaLesson } from "../types/dharma";
+import {
+  GlossaryTerm,
+  JournalEntry,
+  LessonMarginNote,
+  SuttaLesson,
+} from "../types/dharma";
 
 export type LocalNotebookAction =
   | "ask"
@@ -18,6 +23,7 @@ export interface LocalNotebookSource {
   title: string;
   ref?: string;
   lesson?: SuttaLesson;
+  marginNote?: LessonMarginNote;
   journal?: JournalEntry;
   customContent?: string;
 }
@@ -194,6 +200,16 @@ function buildSegments(sources: LocalNotebookSource[]): TextSegment[] {
           position: idx,
         })
       );
+      if (src.marginNote) {
+        src.marginNote.highlights.forEach((hl, idx) =>
+          push(src, "Tô sáng cá nhân", hl, { isTakeaway: true, position: idx })
+        );
+        Object.values(src.marginNote.notes).forEach((noteText, idx) => {
+          if (noteText?.trim()) {
+            push(src, "Ghi chú lề cá nhân", noteText, { position: idx });
+          }
+        });
+      }
     } else if (src.kind === "journal" && src.journal) {
       const e = src.journal;
       splitSentences(e.content).forEach((s, idx) =>
