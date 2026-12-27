@@ -32,6 +32,7 @@ import { exportProgressJson, formatViTime } from "../utils/storage";
 import { exportJournalMarkdown } from "../utils/exportMarkdown";
 import { formatSolarLunarHeader, getLunarMilestoneInfo } from "../utils/lunarDate";
 import { FreeWriteModal } from "./FreeWriteModal";
+import { GeminiNotebookPanel } from "./GeminiNotebookPanel";
 import { MoodCheckCard } from "./MoodCheckCard";
 import { MonthlyLetterModal } from "./MonthlyLetterModal";
 import { PrintableBookletModal } from "./PrintableBookletModal";
@@ -91,7 +92,7 @@ export function JournalView({
     "personal"
   );
   const [composerTab, setComposerTab] = useState<
-    "mood" | "gratitude" | "reflection"
+    "mood" | "gratitude" | "reflection" | "notebook"
   >("mood");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -564,13 +565,14 @@ export function JournalView({
                 <div
                   role="tablist"
                   aria-label="Chọn hình thức ghi chép hôm nay"
-                  className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
+                  className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto no-scrollbar"
                 >
                   {(
                     [
                       ["mood", "Cảm xúc"],
                       ["gratitude", "Biết ơn"],
                       ["reflection", "Điều học"],
+                      ["notebook", "Sổ tay"],
                     ] as const
                   ).map(([id, label]) => (
                     <button
@@ -647,7 +649,7 @@ export function JournalView({
                   </button>
                 </div>
               </div>
-            ) : (
+            ) : composerTab === "reflection" ? (
               <form onSubmit={handleSubmit} className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input
@@ -699,6 +701,13 @@ export function JournalView({
                   </button>
                 </div>
               </form>
+            ) : (
+              <GeminiNotebookPanel
+                journalEntries={progress.journalEntries}
+                onSaveNote={(noteTitle, noteContent, noteTag) =>
+                  onAddEntry(noteTitle, noteContent, "", noteTag)
+                }
+              />
             )}
           </section>
 
