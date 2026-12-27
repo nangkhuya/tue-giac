@@ -350,7 +350,7 @@ export function GlossaryView({
               clearValue="all"
               placeholder="Tất cả nhóm"
               activeTone={category !== "all" ? "forest" : "neutral"}
-              className="col-span-2 sm:w-52"
+              className="w-full sm:w-52"
               options={[
                 { value: "all", label: "Tất cả nhóm" },
                 ...categories.map((cat) => ({ value: cat, label: cat })),
@@ -380,7 +380,6 @@ export function GlossaryView({
               onChange={(val) => setLangPair(val as LangPairMode)}
               searchable={false}
               showClear={false}
-              align="right"
               activeTone={langPair !== "all" ? "forest" : "neutral"}
               className="w-full sm:w-40"
               options={LANG_PAIR_OPTIONS}
@@ -389,17 +388,17 @@ export function GlossaryView({
             <button
               type="button"
               onClick={() => setOnlySaved((prev) => !prev)}
-              className={`col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-[38px] sm:h-[40px] px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 onlySaved
                   ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
                   : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
               }`}
             >
               <Bookmark
-                className="w-3.5 h-3.5"
+                className="w-3.5 h-3.5 shrink-0"
                 fill={onlySaved ? "currentColor" : "none"}
               />
-              <span className="tabular-nums">Đã lưu ({totalSavedCount})</span>
+              <span className="tabular-nums truncate">Đã lưu ({totalSavedCount})</span>
             </button>
           </div>
         </div>
