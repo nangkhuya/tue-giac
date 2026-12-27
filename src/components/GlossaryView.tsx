@@ -391,7 +391,14 @@ export function GlossaryView({
             )}
           </div>
 
-          <div className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b] overflow-hidden">
+          <div className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] overflow-hidden">
+            <div
+              className={`divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b] ${
+                filtered.length > 10
+                  ? "max-h-[65vh] sm:max-h-[580px] overflow-y-auto overscroll-contain scroll-thin"
+                  : ""
+              }`}
+            >
             {filtered.map((term) => {
               const isSaved = savedTermIds.includes(term.id);
               const isOpen = expandedIds.includes(term.id);
@@ -523,6 +530,13 @@ export function GlossaryView({
                 </article>
               );
             })}
+            </div>
+            {filtered.length > 10 && (
+              <div className="px-4 sm:px-5 py-2 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/70 dark:bg-[#171a18] flex items-center justify-between text-[11px] text-[#868178]">
+                <span className="tabular-nums">{filtered.length} thuật ngữ</span>
+                <span>Cuộn bên trong để xem thêm</span>
+              </div>
+            )}
           </div>
         </div>
       )}
