@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { normalizeVi } from "../utils/localNotebook";
 
@@ -65,6 +66,32 @@ export function SearchableSelect({
   const [activeIdx, setActiveIdx] = useState(0);
   const [resolvedAlign, setResolvedAlign] = useState<"left" | "right">(align);
   const [resolvedUp, setResolvedUp] = useState(placement === "overlay-up");
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 639px)").matches
+      : false
+  );
+  const sheetInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  const useSheet = isMobile && placement !== "inline";
+
+  useEffect(() => {
+    if (!open || !useSheet) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open, useSheet]);
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value) || null,
@@ -91,9 +118,9 @@ export function SearchableSelect({
     setResolvedUp(placement === "overlay-up");
   }, [placement]);
 
-  // Auto-flip horizontal side and vertical direction if the menu would clip
+  // Auto-flip horizontal side and vertical direction if the desktop menu would clip
   useEffect(() => {
-    if (!open || placement === "inline" || !containerRef.current) return;
+    if (!open || placement === "inline" || useSheet || !containerRef.current) return;
     const updatePosition = () => {
       const el = containerRef.current;
       if (!el) return;
@@ -140,11 +167,12 @@ export function SearchableSelect({
     updatePosition();
     window.addEventListener("resize", updatePosition);
     return () => window.removeEventListener("resize", updatePosition);
-  }, [open, align, placement]);
+  }, [open, align, placement, useSheet]);
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
+      if (useSheet) return;
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target as Node)
@@ -166,7 +194,7 @@ export function SearchableSelect({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, useSheet]);
 
   // Keep highlighted option scrolled into view when navigating with arrow keys
   useEffect(() => {
@@ -234,7 +262,7 @@ export function SearchableSelect({
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
-      {isSearchable ? (
+      {isSearchable && !useSheet ? (
         <div className="relative flex items-center">
           {hasLeftIcon && (
             <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#868178] flex items-center">
@@ -383,7 +411,7 @@ export function SearchableSelect({
         </button>
       )}
 
-      {open && (
+      {open && !useSheet && (
         <div
           ref={listRef}
           id={listboxId}
@@ -447,6 +475,153 @@ export function SearchableSelect({
           )}
         </div>
       )}
+
+      {open &&
+        useSheet &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 backdrop-blur-[1.5px]"
+            onClick={() => {
+              setOpen(false);
+              setQuery("");
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={ariaLabel || placeholder}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-h-[78vh] flex flex-col rounded-t-2xl border-t border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#191c1a] shadow-2xl pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+            >
+              <div
+                aria-hidden="true"
+                className="mx-auto mt-2.5 mb-1 w-10 h-1 rounded-full bg-[#d8d1c5] dark:bg-[#3a403b] shrink-0"
+              />
+              <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-[#e4dfd6]/80 dark:border-[#262c27] shrink-0">
+                <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1] truncate">
+                  {ariaLabel || placeholder}
+                </p>
+                <div className="flex items-center gap-1 shrink-0">
+                  {clearValue !== undefined && value !== clearValue && value !== "" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChange(clearValue);
+                        setQuery("");
+                        setOpen(false);
+                      }}
+                      className="px-2 py-1 text-xs font-medium text-[#8b2635] dark:text-[#e07b87] cursor-pointer"
+                    >
+                      Bỏ lọc
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setQuery("");
+                    }}
+                    aria-label="Đóng danh sách"
+                    className="p-1.5 rounded-lg text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {isSearchable && (
+                <div className="px-4 py-2.5 border-b border-[#e4dfd6]/60 dark:border-[#262c27] shrink-0">
+                  <div className="relative flex items-center">
+                    <Search className="w-4 h-4 text-[#868178] pointer-events-none absolute left-3" />
+                    <input
+                      ref={sheetInputRef}
+                      type="text"
+                      value={query}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setActiveIdx(0);
+                      }}
+                      placeholder="Gõ để tìm nhanh..."
+                      className="w-full h-10 pl-9 pr-9 rounded-xl border border-[#e4dfd6] dark:border-[#2e342f] bg-white dark:bg-[#141715] text-sm text-[#1e1d1a] dark:text-[#ece8e1] placeholder:text-[#868178] focus:outline-none focus:ring-2 focus:ring-[#1f4a3c]/40"
+                    />
+                    {query && (
+                      <button
+                        type="button"
+                        onClick={() => setQuery("")}
+                        aria-label="Xóa từ khóa"
+                        className="absolute right-2.5 p-1 text-[#868178] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div
+                ref={listRef}
+                id={listboxId}
+                role="listbox"
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-[#e4dfd6]/60 dark:divide-[#262c27]"
+              >
+                {filteredOptions.length === 0 ? (
+                  <p className="px-4 py-8 text-sm text-[#868178] text-center">
+                    {emptyText}
+                  </p>
+                ) : (
+                  (() => {
+                    let sheetGroup = "";
+                    return filteredOptions.map((opt, idx) => {
+                      const showGroup = opt.group && opt.group !== sheetGroup;
+                      if (opt.group) sheetGroup = opt.group;
+                      const isSelected = opt.value === value;
+                      return (
+                        <div key={`sheet-${opt.value}-${idx}`}>
+                          {showGroup && (
+                            <div className="px-4 py-2 bg-[#f2efe9] dark:bg-[#202622] text-[10.5px] font-semibold uppercase tracking-wide text-[#5c5952] dark:text-[#9c9890] sticky top-0">
+                              {opt.group}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => handleSelect(opt)}
+                            className={`w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 text-sm transition-colors cursor-pointer ${
+                              isSelected
+                                ? "bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8] font-medium"
+                                : "text-[#1e1d1a] dark:text-[#e6dfd5] active:bg-[#f2efe9] dark:active:bg-[#222723]"
+                            }`}
+                          >
+                            <span className="min-w-0 flex items-baseline gap-2.5">
+                              {opt.badge && (
+                                <span className="font-mono text-xs text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
+                                  {opt.badge}
+                                </span>
+                              )}
+                              <span
+                                className={`leading-snug ${
+                                  mono ? "font-mono tabular-nums" : ""
+                                }`}
+                              >
+                                {opt.label}
+                              </span>
+                            </span>
+                            {isSelected && (
+                              <Check className="w-4 h-4 shrink-0 text-[#1f4a3c] dark:text-[#89bda8]" />
+                            )}
+                          </button>
+                        </div>
+                      );
+                    });
+                  })()
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

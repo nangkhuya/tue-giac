@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlignCenter,
   ArrowLeft,
@@ -418,6 +419,30 @@ export function SuttaReader({
     { id: "sec-sources", label: "Nguồn dẫn học thuật" },
   ];
 
+  const [isMobileReader, setIsMobileReader] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 639px)").matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const onChange = (e: MediaQueryListEvent) => setIsMobileReader(e.matches);
+    setIsMobileReader(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!tocOpen || !isMobileReader) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [tocOpen, isMobileReader]);
+
   const handleCopyCitation = async () => {
     try {
       await navigator.clipboard.writeText(academicMeta.citation);
@@ -439,8 +464,8 @@ export function SuttaReader({
                 ? "max-w-[680px]"
                 : "max-w-[800px]"
             }`
-          : "pt-6 pb-20"
-      } space-y-8`}
+          : "pt-5 sm:pt-6 pb-24 sm:pb-20"
+      } space-y-6 sm:space-y-8`}
     >
       {/* Ultra-thin reading progress indicator at viewport top */}
       <div
@@ -585,7 +610,7 @@ export function SuttaReader({
               )}
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-[40px] leading-[1.18] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+            <h1 className="font-serif text-[26px] sm:text-[40px] leading-[1.2] sm:leading-[1.18] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               {lesson.title}
             </h1>
             <p className="text-sm text-[#5c5952] dark:text-[#9c9890] italic">
@@ -635,7 +660,7 @@ export function SuttaReader({
               </button>
             </div>
 
-            {tocOpen && (
+            {tocOpen && !isMobileReader && (
               <nav
                 aria-label="Mục lục bài học"
                 className="p-3.5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/80 dark:bg-[#1b1f1c] grid grid-cols-2 sm:grid-cols-3 gap-1.5"
@@ -655,6 +680,103 @@ export function SuttaReader({
                 ))}
               </nav>
             )}
+
+            {tocOpen &&
+              isMobileReader &&
+              typeof document !== "undefined" &&
+              createPortal(
+                <div
+                  className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 backdrop-blur-[1.5px]"
+                  onClick={() => setTocOpen(false)}
+                >
+                  <nav
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Mục lục nhanh bài học"
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full max-h-[78vh] flex flex-col rounded-t-2xl border-t border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#191c1a] shadow-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto mt-2.5 mb-1 w-10 h-1 rounded-full bg-[#d8d1c5] dark:bg-[#3a403b] shrink-0"
+                    />
+                    <div className="px-4 py-2.5 border-b border-[#e4dfd6]/80 dark:border-[#262c27] flex items-start justify-between gap-3 shrink-0">
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="font-mono text-[11px] text-[#8a6a33] dark:text-[#c9a96e] tabular-nums">
+                          {lesson.refCode} · Đã đọc {readPct}%
+                        </p>
+                        <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1] truncate">
+                          {lesson.title}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setTocOpen(false)}
+                        aria-label="Đóng mục lục"
+                        className="p-1.5 rounded-lg text-[#5c5952] dark:text-[#a8a49c] cursor-pointer shrink-0"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="p-3 space-y-1 overflow-y-auto overscroll-contain">
+                      {tocItems.map((item, idx) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => jumpToSection(item.id)}
+                          className="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] active:bg-[#f2efe9] dark:active:bg-[#232724] transition-colors cursor-pointer"
+                        >
+                          <span className="flex items-center gap-3 min-w-0">
+                            <span className="font-mono text-xs text-[#8a6a33] dark:text-[#c9a96e] tabular-nums shrink-0">
+                              0{idx + 1}
+                            </span>
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#868178] shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                    {focusMode && (
+                      <div className="px-4 pt-2 border-t border-[#e4dfd6]/80 dark:border-[#262c27] shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTocOpen(false);
+                            onToggleFocusMode();
+                          }}
+                          className="w-full py-2.5 rounded-xl border border-[#1f4a3c]/40 dark:border-[#89bda8]/40 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] cursor-pointer"
+                        >
+                          Thoát chế độ đọc tập trung
+                        </button>
+                      </div>
+                    )}
+                  </nav>
+                </div>,
+                document.body
+              )}
+
+            {isMobileReader &&
+              readPct >= 6 &&
+              typeof document !== "undefined" &&
+              createPortal(
+                <button
+                  type="button"
+                  onClick={() => setTocOpen(true)}
+                  aria-label="Mở mục lục nhanh"
+                  className={`fixed right-4 z-30 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full border border-[#d8d1c5] dark:border-[#343934] bg-[#faf8f4]/95 dark:bg-[#1b1f1c]/95 backdrop-blur-md shadow-lg text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] active:scale-[0.97] transition-transform cursor-pointer ${
+                    focusMode
+                      ? "bottom-[calc(1rem+env(safe-area-inset-bottom))]"
+                      : "bottom-[calc(5rem+env(safe-area-inset-bottom))]"
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                  <span>Mục lục</span>
+                  <span className="font-mono text-[11px] tabular-nums text-[#8a6a33] dark:text-[#c9a96e]">
+                    {readPct}%
+                  </span>
+                </button>,
+                document.body
+              )}
 
             {quickSummaryOpen && (
               <div className="p-5 rounded-xl bg-[#f8f3e3] dark:bg-[#272318] border border-[#e0d3b2] dark:border-[#493f2a] space-y-2.5 text-sm">

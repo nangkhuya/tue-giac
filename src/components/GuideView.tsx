@@ -443,7 +443,7 @@ export function GuideView({
   });
 
   return (
-    <div className="max-w-[820px] mx-auto pt-5 sm:pt-7 pb-20 space-y-5">
+    <div className="max-w-[820px] mx-auto pt-5 sm:pt-7 pb-24 sm:pb-20 space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <div className="min-w-0">

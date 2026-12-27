@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowRight,
   BookOpen,
@@ -241,9 +242,32 @@ export function HomeView({
   }, [activeGroup]);
 
   const featuredThemes = SUTTA_THEMES.slice(0, 4);
+  const [isMobileHome, setIsMobileHome] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 1023px)").matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const onChange = (e: MediaQueryListEvent) => setIsMobileHome(e.matches);
+    setIsMobileHome(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!activeGroup || !isMobileHome) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [activeGroup, isMobileHome]);
 
   return (
-    <div className="flex flex-col md:h-screen md:overflow-hidden">
+    <div className="flex flex-col md:h-screen md:overflow-hidden pb-20 md:pb-0">
       {/* Main Clipboard Split View: Left searchable queue · Right live serene preview */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
         {/* LEFT PANE: Compact scrollable item list */}
@@ -314,7 +338,7 @@ export function HomeView({
               })}
             </div>
 
-            {activeGroup && (
+            {activeGroup && !isMobileHome && (
               <div className="absolute left-0 right-0 top-full z-30 border-b border-x border-[#d8d1c5] dark:border-[#323833] bg-[#faf8f4] dark:bg-[#171917] shadow-xl rounded-b-xl overflow-hidden">
                 <div
                   ref={listContainerRef}
@@ -453,6 +477,112 @@ export function HomeView({
                 </div>
               </div>
             )}
+
+            {activeGroup &&
+              isMobileHome &&
+              typeof document !== "undefined" &&
+              createPortal(
+                <div
+                  className="fixed inset-0 z-[65] flex items-end justify-center bg-black/45 backdrop-blur-[1.5px]"
+                  onClick={() => setOpenGroupId(null)}
+                >
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`Danh sách bài ${activeGroup.label}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full max-h-[78vh] flex flex-col rounded-t-2xl border-t border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#191c1a] shadow-2xl pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto mt-2.5 mb-1 w-10 h-1 rounded-full bg-[#d8d1c5] dark:bg-[#3a403b] shrink-0"
+                    />
+                    <div className="px-4 py-2.5 border-b border-[#e4dfd6]/80 dark:border-[#262c27] flex items-center justify-between gap-2 shrink-0">
+                      <div className="min-w-0">
+                        <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1] truncate">
+                          {activeGroup.label}
+                        </p>
+                        <p className="text-[11px] text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+                          {activeGroup.lessons.length} bài học
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setOpenGroupId(null)}
+                        aria-label="Đóng danh sách"
+                        className="p-1.5 rounded-lg text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-[#ede8df] dark:divide-[#232724]">
+                      {activeGroup.lessons.length === 0 ? (
+                        <p className="p-8 text-center text-sm text-[#6a665f] dark:text-[#9c9890]">
+                          {isSearching
+                            ? "Chưa có bài học nào khớp từ khóa này."
+                            : "Chưa có bài học nào trong mục này."}
+                        </p>
+                      ) : (
+                        activeGroup.lessons.map((lesson, idx) => {
+                          const isSelected = selectedLesson?.id === lesson.id;
+                          const done = progress.completedSuttaIds.includes(lesson.id);
+                          const isDaily = lesson.id === dailyLesson.id;
+                          return (
+                            <button
+                              key={`sheet-${activeGroup.id}-${lesson.id}`}
+                              type="button"
+                              onClick={() => {
+                                setSelectedId(lesson.id);
+                                setOpenGroupId(null);
+                              }}
+                              className={`w-full px-4 py-3 text-left flex items-start justify-between gap-3 transition-colors cursor-pointer ${
+                                isSelected
+                                  ? "bg-[#ede9e0] dark:bg-[#232824]"
+                                  : "active:bg-[#f4f1ea] dark:active:bg-[#1c201d]"
+                              }`}
+                            >
+                              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                                <span
+                                  className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] font-mono tabular-nums ${
+                                    done
+                                      ? "bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4]"
+                                      : "bg-[#f0ece4] dark:bg-[#232724] text-[#6a665f] dark:text-[#9c9890]"
+                                  }`}
+                                >
+                                  {done ? (
+                                    <Check className="w-3 h-3" strokeWidth={2.5} />
+                                  ) : (
+                                    idx + 1
+                                  )}
+                                </span>
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <p className="text-sm font-medium leading-snug text-[#1e1d1a] dark:text-[#ece8e1] line-clamp-1">
+                                    {lesson.title}
+                                  </p>
+                                  <p className="text-[11.5px] text-[#6a665f] dark:text-[#9c9890] truncate">
+                                    <span className="font-mono">{lesson.refCode}</span>
+                                    {" · "}
+                                    {lesson.themeName}
+                                    {isDaily && (
+                                      <span className="text-[#8a6a33] dark:text-[#c9a96e]">
+                                        {" · Hôm nay"}
+                                      </span>
+                                    )}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="text-[11px] font-mono tabular-nums text-[#868178] shrink-0 pt-0.5">
+                                {lesson.durationMinutes}p
+                              </span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </div>,
+                document.body
+              )}
           </div>
 
           {resumeLesson && progress.lastReading && (
@@ -490,8 +620,8 @@ export function HomeView({
         >
           {selectedLesson ? (
             <>
-              <div className="flex-1 overflow-y-auto px-5 sm:px-8 lg:px-10 py-6 sm:py-8">
-                <div className="max-w-[68ch] space-y-6">
+              <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-10 py-5 sm:py-8">
+                <div className="max-w-[68ch] space-y-5 sm:space-y-6">
                   {/* Quiet metadata header */}
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#6a665f] dark:text-[#9c9890]">

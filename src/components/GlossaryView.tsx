@@ -189,7 +189,7 @@ export function GlossaryView({
   }, [allTerms, query, category, sortBy, onlySaved, langPair, savedTermIds, termOrderMap]);
 
   return (
-    <div className="space-y-5 pb-16 pt-5 sm:pt-7">
+    <div className="space-y-5 pb-24 sm:pb-20 pt-5 sm:pt-7">
       <div className="flex items-center justify-between gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <div className="flex items-baseline gap-2 min-w-0">
           <h1 className="font-serif text-[20px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight truncate">

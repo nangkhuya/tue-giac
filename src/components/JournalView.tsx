@@ -27,6 +27,7 @@ import { WEEKEND_REFLECTIONS } from "../data/focusPaths";
 import { SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
 import {
   CustomFlashcard,
+  GlossaryTerm,
   JournalEntry,
   JournalEntryType,
   LessonMarginNote,
@@ -37,9 +38,14 @@ import {
 import { exportProgressJson, formatViTime } from "../utils/storage";
 import { exportJournalMarkdown } from "../utils/exportMarkdown";
 import { normalizeVi } from "../utils/localNotebook";
+import {
+  detectRelatedGlossaryTerms,
+  detectRelatedSuttas,
+} from "../utils/autoLink";
 import { formatSolarLunarHeader, getLunarMilestoneInfo } from "../utils/lunarDate";
 import { FreeWriteModal } from "./FreeWriteModal";
 import { GeminiNotebookPanel } from "./GeminiNotebookPanel";
+import { InteractiveGlossaryText } from "./InteractiveGlossaryText";
 import { MarginNotesSection } from "./MarginNotesSection";
 import { MoodCheckCard } from "./MoodCheckCard";
 import { MonthlyLetterModal } from "./MonthlyLetterModal";
@@ -109,6 +115,10 @@ export function JournalView({
   const [archiveTab, setArchiveTab] = useState<
     "entries" | "margins" | "overview"
   >("entries");
+  const [previewTermEntry, setPreviewTermEntry] = useState<{
+    entryId: string;
+    term: GlossaryTerm;
+  } | null>(null);
 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -449,7 +459,7 @@ export function JournalView({
   };
 
   return (
-    <div className="space-y-5 pt-5 sm:pt-7 pb-20">
+    <div className="space-y-5 pt-5 sm:pt-7 pb-24 sm:pb-20">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <div className="flex items-baseline gap-x-2.5 gap-y-1 min-w-0 flex-wrap">
           <h1 className="font-serif text-[23px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
@@ -1459,12 +1469,30 @@ export function JournalView({
                   const linkedLesson = entry.suttaId
                     ? SUTTA_LESSONS.find((s) => s.id === entry.suttaId)
                     : undefined;
+                  const entryFullText = `${entry.title} ${entry.content} ${
+                    entry.application || ""
+                  } ${entry.refCode || ""}`;
+                  const autoSuttas = detectRelatedSuttas(
+                    entryFullText,
+                    entry.suttaId,
+                    3
+                  );
+                  const isRichNote =
+                    entry.type === "guide" ||
+                    entry.tag === "Sổ tay" ||
+                    entry.tag === "Sổ tay AI";
+                  const autoTerms = isRichNote
+                    ? detectRelatedGlossaryTerms(
+                        `${entry.content} ${entry.application || ""}`,
+                        5
+                      )
+                    : [];
                   const isEditing = editingId === entry.id;
 
                   return (
                     <article
                       key={entry.id}
-                      className="p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-3"
+                      className="p-4 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-3"
                     >
                       {isEditing ? (
                         <div className="space-y-3">
@@ -1650,9 +1678,7 @@ export function JournalView({
                             </div>
                           </div>
 
-                          {entry.type === "guide" ||
-                          entry.tag === "Sổ tay" ||
-                          entry.tag === "Sổ tay AI" ? (
+                          {isRichNote ? (
                             <RichText
                               content={entry.content}
                               className="text-sm text-[#2b2926] dark:text-[#d6d1c9] font-serif"
@@ -1665,9 +1691,13 @@ export function JournalView({
                                   : "text-[#2b2926] dark:text-[#d6d1c9]"
                               }`}
                             >
-                              {entry.type === "quote"
-                                ? `“${entry.content}”`
-                                : entry.content}
+                              <InteractiveGlossaryText
+                                text={
+                                  entry.type === "quote"
+                                    ? `“${entry.content}”`
+                                    : entry.content
+                                }
+                              />
                             </p>
                           )}
 
@@ -1678,18 +1708,90 @@ export function JournalView({
                                   ? "Ghi chú cá nhân: "
                                   : "Thực hành hôm nay: "}
                               </strong>
-                              {entry.application}
+                              <InteractiveGlossaryText text={entry.application} />
                             </p>
                           )}
 
-                          {linkedLesson && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenLesson(linkedLesson)}
-                              className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
-                            >
-                              Mở lại bài kinh {linkedLesson.refCode} →
-                            </button>
+                          {autoTerms.length > 0 && (
+                            <div className="space-y-2 pt-1.5">
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                                <span className="text-[#868178]">Thuật ngữ:</span>
+                                {autoTerms.map((term) => {
+                                  const isOpen =
+                                    previewTermEntry?.entryId === entry.id &&
+                                    previewTermEntry.term.id === term.id;
+                                  return (
+                                    <button
+                                      key={term.id}
+                                      type="button"
+                                      onClick={() =>
+                                        setPreviewTermEntry(
+                                          isOpen ? null : { entryId: entry.id, term }
+                                        )
+                                      }
+                                      className={`underline decoration-dotted underline-offset-4 cursor-pointer transition-colors ${
+                                        isOpen
+                                          ? "font-medium text-[#1f4a3c] dark:text-[#89bda8]"
+                                          : "text-[#8a6a33] dark:text-[#c9a96e] hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
+                                      }`}
+                                    >
+                                      {term.termVi.replace(/\s*\(.*?\)\s*/g, "").trim()}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {previewTermEntry?.entryId === entry.id && (
+                                <div className="p-3 rounded-xl bg-[#f8f3e3] dark:bg-[#242018] border border-[#e4dfd6] dark:border-[#3c3424] text-xs space-y-1">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p className="font-serif font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                                      {previewTermEntry.term.termVi}
+                                      {previewTermEntry.term.pali && (
+                                        <span className="ml-1.5 font-sans italic font-normal text-[#8a6a33] dark:text-[#c9a96e]">
+                                          P: {previewTermEntry.term.pali}
+                                        </span>
+                                      )}
+                                    </p>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPreviewTermEntry(null)}
+                                      aria-label="Đóng giải nghĩa"
+                                      className="p-0.5 text-[#5c5952] cursor-pointer"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                  <p className="text-[#2b2926] dark:text-[#d6d1c9] leading-relaxed">
+                                    {previewTermEntry.term.shortDef}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {(linkedLesson || autoSuttas.length > 0) && (
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 text-xs">
+                              {linkedLesson && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenLesson(linkedLesson)}
+                                  className="font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
+                                >
+                                  Mở lại bài kinh {linkedLesson.refCode} →
+                                </button>
+                              )}
+                              {autoSuttas.map((s) => (
+                                <button
+                                  key={s.id}
+                                  type="button"
+                                  onClick={() => onOpenLesson(s)}
+                                  className="inline-flex items-center gap-1 text-[#8a6a33] dark:text-[#c9a96e] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
+                                >
+                                  <span className="font-mono text-[11px]">{s.refCode}</span>
+                                  <span>·</span>
+                                  <span className="truncate max-w-[180px]">{s.title}</span>
+                                </button>
+                              ))}
+                            </div>
                           )}
                         </>
                       )}

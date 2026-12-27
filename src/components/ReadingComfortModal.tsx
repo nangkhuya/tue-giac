@@ -8,6 +8,7 @@ import {
   ReadingWidth,
   ThemeMode,
 } from "../types/dharma";
+import { PWAInstallButton } from "./PWAInstallButton";
 
 interface ReadingComfortModalProps {
   themeMode: ThemeMode;
@@ -45,7 +46,7 @@ export function ReadingComfortModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
@@ -53,8 +54,12 @@ export function ReadingComfortModal({
         aria-modal="true"
         aria-labelledby="reading-comfort-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-[#faf8f4] dark:bg-[#1b1f1c] border border-[#e4dfd6] dark:border-[#2a2f2b] p-6 sm:p-7 space-y-6 shadow-2xl"
+        className="w-full sm:max-w-md max-h-[88vh] sm:max-h-[90vh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl bg-[#faf8f4] dark:bg-[#1b1f1c] border-t sm:border border-[#e4dfd6] dark:border-[#2a2f2b] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-7 space-y-5 sm:space-y-6 shadow-2xl"
       >
+        <div
+          aria-hidden="true"
+          className="sm:hidden mx-auto w-10 h-1 rounded-full bg-[#d8d1c5] dark:bg-[#3a403b] mb-1"
+        />
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5">
             <h2
@@ -293,11 +298,14 @@ export function ReadingComfortModal({
           </div>
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b]">
+          <div className="min-w-0">
+            <PWAInstallButton />
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+            className="ml-auto px-4 py-2 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer shrink-0"
           >
             Xong
           </button>

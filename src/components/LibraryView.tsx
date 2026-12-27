@@ -379,7 +379,7 @@ export function LibraryView({
   }, [query]);
 
   return (
-    <div className="space-y-5 pb-20 pt-5 sm:pt-7">
+    <div className="space-y-5 pb-24 sm:pb-20 pt-5 sm:pt-7">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <div className="min-w-0">
           <div className="flex items-baseline gap-2.5 flex-wrap">

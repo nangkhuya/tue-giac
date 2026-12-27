@@ -42,7 +42,7 @@ export function ReviewHubView({
   const [tab, setTab] = useState<ReviewTab>("quiz");
 
   return (
-    <div className="pt-5 sm:pt-7 pb-20 space-y-5">
+    <div className="pt-5 sm:pt-7 pb-24 sm:pb-20 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <div className="min-w-0">
           <h1 className="font-serif text-[23px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
