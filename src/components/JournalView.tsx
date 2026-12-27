@@ -472,7 +472,7 @@ export function JournalView({
                 </>
               ) : (
                 <span className="text-[#5c5952] dark:text-[#a8a49c]">
-                  Lưu trên máy này · Đăng nhập Google để đồng bộ Laptop & iPad
+                  Lưu trên máy này · Đăng nhập Google để đồng bộ giữa các thiết bị
                 </span>
               )}
               {syncError && (
