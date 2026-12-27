@@ -6,19 +6,24 @@ import {
   ReadingLeading,
   ReadingPreferences,
   ReadingWidth,
+  ThemeMode,
 } from "../types/dharma";
 
 interface ReadingComfortModalProps {
+  themeMode: ThemeMode;
   prefs: ReadingPreferences;
   fontSize: "normal" | "large";
+  onChangeTheme: (next: ThemeMode) => void;
   onChangePrefs: (next: ReadingPreferences) => void;
   onToggleFontSize: () => void;
   onClose: () => void;
 }
 
 export function ReadingComfortModal({
+  themeMode,
   prefs,
   fontSize,
+  onChangeTheme,
   onChangePrefs,
   onToggleFontSize,
   onClose,
@@ -71,6 +76,49 @@ export function ReadingComfortModal({
         </div>
 
         <div className="space-y-5 text-sm">
+          {/* Theme Mode */}
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] no-justify">
+              Nền giao diện
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["light", "Sáng", "#faf8f4", "#1f4a3c"],
+                  ["fresh", "Tươi mát", "#eaf1f3", "#35614e"],
+                  ["dark", "Tối", "#1d1f1d", "#89bda8"],
+                ] as [ThemeMode, string, string, string][]
+              ).map(([id, label, bg, dot]) => {
+                const active = themeMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChangeTheme(id)}
+                    className={`flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "border-[#1f4a3c] bg-[#f4f7f5] text-[#1f4a3c] dark:border-[#89bda8] dark:bg-[#1a221e] dark:text-[#89bda8]"
+                        : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1]"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/15 inline-flex items-center justify-center"
+                      style={{ backgroundColor: bg }}
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: dot }}
+                      />
+                    </span>
+                    <span className="whitespace-nowrap">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Font Family */}
           <div className="space-y-2">
             <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] no-justify">

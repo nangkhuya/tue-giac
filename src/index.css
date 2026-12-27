@@ -227,6 +227,380 @@
   }
 }
 
+/* ============================================================================
+   FRESH THEME ("Tươi mát")
+   Subtle synthesis of botanical sage-ivory tactile warmth (Mint Mode)
+   and cool sky-mist frosted workspace clarity.
+   Scoped to html.fresh:not(.dark) so Light and Dark modes stay untouched.
+   ============================================================================ */
+html.fresh:not(.dark) {
+  --fresh-canvas: #eaf1f3;
+  --fresh-canvas-mint: #eef5f2;
+  --fresh-surface: #f9fcfb;
+  --fresh-surface-pure: #fcfefe;
+  --fresh-surface-glass: rgba(251, 253, 253, 0.84);
+  --fresh-surface-wash: #e3ecef;
+  --fresh-surface-sage: #e0ece8;
+  --fresh-surface-sage-soft: #eef5f2;
+  --fresh-border: #d2dfe2;
+  --fresh-border-soft: #dfe9eb;
+  --fresh-ink: #162b27;
+  --fresh-ink-soft: #29413d;
+  --fresh-muted: #4b6365;
+  --fresh-meta: #556d6f;
+  --fresh-accent: #35614e;
+  --fresh-accent-hover: #294d3d;
+  --fresh-accent-soft: #2d5645;
+  --fresh-gold: #6e633a;
+  --fresh-shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 10px 28px -18px rgba(22, 54, 46, 0.16),
+    0 1px 2px rgba(22, 54, 46, 0.045);
+  --fresh-shadow-chip:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 3px 10px -4px rgba(22, 54, 46, 0.16),
+    0 1px 2px rgba(22, 54, 46, 0.06);
+  --fresh-shadow-control:
+    inset 0 1px 2px rgba(22, 54, 46, 0.045),
+    0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+html.fresh:not(.dark) body {
+  background-color: var(--fresh-canvas);
+  background-image:
+    radial-gradient(62% 52% at 10% 4%, rgba(220, 238, 231, 0.78) 0%, rgba(220, 238, 231, 0) 68%),
+    radial-gradient(54% 48% at 92% 10%, rgba(214, 230, 242, 0.72) 0%, rgba(214, 230, 242, 0) 70%),
+    radial-gradient(56% 52% at 80% 96%, rgba(217, 235, 226, 0.62) 0%, rgba(217, 235, 226, 0) 72%),
+    linear-gradient(155deg, #f2f7f7 0%, #e9f1f4 50%, #eef5f2 100%);
+  background-attachment: fixed;
+  color: var(--fresh-ink);
+}
+
+/* Primary app canvas & light surfaces */
+html.fresh:not(.dark) .bg-\[\#faf8f4\] {
+  background-color: var(--fresh-canvas);
+}
+
+html.fresh:not(.dark) .bg-\[\#faf8f4\]\/95,
+html.fresh:not(.dark) .bg-\[\#faf8f4\]\/90,
+html.fresh:not(.dark) .bg-\[\#faf8f4\]\/80,
+html.fresh:not(.dark) .bg-\[\#faf8f4\]\/70 {
+  background-color: var(--fresh-surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Root layout stays transparent so the morning mist gradient breathes behind panes */
+html.fresh:not(.dark) #root > div.bg-\[\#faf8f4\] {
+  background-color: transparent;
+}
+
+/* Frosted pearl left rail & floating flyout drawer */
+html.fresh:not(.dark) aside[aria-label="Thanh điều hướng ứng dụng"],
+html.fresh:not(.dark) [role="dialog"][aria-label="Menu điều hướng Tuệ Giác"] {
+  background-color: rgba(251, 253, 253, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: var(--fresh-border);
+  box-shadow: 1px 0 24px -16px rgba(22, 54, 46, 0.14);
+}
+
+/* Frosted mobile top header & bottom navigation bar */
+html.fresh:not(.dark) header,
+html.fresh:not(.dark) nav[aria-label="Điều hướng nhanh"] {
+  background-color: rgba(251, 253, 253, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: var(--fresh-border);
+}
+
+html.fresh:not(.dark) nav[aria-label="Điều hướng nhanh"] {
+  box-shadow: 0 -8px 24px -18px rgba(22, 54, 46, 0.18);
+}
+
+/* Split Home right reading canvas & left queue panel */
+html.fresh:not(.dark) section[aria-label="Danh sách bài học"] {
+  background-color: rgba(242, 247, 247, 0.56);
+  border-color: var(--fresh-border);
+}
+
+html.fresh:not(.dark) section[aria-label="Xem trước nội dung bài học"] {
+  background: linear-gradient(180deg, rgba(252, 254, 254, 0.94) 0%, rgba(245, 250, 248, 0.92) 100%);
+  border-color: var(--fresh-border);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Recessed frosted mist washes */
+html.fresh:not(.dark) .bg-\[\#f4f1ea\],
+html.fresh:not(.dark) .bg-\[\#f4f1ea\]\/80,
+html.fresh:not(.dark) .bg-\[\#f2efe9\],
+html.fresh:not(.dark) .bg-\[\#f2efe9\]\/70,
+html.fresh:not(.dark) .bg-\[\#f2efe9\]\/60,
+html.fresh:not(.dark) .bg-\[\#f2efe9\]\/50,
+html.fresh:not(.dark) .bg-\[\#f2efe9\]\/45,
+html.fresh:not(.dark) .bg-\[\#f7f4ee\],
+html.fresh:not(.dark) .bg-\[\#f7f4ee\]\/60,
+html.fresh:not(.dark) .bg-\[\#f6f3ed\]\/75,
+html.fresh:not(.dark) .bg-\[\#eef2f5\] {
+  background-color: var(--fresh-surface-wash);
+}
+
+html.fresh:not(.dark) .bg-\[\#ede9e0\],
+html.fresh:not(.dark) .bg-\[\#ebe6dc\],
+html.fresh:not(.dark) .bg-\[\#ebe6dc\]\/85,
+html.fresh:not(.dark) .bg-\[\#ebe6dc\]\/80,
+html.fresh:not(.dark) .bg-\[\#ebe6dc\]\/75,
+html.fresh:not(.dark) .bg-\[\#e4dfd6\],
+html.fresh:not(.dark) .bg-\[\#e4dfd6\]\/50,
+html.fresh:not(.dark) .bg-\[\#dfd9ce\] {
+  background-color: #d8e4e6;
+}
+
+/* Sage-mint soft tint panels (highlights, quote cards, selected controls) */
+html.fresh:not(.dark) .bg-\[\#f4f7f5\],
+html.fresh:not(.dark) .bg-\[\#f4f7f5\]\/80,
+html.fresh:not(.dark) .bg-\[\#f1f6f3\] {
+  background-color: var(--fresh-surface-sage);
+}
+
+/* Soft botanical cream-gold callout wash cooled for harmony */
+html.fresh:not(.dark) .bg-\[\#f8f3e3\],
+html.fresh:not(.dark) .bg-\[\#f9f1e1\] {
+  background-color: #f1f3ea;
+}
+
+/* Matte pearl-ivory card surfaces with delicate Mint Mode tactile lift */
+html.fresh:not(.dark) .bg-white,
+html.fresh:not(.dark) .bg-\[\#f0ece4\] {
+  background-color: var(--fresh-surface);
+}
+
+html.fresh:not(.dark) .bg-white\/60 {
+  background-color: rgba(250, 253, 253, 0.68);
+}
+
+html.fresh:not(.dark) .bg-white.rounded-xl,
+html.fresh:not(.dark) .bg-white.rounded-2xl,
+html.fresh:not(.dark) [role="dialog"] {
+  background-color: var(--fresh-surface);
+  box-shadow: var(--fresh-shadow-card);
+}
+
+/* Ensure dialogs & modals keep a clean frosted pearl surface */
+html.fresh:not(.dark) [role="dialog"].bg-\[\#faf8f4\] {
+  background-color: #f6faf9;
+  border-color: var(--fresh-border);
+}
+
+/* Elevated white active tabs / sidebar icon pills */
+html.fresh:not(.dark) aside[aria-label="Thanh điều hướng ứng dụng"] button[aria-current="page"],
+html.fresh:not(.dark) [role="dialog"][aria-label="Menu điều hướng Tuệ Giác"] button[aria-current="page"] {
+  background-color: #ffffff;
+  box-shadow: var(--fresh-shadow-chip);
+}
+
+/* Quote / excerpt card inside preview & reader: serene matte sage-ivory */
+html.fresh:not(.dark) section[aria-label="Xem trước nội dung bài học"] .bg-\[\#faf8f4\] {
+  background-color: var(--fresh-surface-sage-soft);
+  border-color: #d6e4df;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Subtle recessed feel on text inputs */
+html.fresh:not(.dark) input[type="text"],
+html.fresh:not(.dark) input[type="search"],
+html.fresh:not(.dark) textarea {
+  box-shadow: var(--fresh-shadow-control);
+}
+
+/* Borders & hairline dividers (cool eucalyptus-mist) */
+html.fresh:not(.dark) .border-\[\#e4dfd6\],
+html.fresh:not(.dark) .border-\[\#e4dfd6\]\/80,
+html.fresh:not(.dark) .border-\[\#e4dfd6\]\/70,
+html.fresh:not(.dark) .border-\[\#e4dfd6\]\/60,
+html.fresh:not(.dark) .border-\[\#e0dad0\],
+html.fresh:not(.dark) .border-\[\#ded8ce\],
+html.fresh:not(.dark) .border-\[\#eae5dc\],
+html.fresh:not(.dark) .border-\[\#ede8df\],
+html.fresh:not(.dark) .border-\[\#f0ece3\],
+html.fresh:not(.dark) .border-\[\#d8d1c5\],
+html.fresh:not(.dark) .border-\[\#d8d1c4\],
+html.fresh:not(.dark) .border-\[\#d6cfc2\],
+html.fresh:not(.dark) .border-\[\#d6ded8\],
+html.fresh:not(.dark) .border-\[\#dce6df\],
+html.fresh:not(.dark) .border-\[\#e0d3b2\],
+html.fresh:not(.dark) .border-\[\#d6c6a8\] {
+  border-color: var(--fresh-border);
+}
+
+html.fresh:not(.dark) .border-\[\#cfc8bc\],
+html.fresh:not(.dark) .border-\[\#c8c0b3\],
+html.fresh:not(.dark) .border-\[\#b8b1a4\] {
+  border-color: #b9cbd0;
+}
+
+html.fresh:not(.dark) .divide-\[\#e4dfd6\] > :not(:last-child),
+html.fresh:not(.dark) .divide-\[\#e4dfd6\]\/70 > :not(:last-child),
+html.fresh:not(.dark) .divide-\[\#ede8df\] > :not(:last-child) {
+  border-color: var(--fresh-border-soft);
+}
+
+/* Deep pine-slate ink & cool calm muted text (WCAG AA compliant) */
+html.fresh:not(.dark) .text-\[\#1e1d1a\] {
+  color: var(--fresh-ink);
+}
+
+html.fresh:not(.dark) .text-\[\#2b2926\],
+html.fresh:not(.dark) .text-\[\#3a403a\],
+html.fresh:not(.dark) .text-\[\#45423c\],
+html.fresh:not(.dark) .text-\[\#4a4741\] {
+  color: var(--fresh-ink-soft);
+}
+
+html.fresh:not(.dark) .text-\[\#5c5952\],
+html.fresh:not(.dark) .text-\[\#635f57\],
+html.fresh:not(.dark) .text-\[\#6a665f\],
+html.fresh:not(.dark) .text-\[\#6b5b47\] {
+  color: var(--fresh-muted);
+}
+
+html.fresh:not(.dark) .text-\[\#78746d\],
+html.fresh:not(.dark) .text-\[\#7a756c\],
+html.fresh:not(.dark) .text-\[\#868178\] {
+  color: var(--fresh-meta);
+}
+
+html.fresh:not(.dark) .placeholder\:text-\[\#868178\]::placeholder {
+  color: #6b8184;
+}
+
+html.fresh:not(.dark) .text-\[\#d5cec2\],
+html.fresh:not(.dark) .text-\[\#d8d1c5\],
+html.fresh:not(.dark) .text-\[\#cfc8bc\] {
+  color: #b7c8cc;
+}
+
+/* Dark tooltip / charcoal badge becomes deep eucalyptus-slate */
+html.fresh:not(.dark) .bg-\[\#1e1d1a\] {
+  background-color: #162b27;
+}
+
+/* Primary botanical Mint-Mode eucalyptus accent */
+html.fresh:not(.dark) .bg-\[\#1f4a3c\],
+html.fresh:not(.dark) .bg-\[\#2f6b57\] {
+  background-color: var(--fresh-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px -6px rgba(22, 54, 46, 0.35);
+}
+
+html.fresh:not(.dark) .hover\:bg-\[\#183a2f\]:hover {
+  background-color: var(--fresh-accent-hover);
+}
+
+html.fresh:not(.dark) .bg-\[\#1f4a3c\]\/8,
+html.fresh:not(.dark) .bg-\[\#1f4a3c\]\/10 {
+  background-color: rgba(53, 97, 78, 0.1);
+}
+
+html.fresh:not(.dark) .text-\[\#1f4a3c\] {
+  color: var(--fresh-accent);
+}
+
+html.fresh:not(.dark) .text-\[\#1f4a3c\]\/80 {
+  color: rgba(53, 97, 78, 0.85);
+}
+
+html.fresh:not(.dark) .border-\[\#1f4a3c\] {
+  border-color: var(--fresh-accent);
+}
+
+html.fresh:not(.dark) .border-\[\#1f4a3c\]\/50 {
+  border-color: rgba(53, 97, 78, 0.5);
+}
+
+html.fresh:not(.dark) .border-\[\#1f4a3c\]\/40 {
+  border-color: rgba(53, 97, 78, 0.4);
+}
+
+html.fresh:not(.dark) .border-\[\#1f4a3c\]\/35 {
+  border-color: rgba(53, 97, 78, 0.35);
+}
+
+html.fresh:not(.dark) .border-\[\#1f4a3c\]\/30,
+html.fresh:not(.dark) .border-\[\#1f4a3c\]\/25,
+html.fresh:not(.dark) .border-\[\#1f4a3c\]\/20,
+html.fresh:not(.dark) .border-\[\#1f4a3c\]\/15 {
+  border-color: rgba(53, 97, 78, 0.24);
+}
+
+html.fresh:not(.dark) .ring-\[\#1f4a3c\],
+html.fresh:not(.dark) .ring-\[\#1f4a3c\]\/40,
+html.fresh:not(.dark) .ring-\[\#1f4a3c\]\/35 {
+  --tw-ring-color: rgba(53, 97, 78, 0.45);
+}
+
+html.fresh:not(.dark) .fill-\[\#1f4a3c\] {
+  fill: var(--fresh-accent);
+}
+
+html.fresh:not(.dark) .stroke-\[\#1f4a3c\] {
+  stroke: var(--fresh-accent);
+}
+
+/* Harmonized soft driftwood-gold secondary accent (replaces warm bronze) */
+html.fresh:not(.dark) .text-\[\#8a6a33\] {
+  color: var(--fresh-gold);
+}
+
+html.fresh:not(.dark) .bg-\[\#8a6a33\] {
+  background-color: var(--fresh-gold);
+}
+
+html.fresh:not(.dark) .bg-\[\#8a6a33\]\/10 {
+  background-color: rgba(110, 99, 58, 0.11);
+}
+
+html.fresh:not(.dark) .border-\[\#8a6a33\],
+html.fresh:not(.dark) .border-\[\#8a6a33\]\/50,
+html.fresh:not(.dark) .border-\[\#8a6a33\]\/40,
+html.fresh:not(.dark) .border-\[\#8a6a33\]\/30,
+html.fresh:not(.dark) .border-\[\#8a6a33\]\/25 {
+  border-color: rgba(110, 99, 58, 0.32);
+}
+
+/* Hover surface transitions matching sky-mist canvas */
+html.fresh:not(.dark) .hover\:bg-\[\#ebe6dc\]:hover,
+html.fresh:not(.dark) .hover\:bg-\[\#ebe6dc\]\/85:hover,
+html.fresh:not(.dark) .hover\:bg-\[\#ebe6dc\]\/80:hover,
+html.fresh:not(.dark) .hover\:bg-\[\#ebe6dc\]\/75:hover,
+html.fresh:not(.dark) .hover\:bg-\[\#f2efe9\]:hover,
+html.fresh:not(.dark) .hover\:bg-\[\#f0ece4\]:hover,
+html.fresh:not(.dark) .hover\:bg-\[\#f4f1ea\]\/80:hover {
+  background-color: rgba(215, 229, 232, 0.68);
+}
+
+html.fresh:not(.dark) .hover\:text-\[\#1e1d1a\]:hover {
+  color: var(--fresh-ink);
+}
+
+html.fresh:not(.dark) .hover\:text-\[\#1f4a3c\]:hover {
+  color: var(--fresh-accent);
+}
+
+/* Cool mist-sage scrollbar */
+html.fresh:not(.dark) .scroll-thin {
+  scrollbar-color: rgba(53, 97, 78, 0.24) transparent;
+}
+
+html.fresh:not(.dark) .scroll-thin::-webkit-scrollbar-thumb,
+html.fresh:not(.dark) ::-webkit-scrollbar-thumb {
+  background: rgba(53, 97, 78, 0.22);
+}
+
+html.fresh:not(.dark) .scroll-thin::-webkit-scrollbar-thumb:hover,
+html.fresh:not(.dark) ::-webkit-scrollbar-thumb:hover {
+  background: rgba(53, 97, 78, 0.38);
+}
+
 /* Optional calm accent palette overrides (Xanh rừng / Đồng trầm / Mực đen) */
 html[data-accent="bronze"] .bg-\[\#1f4a3c\] {
   background-color: #7d5c28 !important;

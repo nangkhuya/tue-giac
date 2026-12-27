@@ -6,6 +6,7 @@ import {
   Cloud,
   Compass,
   Layers,
+  Leaf,
   Moon,
   NotebookPen,
   PanelLeftClose,
@@ -74,7 +75,12 @@ export function SidebarNav({
 }: SidebarNavProps) {
   const [flyoutOpen, setFlyoutOpen] = useState(false);
 
-  const themeLabel = themeMode === "dark" ? "Nền tối" : "Nền sáng";
+  const themeLabel =
+    themeMode === "dark"
+      ? "Nền tối"
+      : themeMode === "fresh"
+      ? "Tươi mát"
+      : "Nền sáng";
 
   const getCount = (id: ActiveTab): string | null => {
     if (id === "home") return `${completedCount}/${SUTTA_LESSONS.length}`;
@@ -104,7 +110,8 @@ export function SidebarNav({
     setFlyoutOpen(false);
   };
 
-  const ThemeIcon = themeMode === "dark" ? Moon : Sun;
+  const ThemeIcon =
+    themeMode === "dark" ? Moon : themeMode === "fresh" ? Leaf : Sun;
 
   return (
     <>
@@ -215,7 +222,11 @@ export function SidebarNav({
             onClick={onCycleTheme}
             title={`Đổi nền (${themeLabel})`}
             aria-label={`Đổi màu nền (${themeLabel})`}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/85 dark:hover:bg-[#222623] transition-colors cursor-pointer"
+            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+              themeMode === "fresh"
+                ? "bg-[#e0ece8] text-[#35614e]"
+                : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/85 dark:hover:bg-[#222623]"
+            }`}
           >
             <ThemeIcon className="w-4 h-4" />
           </button>
@@ -378,7 +389,11 @@ export function SidebarNav({
                 onClick={onCycleTheme}
                 title={`Đổi nền: ${themeLabel}`}
                 aria-label={`Đổi nền (${themeLabel})`}
-                className="h-8 w-8 shrink-0 rounded-md inline-flex items-center justify-center text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/80 dark:hover:bg-[#232724] cursor-pointer"
+                className={`h-8 w-8 shrink-0 rounded-md inline-flex items-center justify-center cursor-pointer transition-colors ${
+                  themeMode === "fresh"
+                    ? "bg-[#e0ece8] text-[#35614e]"
+                    : "text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#ebe6dc]/80 dark:hover:bg-[#232724]"
+                }`}
               >
                 <ThemeIcon className="w-3.5 h-3.5" />
               </button>

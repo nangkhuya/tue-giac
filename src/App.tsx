@@ -85,6 +85,7 @@ export default function App() {
   const [syncError, setSyncError] = useState<string | null>(null);
 
   const cloudInitializedRef = useRef(false);
+  const freshCloudRejectedRef = useRef(false);
   const progressRef = useRef(progress);
   progressRef.current = progress;
 
@@ -131,7 +132,7 @@ export default function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [activeLesson]);
 
-  // Apply light / dark theme class cleanly (supports OS dark mode)
+  // Apply light / fresh / dark theme class cleanly (supports OS dark mode)
   useEffect(() => {
     const mediaQuery =
       typeof window !== "undefined" && window.matchMedia
@@ -140,14 +141,23 @@ export default function App() {
 
     const applyTheme = () => {
       const root = document.documentElement;
-      root.classList.remove("dark", "sepia");
+      root.classList.remove("dark", "sepia", "fresh");
 
+      let resolvedMetaColor = "#1f4a3c";
       if (progress.readingPrefs?.autoSystemDark && mediaQuery?.matches) {
         root.classList.add("dark");
-        return;
-      }
-      if (progress.themeMode === "dark") {
+        resolvedMetaColor = "#1d1f1d";
+      } else if (progress.themeMode === "dark") {
         root.classList.add("dark");
+        resolvedMetaColor = "#1d1f1d";
+      } else if (progress.themeMode === "fresh") {
+        root.classList.add("fresh");
+        resolvedMetaColor = "#eaf1f3";
+      }
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute("content", resolvedMetaColor);
       }
     };
 
@@ -181,6 +191,7 @@ export default function App() {
       setAuthReady(true);
       if (!currentUser) {
         cloudInitializedRef.current = false;
+        freshCloudRejectedRef.current = false;
         setSyncStatus("local");
         setSyncError(null);
       }
@@ -244,7 +255,21 @@ export default function App() {
               Math.min(100, Math.round(local.lastReading.scrollPct))
             );
           }
-          await setDoc(userDocRef, initialDoc);
+          try {
+            await setDoc(userDocRef, initialDoc);
+          } catch (error) {
+            const msg = error instanceof Error ? error.message : String(error);
+            if (
+              local.themeMode === "fresh" &&
+              (msg.includes("permission-denied") || msg.includes("insufficient permissions"))
+            ) {
+              // Remote Firestore rules may not yet include 'fresh'; keep 'fresh' locally and bootstrap cleanly.
+              freshCloudRejectedRef.current = true;
+              await setDoc(userDocRef, { ...initialDoc, themeMode: "light" });
+            } else {
+              throw error;
+            }
+          }
         }
 
         cloudInitializedRef.current = true;
@@ -262,7 +287,14 @@ export default function App() {
                   ? d.selectedLevel
                   : "beginner",
               fontSize: d.fontSize === "large" ? "large" : "normal",
-              themeMode: d.themeMode === "dark" ? "dark" : "light",
+              themeMode:
+                d.themeMode === "dark"
+                  ? "dark"
+                  : d.themeMode === "fresh"
+                  ? "fresh"
+                  : freshCloudRejectedRef.current && prev.themeMode === "fresh"
+                  ? "fresh"
+                  : "light",
               completedSuttaIds: Array.isArray(d.completedSuttaIds)
                 ? d.completedSuttaIds
                 : prev.completedSuttaIds,
@@ -579,6 +611,16 @@ export default function App() {
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (
+        fields.themeMode === "fresh" &&
+        Object.keys(fields).length === 1 &&
+        (msg.includes("permission-denied") || msg.includes("insufficient permissions"))
+      ) {
+        // Keep 'fresh' locally when remote rules haven't been updated yet.
+        freshCloudRejectedRef.current = true;
+        return;
+      }
       setSyncStatus("error");
       handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
     }
@@ -659,10 +701,22 @@ export default function App() {
     void pushPrefsUpdate({ selectedLevel: level });
   };
 
-  const handleCycleTheme = () => {
-    const next: ThemeMode = progress.themeMode === "dark" ? "light" : "dark";
+  const handleChangeTheme = (next: ThemeMode) => {
+    if (next !== "fresh") {
+      freshCloudRejectedRef.current = false;
+    }
     setProgress((prev) => ({ ...prev, themeMode: next }));
     void pushPrefsUpdate({ themeMode: next });
+  };
+
+  const handleCycleTheme = () => {
+    const next: ThemeMode =
+      progress.themeMode === "light"
+        ? "fresh"
+        : progress.themeMode === "fresh"
+        ? "dark"
+        : "light";
+    handleChangeTheme(next);
   };
 
   const handleToggleFontSize = () => {
@@ -1563,8 +1617,10 @@ export default function App() {
 
       {showComfort && (
         <ReadingComfortModal
+          themeMode={progress.themeMode}
           prefs={progress.readingPrefs}
           fontSize={progress.fontSize}
+          onChangeTheme={handleChangeTheme}
           onChangePrefs={handleChangeReadingPrefs}
           onToggleFontSize={handleToggleFontSize}
           onClose={() => setShowComfort(false)}

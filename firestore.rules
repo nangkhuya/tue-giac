@@ -61,7 +61,7 @@ service cloud.firestore {
         && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
         && data.selectedLevel in ['beginner', 'intermediate', 'advanced']
         && data.fontSize in ['normal', 'large']
-        && data.themeMode in ['light', 'sepia', 'dark']
+        && data.themeMode in ['light', 'sepia', 'fresh', 'dark']
         && isValidStringArray(data.completedSuttaIds, 100)
         && isValidStringArray(data.savedTermIds, 200)
         && isValidStringArray(data.flashcardMasteredIds, 200)

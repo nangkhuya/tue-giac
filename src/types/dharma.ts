@@ -124,7 +124,7 @@ export interface QuizAttempt {
   reviewedTopics: string[];
 }
 
-export type ThemeMode = "light" | "dark";
+export type ThemeMode = "light" | "fresh" | "dark";
 
 export interface PaliNote {
   term: string;
