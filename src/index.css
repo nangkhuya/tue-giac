@@ -232,6 +232,50 @@
 }
 
 /* ============================================================================
+   LIGHT & FRESH SEMANTIC CONTRAST TUNING
+   Makes section labels, headings, and semantic accents (#1f4a3c, #8b4531,
+   #8a6a33, #8b2635, #4a5a6a) clearly distinguishable from body ink — matching
+   the readability of Dark mode — while staying WCAG AA compliant (>= 4.5:1).
+   Scoped to html:not(.dark) so Dark mode remains completely untouched.
+   ============================================================================ */
+html:not(.dark):not([data-accent="bronze"]):not([data-accent="ink"]) .text-\[\#1f4a3c\],
+html:not(.dark):not([data-accent="bronze"]):not([data-accent="ink"]) .hover\:text-\[\#1f4a3c\]:hover {
+  color: #1c7056;
+}
+
+html:not(.dark) .text-\[\#8b4531\],
+html:not(.dark) .hover\:text-\[\#8b4531\]:hover {
+  color: #b54328;
+}
+
+html:not(.dark) .text-\[\#9c4c38\],
+html:not(.dark) .hover\:text-\[\#9c4c38\]:hover {
+  color: #b84a2f;
+}
+
+html:not(.dark) .text-\[\#8a6a33\],
+html:not(.dark) .hover\:text-\[\#8a6a33\]:hover {
+  color: #8f6216;
+}
+
+html:not(.dark) .text-\[\#8b2635\],
+html:not(.dark) .hover\:text-\[\#8b2635\]:hover {
+  color: #a6293d;
+}
+
+html:not(.dark) .text-\[\#4a5a6a\] {
+  color: #345b7d;
+}
+
+html:not(.dark) .text-\[\#868178\] {
+  color: #6b665d;
+}
+
+html:not(.dark) .text-\[\#1e1d1a\] {
+  color: #171614;
+}
+
+/* ============================================================================
    FRESH THEME ("Tươi mát")
    Subtle synthesis of botanical sage-ivory tactile warmth (Mint Mode)
    and cool sky-mist frosted workspace clarity.
@@ -248,14 +292,14 @@ html.fresh:not(.dark) {
   --fresh-surface-sage-soft: #eef5f2;
   --fresh-border: #d2dfe2;
   --fresh-border-soft: #dfe9eb;
-  --fresh-ink: #162b27;
-  --fresh-ink-soft: #29413d;
-  --fresh-muted: #4b6365;
-  --fresh-meta: #556d6f;
-  --fresh-accent: #35614e;
-  --fresh-accent-hover: #294d3d;
-  --fresh-accent-soft: #2d5645;
-  --fresh-gold: #6e633a;
+  --fresh-ink: #102320;
+  --fresh-ink-soft: #243c38;
+  --fresh-muted: #466064;
+  --fresh-meta: #526a6d;
+  --fresh-accent: #1d7358;
+  --fresh-accent-hover: #175c46;
+  --fresh-accent-soft: #1a684f;
+  --fresh-gold: #8f6216;
   --fresh-shadow-card:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
     0 10px 28px -18px rgba(22, 54, 46, 0.16),
@@ -502,15 +546,15 @@ html.fresh:not(.dark) .hover\:bg-\[\#183a2f\]:hover {
 
 html.fresh:not(.dark) .bg-\[\#1f4a3c\]\/8,
 html.fresh:not(.dark) .bg-\[\#1f4a3c\]\/10 {
-  background-color: rgba(53, 97, 78, 0.1);
+  background-color: rgba(29, 115, 88, 0.1);
 }
 
-html.fresh:not(.dark) .text-\[\#1f4a3c\] {
+html.fresh:not(.dark):not([data-accent="bronze"]):not([data-accent="ink"]) .text-\[\#1f4a3c\] {
   color: var(--fresh-accent);
 }
 
-html.fresh:not(.dark) .text-\[\#1f4a3c\]\/80 {
-  color: rgba(53, 97, 78, 0.85);
+html.fresh:not(.dark):not([data-accent="bronze"]):not([data-accent="ink"]) .text-\[\#1f4a3c\]\/80 {
+  color: rgba(29, 115, 88, 0.85);
 }
 
 html.fresh:not(.dark) .border-\[\#1f4a3c\] {
@@ -518,28 +562,28 @@ html.fresh:not(.dark) .border-\[\#1f4a3c\] {
 }
 
 html.fresh:not(.dark) .border-\[\#1f4a3c\]\/50 {
-  border-color: rgba(53, 97, 78, 0.5);
+  border-color: rgba(29, 115, 88, 0.5);
 }
 
 html.fresh:not(.dark) .border-\[\#1f4a3c\]\/40 {
-  border-color: rgba(53, 97, 78, 0.4);
+  border-color: rgba(29, 115, 88, 0.4);
 }
 
 html.fresh:not(.dark) .border-\[\#1f4a3c\]\/35 {
-  border-color: rgba(53, 97, 78, 0.35);
+  border-color: rgba(29, 115, 88, 0.35);
 }
 
 html.fresh:not(.dark) .border-\[\#1f4a3c\]\/30,
 html.fresh:not(.dark) .border-\[\#1f4a3c\]\/25,
 html.fresh:not(.dark) .border-\[\#1f4a3c\]\/20,
 html.fresh:not(.dark) .border-\[\#1f4a3c\]\/15 {
-  border-color: rgba(53, 97, 78, 0.24);
+  border-color: rgba(29, 115, 88, 0.24);
 }
 
 html.fresh:not(.dark) .ring-\[\#1f4a3c\],
 html.fresh:not(.dark) .ring-\[\#1f4a3c\]\/40,
 html.fresh:not(.dark) .ring-\[\#1f4a3c\]\/35 {
-  --tw-ring-color: rgba(53, 97, 78, 0.45);
+  --tw-ring-color: rgba(29, 115, 88, 0.45);
 }
 
 html.fresh:not(.dark) .fill-\[\#1f4a3c\] {
@@ -550,7 +594,7 @@ html.fresh:not(.dark) .stroke-\[\#1f4a3c\] {
   stroke: var(--fresh-accent);
 }
 
-/* Harmonized soft driftwood-gold secondary accent (replaces warm bronze) */
+/* Harmonized clear amber-gold secondary accent (matches Dark mode readability) */
 html.fresh:not(.dark) .text-\[\#8a6a33\] {
   color: var(--fresh-gold);
 }
@@ -560,7 +604,7 @@ html.fresh:not(.dark) .bg-\[\#8a6a33\] {
 }
 
 html.fresh:not(.dark) .bg-\[\#8a6a33\]\/10 {
-  background-color: rgba(110, 99, 58, 0.11);
+  background-color: rgba(143, 98, 22, 0.11);
 }
 
 html.fresh:not(.dark) .border-\[\#8a6a33\],
@@ -568,7 +612,7 @@ html.fresh:not(.dark) .border-\[\#8a6a33\]\/50,
 html.fresh:not(.dark) .border-\[\#8a6a33\]\/40,
 html.fresh:not(.dark) .border-\[\#8a6a33\]\/30,
 html.fresh:not(.dark) .border-\[\#8a6a33\]\/25 {
-  border-color: rgba(110, 99, 58, 0.32);
+  border-color: rgba(143, 98, 22, 0.34);
 }
 
 /* Hover surface transitions matching sky-mist canvas */
@@ -586,23 +630,23 @@ html.fresh:not(.dark) .hover\:text-\[\#1e1d1a\]:hover {
   color: var(--fresh-ink);
 }
 
-html.fresh:not(.dark) .hover\:text-\[\#1f4a3c\]:hover {
+html.fresh:not(.dark):not([data-accent="bronze"]):not([data-accent="ink"]) .hover\:text-\[\#1f4a3c\]:hover {
   color: var(--fresh-accent);
 }
 
 /* Cool mist-sage scrollbar */
 html.fresh:not(.dark) .scroll-thin {
-  scrollbar-color: rgba(53, 97, 78, 0.24) transparent;
+  scrollbar-color: rgba(29, 115, 88, 0.24) transparent;
 }
 
 html.fresh:not(.dark) .scroll-thin::-webkit-scrollbar-thumb,
 html.fresh:not(.dark) ::-webkit-scrollbar-thumb {
-  background: rgba(53, 97, 78, 0.22);
+  background: rgba(29, 115, 88, 0.22);
 }
 
 html.fresh:not(.dark) .scroll-thin::-webkit-scrollbar-thumb:hover,
 html.fresh:not(.dark) ::-webkit-scrollbar-thumb:hover {
-  background: rgba(53, 97, 78, 0.38);
+  background: rgba(29, 115, 88, 0.38);
 }
 
 /* Optional calm accent palette overrides (Xanh rừng / Đồng trầm / Mực đen) */
