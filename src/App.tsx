@@ -17,7 +17,6 @@ import {
 import { Header } from "./components/Header";
 import { SidebarNav } from "./components/SidebarNav";
 import { BottomNav } from "./components/BottomNav";
-import { Footer } from "./components/Footer";
 import { HomeView } from "./components/HomeView";
 import { LibraryView } from "./components/LibraryView";
 import { SuttaReader } from "./components/SuttaReader";
@@ -1544,6 +1543,7 @@ export default function App() {
             activeTab={activeTab}
             onNavigate={handleNavigate}
             onOpenSearch={() => setShowSearch(true)}
+            onOpenComfort={() => setShowComfort(true)}
           />
         </>
       )}
@@ -1706,14 +1706,6 @@ export default function App() {
           />
         )}
         </main>
-
-        {!hideChrome && (
-          <Footer
-            onOpenComfort={() => setShowComfort(true)}
-            onOpenSearch={() => setShowSearch(true)}
-            onNavigate={handleNavigate}
-          />
-        )}
       </div>
 
       {showComfort && (

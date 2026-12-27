@@ -1,10 +1,11 @@
-import { Search } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { ActiveTab } from "../types/dharma";
 
 interface HeaderProps {
   activeTab: ActiveTab;
   onNavigate: (tab: ActiveTab) => void;
   onOpenSearch?: () => void;
+  onOpenComfort?: () => void;
 }
 
 const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
@@ -15,7 +16,12 @@ const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
   { id: "journal", label: "Sổ tay" },
 ];
 
-export function Header({ activeTab, onNavigate, onOpenSearch }: HeaderProps) {
+export function Header({
+  activeTab,
+  onNavigate,
+  onOpenSearch,
+  onOpenComfort,
+}: HeaderProps) {
   return (
     <header className="md:hidden sticky top-0 z-40 bg-[#faf8f4]/95 dark:bg-[#161816]/95 backdrop-blur-sm border-b border-[#e4dfd6] dark:border-[#2a2f2b]">
       <div className="max-w-[1160px] mx-auto px-4 sm:px-8 lg:px-10 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
@@ -55,14 +61,14 @@ export function Header({ activeTab, onNavigate, onOpenSearch }: HeaderProps) {
           })}
         </nav>
 
-        {/* Zone 3: Quick search (mobile) + primary 1:1 action */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Zone 3: Quick search (mobile) + primary 1:1 action + reading comfort icon */}
+        <div className="flex items-center gap-1.5 shrink-0">
           {onOpenSearch && (
             <button
               type="button"
               onClick={onOpenSearch}
               aria-label="Tìm nhanh"
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
             >
               <Search className="w-[18px] h-[18px]" />
             </button>
@@ -79,6 +85,17 @@ export function Header({ activeTab, onNavigate, onOpenSearch }: HeaderProps) {
           >
             Học 1:1
           </button>
+          {onOpenComfort && (
+            <button
+              type="button"
+              onClick={onOpenComfort}
+              aria-label="Trang đọc"
+              title="Trang đọc"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg text-[#5c5952] dark:text-[#a8a49c] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+            >
+              <SlidersHorizontal className="w-[18px] h-[18px]" />
+            </button>
+          )}
         </div>
       </div>
     </header>
