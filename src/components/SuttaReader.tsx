@@ -1405,39 +1405,54 @@ export function SuttaReader({
                         className={`prose-reading text-[#2b2926] dark:text-[#dbd6ce] ${bodySizeClass}`}
                       >
                         <InteractiveGlossaryText text={para} termIds={lesson.termIds} />
+                        <span className="inline-flex items-center gap-1 ml-2 align-middle no-justify">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleHighlight(key, para)}
+                            title={
+                              quoteSavedKey === key
+                                ? "Đã lưu vào Sổ tay"
+                                : isHighlighted
+                                ? "Bỏ tô sáng câu này"
+                                : "Tô sáng câu này"
+                            }
+                            aria-label={
+                              quoteSavedKey === key
+                                ? "Đã lưu vào Sổ tay"
+                                : isHighlighted
+                                ? "Bỏ tô sáng câu này"
+                                : "Tô sáng câu này"
+                            }
+                            aria-pressed={isHighlighted}
+                            className={`p-1 rounded transition-colors cursor-pointer ${
+                              isHighlighted
+                                ? "text-[#8a6a33] dark:text-[#c9a96e]"
+                                : "text-[#868178]/75 dark:text-[#9c9890]/75 hover:text-[#8a6a33] dark:hover:text-[#c9a96e]"
+                            }`}
+                          >
+                            <Highlighter className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              isEditing ? setEditingParaKey(null) : openParaNote(key)
+                            }
+                            title={savedParaNote ? "Sửa ghi chú đoạn" : "Ghi chú lề"}
+                            aria-label={
+                              savedParaNote ? "Sửa ghi chú đoạn" : "Ghi chú lề"
+                            }
+                            aria-expanded={isEditing}
+                            className={`p-1 rounded transition-colors cursor-pointer ${
+                              savedParaNote || isEditing
+                                ? "text-[#1f4a3c] dark:text-[#89bda8]"
+                                : "text-[#868178]/75 dark:text-[#9c9890]/75 hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
+                            }`}
+                          >
+                            <MessageSquarePlus className="w-3.5 h-3.5" />
+                          </button>
+                        </span>
                       </p>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#868178] dark:text-[#9c9890]">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleHighlight(key, para)}
-                          className={`inline-flex items-center gap-1 hover:text-[#8a6a33] dark:hover:text-[#c9a96e] cursor-pointer ${
-                            isHighlighted ? "text-[#8a6a33] dark:text-[#c9a96e] font-medium" : ""
-                          }`}
-                        >
-                          <Highlighter className="w-3 h-3" />
-                          <span>
-                            {quoteSavedKey === key
-                              ? "Đã lưu vào Sổ tay"
-                              : isHighlighted
-                              ? "Đã tô sáng"
-                              : "Tô sáng câu này"}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            isEditing ? setEditingParaKey(null) : openParaNote(key)
-                          }
-                          className="inline-flex items-center gap-1 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
-                        >
-                          <MessageSquarePlus className="w-3 h-3" />
-                          <span>
-                            {savedParaNote ? "Sửa ghi chú đoạn" : "Ghi chú lề"}
-                          </span>
-                        </button>
-                      </div>
                     </div>
 
                     {savedParaNote && !isEditing && (

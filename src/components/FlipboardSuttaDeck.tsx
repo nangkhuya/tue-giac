@@ -196,13 +196,13 @@ export function FlipboardSuttaDeck({
             </div>
           </div>
 
-          {/* Magazine Spread Content */}
-          <div className="grid grid-cols-1 md:grid-cols-12 min-h-[360px] sm:min-h-[410px]">
+          {/* Magazine Spread Content (fixed height across all lessons) */}
+          <div className="grid grid-cols-1 md:grid-cols-12 h-[540px] sm:h-[560px] md:h-[430px] overflow-hidden">
             {/* Visual / Cover Column */}
-            <div className="md:col-span-5 relative overflow-hidden bg-[#f2efe9] dark:bg-[#161917] flex flex-col justify-between">
+            <div className="md:col-span-5 relative h-[180px] sm:h-[200px] md:h-full overflow-hidden bg-[#f2efe9] dark:bg-[#161917] flex flex-col justify-between shrink-0">
               {themeImage ? (
                 <>
-                  <div className="aspect-[16/9] md:aspect-auto md:absolute md:inset-0">
+                  <div className="absolute inset-0">
                     <SafeImage
                       src={themeImage}
                       alt={lesson.themeName}
@@ -210,35 +210,35 @@ export function FlipboardSuttaDeck({
                     />
                     <div
                       aria-hidden="true"
-                      className="hidden md:block absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent"
+                      className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
                     />
                   </div>
-                  <div className="relative p-4 sm:p-6 md:mt-auto md:text-[#faf8f4] bg-[#f2efe9]/95 md:bg-transparent dark:bg-[#1b1f1c] md:dark:bg-transparent space-y-1.5">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a6a33] md:text-[#e8d5ae] no-justify">
+                  <div className="relative mt-auto p-4 sm:p-6 space-y-1">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#f0ddb4] no-justify truncate">
                       {lesson.themeName}
                     </p>
-                    <p className="font-serif italic text-[13px] leading-relaxed text-[#2b2926] dark:text-[#d6d1c7] md:text-[#faf8f4]/95 line-clamp-3">
+                    <p className="font-serif italic text-[13px] leading-snug text-white/95 line-clamp-2 no-justify">
                       {lesson.collection}
                     </p>
                   </div>
                 </>
               ) : (
-                <div className="flex-1 p-6 sm:p-8 flex flex-col justify-between bg-[#f4f7f5] dark:bg-[#18201c]">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                <div className="h-full p-5 sm:p-7 flex flex-col justify-between bg-[#f4f7f5] dark:bg-[#18201c]">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a6a33] dark:text-[#c9a96e] no-justify truncate">
                     {lesson.themeName}
                   </p>
-                  <div className="py-6 space-y-2">
+                  <div className="space-y-1.5 min-w-0">
                     <p
                       aria-hidden="true"
-                      className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-[#1f4a3c]/18 dark:text-[#89bda8]/20 leading-none select-none no-justify"
+                      className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#1f4a3c]/18 dark:text-[#89bda8]/20 leading-none select-none truncate no-justify"
                     >
                       {lesson.refCode}
                     </p>
-                    <p className="font-serif italic text-lg sm:text-xl text-[#1f4a3c] dark:text-[#89bda8] leading-snug no-justify">
+                    <p className="font-serif italic text-base sm:text-lg lg:text-xl text-[#1f4a3c] dark:text-[#89bda8] leading-snug line-clamp-2 no-justify">
                       {lesson.paliTitle}
                     </p>
                   </div>
-                  <p className="text-xs italic text-[#5c5952] dark:text-[#a8a49c] border-t border-[#1f4a3c]/15 pt-3 no-justify">
+                  <p className="text-xs italic text-[#5c5952] dark:text-[#a8a49c] border-t border-[#1f4a3c]/15 pt-2.5 truncate no-justify">
                     {lesson.collection}
                   </p>
                 </div>
@@ -246,35 +246,35 @@ export function FlipboardSuttaDeck({
             </div>
 
             {/* Editorial Text Column */}
-            <div className="md:col-span-7 p-5 sm:p-7 lg:p-9 flex flex-col justify-between gap-5">
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <h2 className="font-serif text-2xl sm:text-[28px] lg:text-[32px] leading-[1.2] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+            <div className="md:col-span-7 h-[360px] sm:h-[360px] md:h-full min-h-0 p-5 sm:p-6 lg:p-8 flex flex-col justify-between gap-3 overflow-hidden">
+              <div className="space-y-3 min-h-0 overflow-hidden">
+                <div className="space-y-1">
+                  <h2 className="font-serif text-xl sm:text-[26px] lg:text-[28px] leading-[1.2] font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
                     <button
                       type="button"
                       onClick={() => onOpenLesson(lesson)}
-                      className="text-left hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
+                      className="text-left line-clamp-2 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
                     >
                       {lesson.title}
                     </button>
                   </h2>
-                  <p className="text-xs sm:text-[13px] italic text-[#6a665f] dark:text-[#9c9890] no-justify">
+                  <p className="text-xs sm:text-[13px] italic text-[#6a665f] dark:text-[#9c9890] truncate no-justify">
                     {lesson.paliTitle}
                   </p>
                 </div>
 
                 {/* Magazine Pull-Quote */}
-                <blockquote className="pl-4 border-l-2 border-[#8a6a33]/65 dark:border-[#c9a96e]/65 font-serif italic text-[15px] sm:text-[16px] leading-[1.65] text-[#2b2926] dark:text-[#dfd9ce] line-clamp-4">
+                <blockquote className="pl-3.5 border-l-2 border-[#8a6a33]/65 dark:border-[#c9a96e]/65 font-serif italic text-[14px] sm:text-[15.5px] leading-[1.58] text-[#2b2926] dark:text-[#dfd9ce] line-clamp-3 md:line-clamp-4">
                   “{lesson.excerptVi}”
                 </blockquote>
 
-                <p className="text-[13.5px] sm:text-sm leading-[1.65] text-[#5c5952] dark:text-[#b4b0a8] line-clamp-3">
+                <p className="text-[13px] sm:text-[13.5px] leading-[1.58] text-[#5c5952] dark:text-[#b4b0a8] line-clamp-2 md:line-clamp-3">
                   {lesson.summary}
                 </p>
               </div>
 
               {/* Single-line Magazine Footer Actions */}
-              <div className="pt-4 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex items-center justify-between gap-3">
+              <div className="mt-auto shrink-0 pt-3.5 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1">
                   {onToggleFavoritePodcast && (
                     <button
