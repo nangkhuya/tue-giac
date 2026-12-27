@@ -966,8 +966,8 @@ export function JournalView({
                             value={editApplication}
                             onChange={(e) => setEditApplication(e.target.value)}
                             maxLength={600}
-                            placeholder="Thực hành hôm nay..."
-                            aria-label="Sửa phần thực hành"
+                            placeholder={entry.type === "quote" ? "Ghi chú cá nhân..." : "Thực hành hôm nay..."}
+                            aria-label={entry.type === "quote" ? "Sửa ghi chú cá nhân" : "Sửa phần thực hành"}
                             className="w-full min-h-[40px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] text-sm text-[#1e1d1a] dark:text-[#ece8e1]"
                           />
                           <div className="flex items-center justify-end gap-2">
@@ -1073,7 +1073,9 @@ export function JournalView({
                           {entry.application && (
                             <p className="text-sm text-[#1f4a3c] dark:text-[#89bda8] pt-2 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b]">
                               <strong className="font-medium">
-                                Thực hành hôm nay:{" "}
+                                {entry.type === "quote"
+                                  ? "Ghi chú cá nhân: "
+                                  : "Thực hành hôm nay: "}
                               </strong>
                               {entry.application}
                             </p>

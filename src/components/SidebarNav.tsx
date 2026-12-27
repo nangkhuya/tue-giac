@@ -23,6 +23,7 @@ interface SidebarNavProps {
   activeTab: ActiveTab;
   completedCount: number;
   savedTermCount: number;
+  customTermCount?: number;
   journalCount: number;
   themeMode: ThemeMode;
   fontSize: "normal" | "large";
@@ -56,6 +57,7 @@ export function SidebarNav({
   activeTab,
   completedCount,
   savedTermCount,
+  customTermCount = 0,
   journalCount,
   userEmail,
   syncStatus,
@@ -72,7 +74,7 @@ export function SidebarNav({
   const getCount = (id: ActiveTab): string | null => {
     if (id === "home") return `${completedCount}/${SUTTA_LESSONS.length}`;
     if (id === "library") return String(SUTTA_LESSONS.length);
-    if (id === "glossary") return String(GLOSSARY_TERMS.length);
+    if (id === "glossary") return String(GLOSSARY_TERMS.length + customTermCount);
     if (id === "quiz" && savedTermCount > 0) return String(savedTermCount);
     if (id === "journal" && journalCount > 0) return String(journalCount);
     return null;

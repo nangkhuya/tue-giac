@@ -1,5 +1,6 @@
 import {
   CustomFlashcard,
+  GlossaryTerm,
   GuideSession,
   JournalEntry,
   LessonMarginNote,
@@ -37,6 +38,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
   lastReading: null,
   readingPrefs: DEFAULT_READING_PREFS,
   favoritePodcastIds: [],
+  customTerms: [],
   fontSize: "normal",
   themeMode: "light",
 };
@@ -192,6 +194,9 @@ export function loadProgress(): UserProgress {
       favoritePodcastIds: Array.isArray(parsed.favoritePodcastIds)
         ? parsed.favoritePodcastIds.filter((x): x is string => typeof x === "string")
         : [],
+      customTerms: Array.isArray(parsed.customTerms)
+        ? parsed.customTerms.filter(isValidGlossaryTerm)
+        : [],
       fontSize: parsed.fontSize === "large" ? "large" : "normal",
       themeMode: safeTheme,
     };
@@ -206,6 +211,18 @@ export function saveProgress(progress: UserProgress): void {
   } catch {
     // Ignore storage quota or private browsing errors
   }
+}
+
+function isValidGlossaryTerm(val: unknown): val is GlossaryTerm {
+  if (!val || typeof val !== "object") return false;
+  const t = val as Record<string, unknown>;
+  return (
+    typeof t.id === "string" &&
+    typeof t.termVi === "string" &&
+    t.termVi.trim().length > 0 &&
+    typeof t.category === "string" &&
+    typeof t.shortDef === "string"
+  );
 }
 
 function isValidJournalEntry(val: unknown): val is JournalEntry {

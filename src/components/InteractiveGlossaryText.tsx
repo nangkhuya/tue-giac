@@ -88,6 +88,7 @@ export function InteractiveGlossaryText({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              if (window.getSelection()?.toString().trim()) return;
               setActiveTerm((prev) =>
                 prev?.id === seg.term?.id ? null : seg.term ?? null
               );

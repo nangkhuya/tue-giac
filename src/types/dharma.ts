@@ -74,6 +74,8 @@ export interface GlossaryTerm {
   dailyExample: string;
   commonMisconception: string;
   relatedSuttaIds: string[];
+  isCustom?: boolean;
+  createdAt?: string;
 }
 
 export type QuizScope = "weekly" | "monthly" | "topic";
@@ -221,6 +223,7 @@ export interface UserProgress {
   lastReading: ReadingResume | null;
   readingPrefs: ReadingPreferences;
   favoritePodcastIds: string[];
+  customTerms: GlossaryTerm[];
   fontSize: "normal" | "large";
   themeMode: ThemeMode;
 }

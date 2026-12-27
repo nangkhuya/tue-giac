@@ -5,15 +5,18 @@ import {
   Bookmark,
   ChevronDown,
   RotateCcw,
+  Trash2,
   X,
 } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { SUTTA_LESSONS } from "../data/suttas";
-import { SuttaLesson } from "../types/dharma";
+import { GlossaryTerm, SuttaLesson } from "../types/dharma";
 
 interface GlossaryViewProps {
   savedTermIds: string[];
+  customTerms?: GlossaryTerm[];
   onToggleSaveTerm: (termId: string) => void;
+  onDeleteCustomTerm?: (termId: string) => void;
   onOpenLesson: (lesson: SuttaLesson) => void;
   externalQuery?: string;
   onClearExternalQuery?: () => void;
@@ -27,7 +30,9 @@ const GLOSSARY_ORDER_MAP = new Map<string, number>(
 
 export function GlossaryView({
   savedTermIds,
+  customTerms = [],
   onToggleSaveTerm,
+  onDeleteCustomTerm,
   onOpenLesson,
   externalQuery = "",
   onClearExternalQuery,
@@ -43,6 +48,24 @@ export function GlossaryView({
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
+  const allTerms = useMemo(
+    () => [...customTerms, ...GLOSSARY_TERMS],
+    [customTerms]
+  );
+
+  const totalSavedCount = useMemo(
+    () => savedTermIds.length + customTerms.length,
+    [savedTermIds.length, customTerms.length]
+  );
+
+  const termOrderMap = useMemo(() => {
+    const map = new Map<string, number>(GLOSSARY_ORDER_MAP);
+    customTerms.forEach((t, idx) => {
+      map.set(t.id, GLOSSARY_TERMS.length + (customTerms.length - idx));
+    });
+    return map;
+  }, [customTerms]);
+
   const toggleExpand = (id: string) => {
     setExpandedIds((cur) =>
       cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
@@ -50,16 +73,18 @@ export function GlossaryView({
   };
 
   const categories = useMemo(
-    () => Array.from(new Set(GLOSSARY_TERMS.map((t) => t.category))),
-    []
+    () => Array.from(new Set(allTerms.map((t) => t.category))),
+    [allTerms]
   );
 
   const savedPaliTerms = useMemo(
     () =>
-      GLOSSARY_TERMS.filter(
-        (term) => savedTermIds.includes(term.id) && Boolean(term.pali)
+      allTerms.filter(
+        (term) =>
+          (Boolean(term.isCustom) || savedTermIds.includes(term.id)) &&
+          Boolean(term.pali)
       ),
-    [savedTermIds]
+    [allTerms, savedTermIds]
   );
 
   const toggleReveal = (id: string) => {
@@ -70,8 +95,9 @@ export function GlossaryView({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = GLOSSARY_TERMS.filter((term) => {
-      if (onlySaved && !savedTermIds.includes(term.id)) return false;
+    const list = allTerms.filter((term) => {
+      const isSaved = Boolean(term.isCustom) || savedTermIds.includes(term.id);
+      if (onlySaved && !isSaved) return false;
       if (onlyPali && !term.pali) return false;
       if (category !== "all" && term.category !== category) return false;
       if (!q) return true;
@@ -96,19 +122,13 @@ export function GlossaryView({
             sensitivity: "base",
           });
         case "newest":
-          return (
-            (GLOSSARY_ORDER_MAP.get(b.id) ?? 0) -
-            (GLOSSARY_ORDER_MAP.get(a.id) ?? 0)
-          );
+          return (termOrderMap.get(b.id) ?? 0) - (termOrderMap.get(a.id) ?? 0);
         case "oldest":
         default:
-          return (
-            (GLOSSARY_ORDER_MAP.get(a.id) ?? 0) -
-            (GLOSSARY_ORDER_MAP.get(b.id) ?? 0)
-          );
+          return (termOrderMap.get(a.id) ?? 0) - (termOrderMap.get(b.id) ?? 0);
       }
     });
-  }, [query, category, sortBy, onlySaved, onlyPali, savedTermIds]);
+  }, [allTerms, query, category, sortBy, onlySaved, onlyPali, savedTermIds, termOrderMap]);
 
   return (
     <div className="space-y-5 pb-16 pt-5 sm:pt-7">
@@ -118,7 +138,7 @@ export function GlossaryView({
             Từ điển Phật học
           </h1>
           <span className="font-mono text-xs tabular-nums text-[#868178]">
-            {filtered.length}/{GLOSSARY_TERMS.length}
+            {filtered.length}/{allTerms.length}
           </span>
         </div>
 
@@ -203,11 +223,19 @@ export function GlossaryView({
                         </span>
                         <button
                           type="button"
-                          onClick={() => onToggleSaveTerm(term.id)}
-                          aria-label="Bỏ lưu từ này"
+                          onClick={() =>
+                            term.isCustom
+                              ? onDeleteCustomTerm?.(term.id)
+                              : onToggleSaveTerm(term.id)
+                          }
+                          aria-label={term.isCustom ? "Xóa từ tự thêm" : "Bỏ lưu từ này"}
                           className="p-1 text-[#8a6a33] dark:text-[#c9a96e] cursor-pointer"
                         >
-                          <Bookmark className="w-4 h-4" fill="currentColor" />
+                          {term.isCustom ? (
+                            <Trash2 className="w-4 h-4" />
+                          ) : (
+                            <Bookmark className="w-4 h-4" fill="currentColor" />
+                          )}
                         </button>
                       </div>
                       {term.hanViet && (
@@ -317,7 +345,7 @@ export function GlossaryView({
                 className="w-3.5 h-3.5"
                 fill={onlySaved ? "currentColor" : "none"}
               />
-              <span className="tabular-nums">Đã lưu ({savedTermIds.length})</span>
+              <span className="tabular-nums">Đã lưu ({totalSavedCount})</span>
             </button>
           </div>
         </div>
@@ -394,7 +422,7 @@ export function GlossaryView({
               }`}
             >
             {filtered.map((term) => {
-              const isSaved = savedTermIds.includes(term.id);
+              const isSaved = Boolean(term.isCustom) || savedTermIds.includes(term.id);
               const isOpen = expandedIds.includes(term.id);
               const relatedLessons = term.relatedSuttaIds
                 .map((id) => SUTTA_LESSONS.find((s) => s.id === id))
@@ -423,6 +451,11 @@ export function GlossaryView({
                             {term.pali}
                           </span>
                         )}
+                        {term.isCustom && (
+                          <span className="text-[11px] font-medium text-[#8b2635] dark:text-[#e07b87]">
+                            Tự thêm
+                          </span>
+                        )}
                       </div>
                       <span className="hidden sm:inline text-xs text-[#8a6a33] dark:text-[#c9a96e] shrink-0">
                         {term.category}
@@ -430,24 +463,39 @@ export function GlossaryView({
                     </button>
 
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleSaveTerm(term.id);
-                        }}
-                        aria-label={isSaved ? "Bỏ lưu thuật ngữ" : "Lưu thuật ngữ"}
-                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                          isSaved
-                            ? "text-[#8a6a33] dark:text-[#c9a96e] bg-[#f2efe9] dark:bg-[#232724]"
-                            : "text-[#868178] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
-                        }`}
-                      >
-                        <Bookmark
-                          className="w-4 h-4"
-                          fill={isSaved ? "currentColor" : "none"}
-                        />
-                      </button>
+                      {term.isCustom ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteCustomTerm?.(term.id);
+                          }}
+                          title="Xóa từ tự thêm"
+                          aria-label={`Xóa thuật ngữ ${term.termVi}`}
+                          className="p-1.5 rounded-lg text-[#868178] hover:text-[#8b4531] dark:hover:text-[#d88f7a] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleSaveTerm(term.id);
+                          }}
+                          aria-label={isSaved ? "Bỏ lưu thuật ngữ" : "Lưu thuật ngữ"}
+                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            isSaved
+                              ? "text-[#8a6a33] dark:text-[#c9a96e] bg-[#f2efe9] dark:bg-[#232724]"
+                              : "text-[#868178] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+                          }`}
+                        >
+                          <Bookmark
+                            className="w-4 h-4"
+                            fill={isSaved ? "currentColor" : "none"}
+                          />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => toggleExpand(term.id)}
@@ -485,19 +533,25 @@ export function GlossaryView({
                       <p className="text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] leading-relaxed max-w-[68ch]">
                         {term.shortDef}
                       </p>
-                      <p className="text-sm text-[#5c5952] dark:text-[#b4b0a8] leading-relaxed max-w-[68ch]">
-                        {term.plainExplanation}
-                      </p>
-                      <p className="text-sm text-[#2b2926] dark:text-[#d6d1c9] leading-relaxed max-w-[68ch]">
-                        <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                          Ví dụ:{" "}
-                        </span>
-                        {term.dailyExample}
-                      </p>
-                      <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] leading-relaxed max-w-[68ch]">
-                        <span className="font-medium">Tránh nhầm: </span>
-                        {term.commonMisconception}
-                      </p>
+                      {term.plainExplanation && term.plainExplanation !== term.shortDef && (
+                        <p className="text-sm text-[#5c5952] dark:text-[#b4b0a8] leading-relaxed max-w-[68ch]">
+                          {term.plainExplanation}
+                        </p>
+                      )}
+                      {term.dailyExample && (
+                        <p className="text-sm text-[#2b2926] dark:text-[#d6d1c9] leading-relaxed max-w-[68ch]">
+                          <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                            Ví dụ:{" "}
+                          </span>
+                          {term.dailyExample}
+                        </p>
+                      )}
+                      {term.commonMisconception && (
+                        <p className="text-xs text-[#8b4531] dark:text-[#d88f7a] leading-relaxed max-w-[68ch]">
+                          <span className="font-medium">Tránh nhầm: </span>
+                          {term.commonMisconception}
+                        </p>
+                      )}
 
                       {relatedLessons.length > 0 && (
                         <div className="pt-3 border-t border-[#e4dfd6]/70 dark:border-[#2a2f2b] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">

@@ -26,6 +26,7 @@ import { GlossaryView } from "./components/GlossaryView";
 import { ReviewHubView } from "./components/ReviewHubView";
 import { JournalView } from "./components/JournalView";
 import { GlobalSearchModal } from "./components/GlobalSearchModal";
+import { GlobalSelectionAnnotator } from "./components/GlobalSelectionAnnotator";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import { PodcastPlayerBar } from "./components/PodcastPlayerBar";
 import { MeditationBellModal } from "./components/MeditationBellModal";
@@ -44,6 +45,7 @@ import {
 import {
   ActiveTab,
   CustomFlashcard,
+  GlossaryTerm,
   GuideSession,
   GuideSessionMessage,
   JournalEntry,
@@ -961,6 +963,48 @@ export default function App() {
     void pushJournalCreate(newEntry);
   };
 
+  const handleSaveSelectionNote = (payload: {
+    title: string;
+    content: string;
+    note: string;
+    tag?: string;
+    suttaId?: string;
+    refCode?: string;
+  }) => {
+    const trimmedContent = payload.content.trim();
+    if (!trimmedContent) return;
+    const newEntry: JournalEntry = {
+      id: `quote-sel-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      date: new Date().toISOString(),
+      type: "quote",
+      title: payload.title.trim().slice(0, 200) || "Ghi chú cá nhân",
+      content: trimmedContent.slice(0, 8000),
+      application: payload.note.trim() ? payload.note.trim().slice(0, 600) : undefined,
+      tag: payload.tag?.trim() ? payload.tag.trim().slice(0, 60) : undefined,
+      suttaId: payload.suttaId,
+      refCode: payload.refCode,
+    };
+    setProgress((prev) => ({
+      ...prev,
+      journalEntries: [newEntry, ...prev.journalEntries],
+    }));
+    void pushJournalCreate(newEntry);
+  };
+
+  const handleAddCustomTerm = (term: GlossaryTerm) => {
+    setProgress((prev) => ({
+      ...prev,
+      customTerms: [term, ...(prev.customTerms || [])].slice(0, 200),
+    }));
+  };
+
+  const handleDeleteCustomTerm = (termId: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      customTerms: (prev.customTerms || []).filter((t) => t.id !== termId),
+    }));
+  };
+
   const handleSaveLessonNote = async (
     lessonId: string,
     nextNote: LessonMarginNote
@@ -1328,6 +1372,15 @@ export default function App() {
         )
       : [];
 
+    const existingCustomTermIds = new Set(
+      (prev.customTerms || []).map((t) => t.id)
+    );
+    const newCustomTerms = Array.isArray(incoming.customTerms)
+      ? incoming.customTerms.filter(
+          (t) => t?.id && t.termVi && !existingCustomTermIds.has(t.id)
+        )
+      : [];
+
     const existingMoodKeys = new Set(prev.moodLogs.map((m) => m.dateKey));
     const newMoods = Array.isArray(incoming.moodLogs)
       ? incoming.moodLogs.filter(
@@ -1391,6 +1444,7 @@ export default function App() {
       readingPrefs: nextReadingPrefs,
       journalEntries: [...newEntries, ...prev.journalEntries],
       customCards: [...newCards, ...prev.customCards].slice(0, 80),
+      customTerms: [...newCustomTerms, ...(prev.customTerms || [])].slice(0, 200),
       moodLogs: [...newMoods, ...prev.moodLogs]
         .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
         .slice(0, 60),
@@ -1464,6 +1518,7 @@ export default function App() {
             activeTab={activeTab}
             completedCount={progress.completedSuttaIds.length}
             savedTermCount={progress.savedTermIds.length}
+            customTermCount={(progress.customTerms || []).length}
             journalCount={progress.journalEntries.length}
             themeMode={progress.themeMode}
             fontSize={progress.fontSize}
@@ -1589,7 +1644,9 @@ export default function App() {
         ) : activeTab === "glossary" ? (
           <GlossaryView
             savedTermIds={progress.savedTermIds}
+            customTerms={progress.customTerms || []}
             onToggleSaveTerm={handleToggleSaveTerm}
+            onDeleteCustomTerm={handleDeleteCustomTerm}
             onOpenLesson={handleOpenLesson}
             externalQuery={pageSearchQueries.glossary || ""}
             onClearExternalQuery={() =>
@@ -1712,6 +1769,18 @@ export default function App() {
           onNavigate={handleNavigate}
         />
       )}
+
+      <GlobalSelectionAnnotator
+        activeTab={activeTab}
+        activeLesson={activeLesson}
+        savedTermIds={progress.savedTermIds}
+        customTerms={progress.customTerms || []}
+        hasBottomChrome={!hideChrome}
+        onSaveJournalNote={handleSaveSelectionNote}
+        onToggleSaveTerm={handleToggleSaveTerm}
+        onAddCustomTerm={handleAddCustomTerm}
+        onNavigate={handleNavigate}
+      />
 
       <OfflineIndicator />
     </div>
