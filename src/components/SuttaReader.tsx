@@ -1119,7 +1119,7 @@ export function SuttaReader({
                       “{hanPali.paliViText}”
                     </blockquote>
                     {hanPali.paliOriginalHint && (
-                      <p className="font-serif italic text-xs text-[#5c5952] dark:text-[#9c9890] leading-relaxed pt-1 no-justify">
+                      <p className="font-serif italic text-xs text-[#5c5952] dark:text-[#9c9890] leading-relaxed pt-1">
                         {hanPali.paliOriginalHint}
                       </p>
                     )}
@@ -1144,7 +1144,7 @@ export function SuttaReader({
                       “{hanPali.hanViText}”
                     </blockquote>
                     {hanPali.hanOriginalHint && (
-                      <p className="text-xs text-[#5c5952] dark:text-[#9c9890] leading-relaxed pt-1 tracking-[0.02em] no-justify">
+                      <p className="text-xs text-[#5c5952] dark:text-[#9c9890] leading-relaxed pt-1 tracking-[0.02em]">
                         {hanPali.hanOriginalHint}
                       </p>
                     )}
@@ -1174,7 +1174,7 @@ export function SuttaReader({
                           <span className="sm:col-span-3 font-serif italic text-[#1f4a3c] dark:text-[#89bda8]">
                             {diff.paliTerm}
                           </span>
-                          <span className="sm:col-span-6 text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                          <span className="sm:col-span-6 text-[#5c5952] dark:text-[#a8a49c] text-justify">
                             {diff.note}
                           </span>
                         </div>
@@ -1184,7 +1184,7 @@ export function SuttaReader({
                 )}
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 text-[11px] text-[#5c5952] dark:text-[#a8a49c]">
-                  <p className="italic leading-relaxed no-justify">
+                  <p className="italic leading-relaxed">
                     {hanPali.comparisonNote}{" "}
                     <span className="opacity-80">
                       (Lược dịch đối chiếu phục vụ học tập.)
@@ -1705,7 +1705,7 @@ export function SuttaReader({
                                 style={{ width: `${axis.pct}%` }}
                               />
                             </div>
-                            <p className="text-[11px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                            <p className="text-[11px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
                               {axis.note}
                             </p>
                           </div>
@@ -1744,7 +1744,7 @@ export function SuttaReader({
                                   {src.edition}
                                 </span>
                               </div>
-                              <p className="text-[11px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                              <p className="text-[11px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
                                 {src.note}
                               </p>
                             </div>
@@ -1776,19 +1776,19 @@ export function SuttaReader({
                         <dt className="font-semibold text-[#1f4a3c] dark:text-[#89bda8] sm:w-32 shrink-0">
                           Nguyên văn kinh:
                         </dt>
-                        <dd className="no-justify">{academicMeta.layers.canonical}</dd>
+                        <dd>{academicMeta.layers.canonical}</dd>
                       </div>
                       <div className="flex flex-col sm:flex-row sm:gap-2">
                         <dt className="font-semibold text-[#8a6a33] dark:text-[#c9a96e] sm:w-32 shrink-0">
                           Học thuật / chú giải:
                         </dt>
-                        <dd className="no-justify">{academicMeta.layers.scholarlyNote}</dd>
+                        <dd>{academicMeta.layers.scholarlyNote}</dd>
                       </div>
                       <div className="flex flex-col sm:flex-row sm:gap-2">
                         <dt className="font-semibold text-[#45423c] dark:text-[#d6d1c7] sm:w-32 shrink-0">
                           Biên soạn ứng dụng:
                         </dt>
-                        <dd className="no-justify">{academicMeta.layers.adaptation}</dd>
+                        <dd>{academicMeta.layers.adaptation}</dd>
                       </div>
                     </dl>
                   </div>

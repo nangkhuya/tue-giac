@@ -113,9 +113,20 @@
     letter-spacing: -0.01em;
   }
 
-  /* Keep UI paragraphs naturally left-aligned; justify strictly on .prose-reading long-form prose */
-  blockquote {
-    text-align: left;
+  /* Justify all body paragraphs, list items, blockquotes, and descriptions on every device */
+  main p,
+  main article p,
+  [role="dialog"] p,
+  main ul li,
+  main ol li,
+  [role="dialog"] ul li,
+  [role="dialog"] ol li,
+  blockquote,
+  dd,
+  .prose-reading {
+    text-align: justify;
+    text-justify: inter-word;
+    overflow-wrap: break-word;
   }
 
   /* Restore intentional center/right alignment inherited from container elements */
@@ -130,6 +141,11 @@
   main .text-right li {
     text-align: right;
   }
+
+  main p.truncate,
+  [role="dialog"] p.truncate {
+    text-align: left;
+  }
 }
 
 .no-ornament::before {
@@ -138,18 +154,6 @@
 
 .no-justify {
   text-align: left !important;
-}
-
-@media (max-width: 639px) {
-  main p,
-  main article p,
-  [role="dialog"] p,
-  main ul li,
-  main ol li,
-  blockquote,
-  .prose-reading {
-    text-align: left !important;
-  }
 }
 
 @media print {
@@ -218,11 +222,11 @@
   max-width: 68ch;
   text-align: justify;
   text-justify: inter-word;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 639px) {
   .prose-reading {
-    text-align: left;
     line-height: 1.78;
   }
 }
