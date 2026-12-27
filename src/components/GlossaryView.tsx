@@ -190,21 +190,21 @@ export function GlossaryView({
 
   return (
     <div className="space-y-5 pb-16 pt-5 sm:pt-7">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-        <div className="flex items-baseline gap-2.5 min-w-0">
-          <h1 className="font-serif text-[23px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
+      <div className="flex items-center justify-between gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h1 className="font-serif text-[20px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight truncate">
             Từ điển Phật học
           </h1>
-          <span className="font-mono text-xs tabular-nums text-[#868178]">
+          <span className="font-mono text-xs tabular-nums text-[#868178] shrink-0">
             {filtered.length}/{allTerms.length}
           </span>
         </div>
 
-        <div className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start sm:self-auto shrink-0">
+        <div className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] shrink-0">
           <button
             type="button"
             onClick={() => setViewMode("dictionary")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               viewMode === "dictionary"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
@@ -216,13 +216,14 @@ export function GlossaryView({
             type="button"
             onClick={() => setViewMode("pali-deck")}
             title="Ôn nhẹ các từ Pāli đã lưu theo dạng thẻ lật"
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               viewMode === "pali-deck"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
             }`}
           >
-            Thẻ Pāli ({savedPaliTerms.length})
+            <span className="sm:hidden">Pāli ({savedPaliTerms.length})</span>
+            <span className="hidden sm:inline">Thẻ Pāli ({savedPaliTerms.length})</span>
           </button>
         </div>
       </div>
@@ -341,7 +342,7 @@ export function GlossaryView({
       {/* Controls */}
       <div className="space-y-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-start gap-2 shrink-0 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-start gap-2 w-full sm:w-auto">
             <SearchableSelect
               ariaLabel="Lọc theo nhóm thuật ngữ"
               value={category}
@@ -349,7 +350,7 @@ export function GlossaryView({
               clearValue="all"
               placeholder="Tất cả nhóm"
               activeTone={category !== "all" ? "forest" : "neutral"}
-              className="w-full sm:w-52"
+              className="col-span-2 sm:w-52"
               options={[
                 { value: "all", label: "Tất cả nhóm" },
                 ...categories.map((cat) => ({ value: cat, label: cat })),
@@ -364,7 +365,7 @@ export function GlossaryView({
               showClear={false}
               leftIcon={<ArrowUpDown className="w-3.5 h-3.5" />}
               activeTone={sortBy !== "oldest" ? "gold" : "neutral"}
-              className="w-40"
+              className="w-full sm:w-40"
               options={[
                 { value: "oldest", label: "Cũ nhất trước" },
                 { value: "newest", label: "Mới nhất trước" },
@@ -380,14 +381,14 @@ export function GlossaryView({
               searchable={false}
               showClear={false}
               activeTone={langPair !== "all" ? "forest" : "neutral"}
-              className="w-40"
+              className="w-full sm:w-40"
               options={LANG_PAIR_OPTIONS}
             />
 
             <button
               type="button"
               onClick={() => setOnlySaved((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 onlySaved
                   ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
                   : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"

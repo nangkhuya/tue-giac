@@ -624,35 +624,44 @@ export function HomeView({
               </div>
 
               {/* Sticky Clipboard-style action bar at bottom of preview pane */}
-              <div className="shrink-0 px-5 sm:px-8 lg:px-10 py-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/90 dark:bg-[#161816]/90 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="shrink-0 px-4 sm:px-8 lg:px-10 py-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/90 dark:bg-[#161816]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => onOpenLesson(selectedLesson)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <span>
-                      {progress.completedSuttaIds.includes(selectedLesson.id)
-                        ? "Đọc lại bài đầy đủ"
-                        : "Đọc bài đầy đủ"}
+                      {progress.completedSuttaIds.includes(selectedLesson.id) ? (
+                        <>
+                          <span className="sm:hidden">Đọc lại bài</span>
+                          <span className="hidden sm:inline">Đọc lại bài đầy đủ</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="sm:hidden">Đọc bài</span>
+                          <span className="hidden sm:inline">Đọc bài đầy đủ</span>
+                        </>
+                      )}
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => void handleCopyExcerpt(selectedLesson)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#ded8ce] dark:border-[#303631] bg-white dark:bg-[#1c1f1c] text-xs font-medium text-[#2b2926] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors whitespace-nowrap cursor-pointer"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#ded8ce] dark:border-[#303631] bg-white dark:bg-[#1c1f1c] text-xs font-medium text-[#2b2926] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {copiedId === selectedLesson.id ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                        <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
                         <span>Đã sao chép</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Sao chép trích dẫn</span>
+                        <Copy className="w-3.5 h-3.5 shrink-0" />
+                        <span className="sm:hidden">Sao chép</span>
+                        <span className="hidden sm:inline">Sao chép trích dẫn</span>
                       </>
                     )}
                   </button>

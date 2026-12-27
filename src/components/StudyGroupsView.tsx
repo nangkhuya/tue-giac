@@ -898,7 +898,7 @@ export function StudyGroupsView({
                   className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]">
+                    <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto no-scrollbar">
                       {(
                         [
                           ["note", "Cảm nhận"],
@@ -910,7 +910,7 @@ export function StudyGroupsView({
                           key={k}
                           type="button"
                           onClick={() => setPostKind(k)}
-                          className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                          className={`px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                             postKind === k
                               ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                               : "text-[#5c5952] dark:text-[#a8a49c]"

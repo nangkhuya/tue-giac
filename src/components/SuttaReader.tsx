@@ -486,24 +486,24 @@ export function SuttaReader({
       )}
 
       {/* Top reader utility bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-4">
+      <div className="flex items-center justify-between gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <button
           type="button"
           onClick={() => {
             if (focusMode) onToggleFocusMode();
             onBack();
           }}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#5c5952] dark:text-[#b4b0a8] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5c5952] dark:text-[#b4b0a8] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 shrink-0" />
           <span>Quay lại</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onToggleFocusMode}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               focusMode
                 ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
                 : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
@@ -511,13 +511,15 @@ export function SuttaReader({
           >
             {focusMode ? (
               <>
-                <Minimize2 className="w-3.5 h-3.5" />
-                <span>Thoát đọc tập trung</span>
+                <Minimize2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden">Thoát</span>
+                <span className="hidden sm:inline">Thoát đọc tập trung</span>
               </>
             ) : (
               <>
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span>Đọc tập trung</span>
+                <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden">Tập trung</span>
+                <span className="hidden sm:inline">Đọc tập trung</span>
               </>
             )}
           </button>
@@ -530,7 +532,7 @@ export function SuttaReader({
                   `Thầy ơi, con đang học bài "${lesson.title}" (${lesson.refCode}). Thầy có thể giảng sâu hơn hoặc lấy thêm ví dụ đời sống giúp con dễ nhớ không ạ?`
                 )
               }
-              className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] hover:bg-[#183a2f] dark:hover:bg-[#3a7f68] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] hover:bg-[#183a2f] dark:hover:bg-[#3a7f68] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Hỏi Thầy
             </button>
@@ -719,7 +721,7 @@ export function SuttaReader({
           {/* 1. Concise Summary */}
           <section
             id="sec-summary"
-            className="scroll-mt-24 p-5 sm:p-7 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-2.5"
+            className="scroll-mt-24 p-4 sm:p-7 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-2.5"
           >
             <h2 className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
               Tóm tắt cốt lõi
@@ -744,41 +746,41 @@ export function SuttaReader({
             }`}
           >
             <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890] no-justify">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-[#5c5952] dark:text-[#9c9890] no-justify min-w-0 truncate">
                   {lesson.excerptLabel}
                 </p>
-                <div className="flex items-center gap-3.5 text-xs">
+                <div className="flex items-center gap-3 text-xs shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowQuoteCard(true)}
-                    className="inline-flex items-center gap-1.5 font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1 font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer whitespace-nowrap"
                   >
-                    <ImageIcon className="w-3.5 h-3.5" />
+                    <ImageIcon className="w-3.5 h-3.5 shrink-0" />
                     <span>Thẻ ảnh</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleToggleHighlight("excerpt", lesson.excerptVi)}
-                    className="inline-flex items-center gap-1.5 font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1 font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
                   >
-                    <Highlighter className="w-3.5 h-3.5" />
+                    <Highlighter className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       {quoteSavedKey === "excerpt"
-                        ? "Đã lưu trích dẫn"
+                        ? "Đã lưu"
                         : lessonNote.highlights.includes("excerpt")
                         ? "Đã tô sáng"
-                        : "Tô sáng & lưu"}
+                        : "Tô sáng"}
                     </span>
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 max-w-full">
                 <div
                   role="tablist"
                   aria-label="Chế độ hiển thị đoạn kinh"
-                  className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
+                  className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto no-scrollbar"
                 >
                   <button
                     type="button"
@@ -1247,7 +1249,7 @@ export function SuttaReader({
             <h2 className="font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               Giải thích ý nghĩa & Bài giảng dễ hiểu
             </h2>
-            <div className="space-y-6 pt-1">
+            <div className="space-y-1.5 pt-0.5">
               {lesson.teacherExplanation.map((para, idx) => {
                 const key = `p-${idx}`;
                 const isHighlighted = lessonNote.highlights.includes(key);
@@ -1255,9 +1257,9 @@ export function SuttaReader({
                 const isEditing = editingParaKey === key;
 
                 return (
-                  <div key={key} className="space-y-2.5">
+                  <div key={key} className="space-y-1.5">
                     <div
-                      className={`rounded-lg px-3 py-2 -mx-3 transition-colors ${
+                      className={`rounded-lg px-2.5 sm:px-3 py-1 -mx-2.5 sm:-mx-3 transition-colors ${
                         isHighlighted
                           ? "bg-[#f8f3e3] dark:bg-[#272318]"
                           : "hover:bg-[#f2efe9]/45 dark:hover:bg-[#1f2320]/45"
@@ -1392,7 +1394,7 @@ export function SuttaReader({
               {lesson.misconceptions.map((item, idx) => (
                 <div
                   key={idx}
-                  className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] grid grid-cols-1 md:grid-cols-2 gap-6"
+                  className="p-4 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6"
                 >
                   <div className="space-y-2">
                     <p className="text-xs font-medium text-[#8b4531] dark:text-[#d88f7a]">
@@ -1433,7 +1435,7 @@ export function SuttaReader({
             return (
               <section
                 id="sec-practice"
-                className="scroll-mt-24 p-5 sm:p-6 rounded-xl border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-[#f4f7f5] dark:bg-[#1a221e] space-y-3.5"
+                className="scroll-mt-24 p-4 sm:p-6 rounded-xl border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-[#f4f7f5] dark:bg-[#1a221e] space-y-3.5"
               >
                 {/* Header row: label + duration + live step counter */}
                 <div className="space-y-2">
@@ -1582,61 +1584,79 @@ export function SuttaReader({
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setPracticeNoteOpen((o) => !o)}
                         aria-expanded={practiceNoteOpen}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-white/75 dark:bg-[#161816]/70 hover:bg-white dark:hover:bg-[#1f2622] text-xs font-medium text-[#1f4a3c] dark:text-[#a8d0be] transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-white/75 dark:bg-[#161816]/70 hover:bg-white dark:hover:bg-[#1f2622] text-xs font-medium text-[#1f4a3c] dark:text-[#a8d0be] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <PenLine className="w-3.5 h-3.5" />
+                        <PenLine className="w-3.5 h-3.5 shrink-0" />
                         <span>
-                          {practiceNoteOpen
-                            ? "Thu gọn ghi chép"
-                            : hasDraft
-                            ? "Tiếp tục ghi chép"
-                            : "Ghi chép cảm nhận"}
+                          {practiceNoteOpen ? (
+                            <>
+                              <span className="sm:hidden">Thu gọn</span>
+                              <span className="hidden sm:inline">Thu gọn ghi chép</span>
+                            </>
+                          ) : hasDraft ? (
+                            <>
+                              <span className="sm:hidden">Viết tiếp</span>
+                              <span className="hidden sm:inline">Tiếp tục ghi chép</span>
+                            </>
+                          ) : (
+                            "Ghi chép cảm nhận"
+                          )}
                         </span>
                         <ChevronDown
-                          className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 ${
+                          className={`w-3.5 h-3.5 opacity-70 shrink-0 transition-transform duration-200 ${
                             practiceNoteOpen ? "rotate-180" : ""
                           }`}
                         />
                       </button>
 
-                      {savedNotice && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                          <span>Đã lưu vào Sổ tay.</span>
-                          {onOpenJournal && (
-                            <button
-                              type="button"
-                              onClick={onOpenJournal}
-                              className="underline underline-offset-2 hover:opacity-80 cursor-pointer"
-                            >
-                              Mở Sổ tay →
-                            </button>
+                      <button
+                        type="button"
+                        onClick={handleSave}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                        <span>
+                          {isCompleted ? (
+                            hasDraft || practiceNoteOpen ? (
+                              <>
+                                <span className="sm:hidden">Lưu ghi chép</span>
+                                <span className="hidden sm:inline">Lưu thêm vào Sổ tay</span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="sm:hidden">Ghi nhận lại</span>
+                                <span className="hidden sm:inline">Ghi nhận lần thực tập</span>
+                              </>
+                            )
+                          ) : hasDraft || practiceNoteOpen ? (
+                            "Hoàn thành & Lưu"
+                          ) : (
+                            "Hoàn thành"
                           )}
                         </span>
-                      )}
+                      </button>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handleSave}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer shrink-0"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>
-                        {isCompleted
-                          ? hasDraft || practiceNoteOpen
-                            ? "Lưu thêm vào Sổ tay"
-                            : "Ghi nhận lần thực tập"
-                          : hasDraft || practiceNoteOpen
-                          ? "Hoàn thành & Lưu"
-                          : "Hoàn thành"}
-                      </span>
-                    </button>
+                    {savedNotice && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                        <span>Đã lưu vào Sổ tay.</span>
+                        {onOpenJournal && (
+                          <button
+                            type="button"
+                            onClick={onOpenJournal}
+                            className="underline underline-offset-2 hover:opacity-80 cursor-pointer whitespace-nowrap"
+                          >
+                            Mở Sổ tay →
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </section>
@@ -1681,15 +1701,15 @@ export function SuttaReader({
                   className="px-5 sm:px-7 pb-6 pt-1 space-y-5 border-t border-[#e4dfd6] dark:border-[#2e322e]"
                 >
                   <div className="space-y-3 pt-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-[11px] font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#5c5952] dark:text-[#a8a49c] min-w-0 truncate">
                         Ước lượng đồng thuận học thuật
                       </span>
 
                       <button
                         type="button"
                         onClick={handleCopyCitation}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1c1e1c] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >
                         {citationCopied ? (
                           <>
@@ -1875,12 +1895,12 @@ export function SuttaReader({
 
           {/* Next Lesson Navigation */}
           {nextLesson && (
-            <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b] flex items-center justify-between gap-4">
-              <div className="space-y-0.5">
+            <div className="pt-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b] flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0 flex-1">
                 <p className="text-xs text-[#5c5952] dark:text-[#9c9890]">
                   Bài học tiếp theo trong lộ trình
                 </p>
-                <p className="font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                <p className="font-serif text-base sm:text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
                   {nextLesson.title}
                 </p>
               </div>
@@ -1908,7 +1928,7 @@ export function SuttaReader({
             aria-modal="true"
             aria-labelledby="term-dialog-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-xl bg-[#faf8f4] dark:bg-[#1b1f1c] border border-[#e4dfd6] dark:border-[#2a2f2b] p-6 sm:p-7 space-y-4 shadow-xl"
+            className="w-full max-w-lg rounded-xl bg-[#faf8f4] dark:bg-[#1b1f1c] border border-[#e4dfd6] dark:border-[#2a2f2b] p-4 sm:p-7 space-y-4 shadow-xl"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -1954,14 +1974,14 @@ export function SuttaReader({
               {activeTerm.commonMisconception}
             </p>
 
-            <div className="pt-2 flex items-center justify-end gap-3">
+            <div className="pt-2 flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => onToggleSaveTerm(activeTerm.id)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-medium rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] cursor-pointer whitespace-nowrap"
               >
                 <Bookmark
-                  className="w-3.5 h-3.5"
+                  className="w-3.5 h-3.5 shrink-0"
                   fill={savedTermIds.includes(activeTerm.id) ? "currentColor" : "none"}
                 />
                 <span>
@@ -1973,7 +1993,7 @@ export function SuttaReader({
               <button
                 type="button"
                 onClick={() => setActiveTerm(null)}
-                className="px-4 py-2 text-xs font-medium rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] cursor-pointer"
+                className="px-4 py-2 text-xs font-medium rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] cursor-pointer whitespace-nowrap"
               >
                 Đóng
               </button>

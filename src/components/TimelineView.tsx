@@ -45,7 +45,7 @@ export function TimelineView({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start max-w-full overflow-x-auto no-scrollbar">
           {(
             [
               ["all", "Tất cả"],
@@ -170,10 +170,10 @@ export function TimelineView({
                       <button
                         type="button"
                         onClick={() => onOpenLesson(linkedLesson)}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer max-w-full min-w-0"
                       >
-                        <span>Đọc bài: {linkedLesson.title}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <span className="truncate">Đọc bài: {linkedLesson.title}</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                       </button>
                     )}
                   </div>

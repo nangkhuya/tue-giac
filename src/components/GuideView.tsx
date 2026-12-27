@@ -445,9 +445,9 @@ export function GuideView({
   return (
     <div className="max-w-[820px] mx-auto pt-5 sm:pt-7 pb-20 space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         <div className="min-w-0">
-          <h1 className="font-serif text-[23px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
+          <h1 className="font-serif text-[21px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight truncate">
             {mode === "teacher"
               ? "Học 1:1 cùng Thầy"
               : "Soi chiếu tình huống"}
@@ -457,9 +457,9 @@ export function GuideView({
         <button
           type="button"
           onClick={() => setShowHistory((h) => !h)}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <History className="w-3.5 h-3.5" />
+          <History className="w-3.5 h-3.5 shrink-0" />
           <span>Lịch sử ({sessions.length})</span>
         </button>
       </div>
@@ -625,17 +625,27 @@ export function GuideView({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex items-center gap-2 text-xs w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setSimpleChildMode((v) => !v)}
-            className={`h-9 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-2.5 sm:px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               simpleChildMode
                 ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
                 : "border-[#e4dfd6] dark:border-[#323632] bg-white dark:bg-[#242724] text-[#45423c] dark:text-[#d6d1c7]"
             }`}
           >
-            {simpleChildMode ? "Đang bật: Trẻ 8+" : "Giải thích ngắn (8+)"}
+            {simpleChildMode ? (
+              <>
+                <span className="sm:hidden">Trẻ 8+: Bật</span>
+                <span className="hidden sm:inline">Đang bật: Trẻ 8+</span>
+              </>
+            ) : (
+              <>
+                <span className="sm:hidden">Trẻ 8+</span>
+                <span className="hidden sm:inline">Giải thích ngắn (8+)</span>
+              </>
+            )}
           </button>
 
           <SearchableSelect
@@ -645,7 +655,7 @@ export function GuideView({
             onChange={(val) => setLevel(val as StudyLevel)}
             searchable={false}
             showClear={false}
-            className="w-56"
+            className="flex-1 min-w-0 sm:flex-none sm:w-56"
             options={STUDY_LEVELS.map((l) => ({
               value: l.id,
               label: `${l.title} · ${l.subtitle}`,
@@ -704,8 +714,8 @@ export function GuideView({
                 key={msg.id}
                 className={
                   msg.role === "user"
-                    ? "ml-auto max-w-[85%] rounded-xl bg-[#f2efe9] dark:bg-[#232824] px-5 py-4 space-y-3"
-                    : "rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] p-6 sm:p-7 space-y-4"
+                    ? "ml-auto max-w-[90%] sm:max-w-[85%] rounded-xl bg-[#f2efe9] dark:bg-[#232824] px-4 sm:px-5 py-3.5 sm:py-4 space-y-2.5"
+                    : "rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] p-4 sm:p-7 space-y-3.5"
                 }
               >
                 <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
@@ -961,33 +971,36 @@ export function GuideView({
           aria-hidden="true"
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ImagePlus className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
-              <span>Ảnh trang kinh</span>
+              <ImagePlus className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
+              <span className="sm:hidden">Ảnh kinh</span>
+              <span className="hidden sm:inline">Ảnh trang kinh</span>
             </button>
             <button
               type="button"
               onClick={() => setShowPassageBox((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <FileText className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
-              <span>Dán đoạn văn</span>
+              <FileText className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
+              <span className="sm:hidden">Đoạn văn</span>
+              <span className="hidden sm:inline">Dán đoạn văn</span>
             </button>
           </div>
 
           <button
             type="submit"
             disabled={!canSend}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] disabled:opacity-50 text-[#faf8f4] text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] disabled:opacity-50 text-[#faf8f4] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
           >
-            <span>Gửi lời chia sẻ</span>
-            <Send className="w-4 h-4" />
+            <span className="sm:hidden">Gửi</span>
+            <span className="hidden sm:inline">Gửi lời chia sẻ</span>
+            <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           </button>
         </div>
       </form>

@@ -180,7 +180,7 @@ export function QuizView({
 
       {/* Active Quiz Question */}
       {selectedScope && !finished && currentQuestion && (
-        <div className="p-6 sm:p-8 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-6">
+        <div className="p-4 sm:p-8 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-5 sm:space-y-6">
           <div className="flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890]">
             <span className="tabular-nums font-medium">
               Câu {currentIdx + 1} / {questions.length}
@@ -229,20 +229,20 @@ export function QuizView({
                   type="button"
                   disabled={picked !== null}
                   onClick={() => handleSelectOption(idx)}
-                  className={`w-full p-4 rounded-lg border text-left text-sm sm:text-[15px] leading-relaxed flex items-start justify-between gap-3 transition-colors ${styleClass} ${
+                  className={`w-full p-3.5 sm:p-4 rounded-lg border text-left text-sm sm:text-[15px] leading-relaxed flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-3 transition-colors ${styleClass} ${
                     picked === null ? "cursor-pointer" : "cursor-default"
                   }`}
                 >
                   <span>{opt}</span>
                   {picked !== null && isCorrect && (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] shrink-0 mt-0.5">
-                      <Check className="w-4 h-4" />
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] shrink-0 sm:mt-0.5 whitespace-nowrap">
+                      <Check className="w-4 h-4 shrink-0" />
                       Đúng ý kinh
                     </span>
                   )}
                   {picked !== null && isPicked && !isCorrect && (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#8b4531] dark:text-[#d88f7a] shrink-0 mt-0.5">
-                      <X className="w-4 h-4" />
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#8b4531] dark:text-[#d88f7a] shrink-0 sm:mt-0.5 whitespace-nowrap">
+                      <X className="w-4 h-4 shrink-0" />
                       Xem lại
                     </span>
                   )}
@@ -277,27 +277,33 @@ export function QuizView({
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-between gap-2 pt-2">
             <button
               type="button"
               onClick={() => setSelectedScope(null)}
-              className="text-sm text-[#5c5952] dark:text-[#9c9890] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer"
+              className="text-xs sm:text-sm text-[#5c5952] dark:text-[#9c9890] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] cursor-pointer whitespace-nowrap shrink-0"
             >
-              Đổi chế độ ôn tập
+              <span className="sm:hidden">Đổi chế độ</span>
+              <span className="hidden sm:inline">Đổi chế độ ôn tập</span>
             </button>
 
             {picked !== null && (
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-sm font-medium hover:bg-[#183a2f] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs sm:text-sm font-medium hover:bg-[#183a2f] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span>
-                  {currentIdx + 1 >= questions.length
-                    ? "Hoàn thành buổi ôn"
-                    : "Câu tiếp theo"}
+                  {currentIdx + 1 >= questions.length ? (
+                    <>
+                      <span className="sm:hidden">Hoàn thành</span>
+                      <span className="hidden sm:inline">Hoàn thành buổi ôn</span>
+                    </>
+                  ) : (
+                    "Câu tiếp theo"
+                  )}
                 </span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               </button>
             )}
           </div>
@@ -306,11 +312,11 @@ export function QuizView({
 
       {/* Finished Summary */}
       {selectedScope && finished && (
-        <div className="p-8 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-6 text-center">
+        <div className="p-5 sm:p-8 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-5 sm:space-y-6 text-center">
           <p className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e]">
             Đã hoàn thành buổi ôn tập
           </p>
-          <h2 className="font-serif text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] tabular-nums">
             Bạn nắm vững {correctCount} / {questions.length} câu
           </h2>
           <p className="text-sm sm:text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c] max-w-[48ch] mx-auto">
@@ -318,19 +324,19 @@ export function QuizView({
               ? "Rất sáng rõ! Giờ mình chỉ cần giữ tinh thần nhẹ nhàng đó và thử vận dụng một điểm nhỏ trong sinh hoạt hôm nay."
               : "Mỗi câu chưa đúng là một dịp quý để nhìn lại một hiểu nhầm nhỏ. Bạn có thể đọc lại các bài kinh vừa ôn bất cứ lúc nào."}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+          <div className="flex items-center justify-center gap-2.5 sm:gap-4 pt-2">
             <button
               type="button"
               onClick={() => startQuiz(selectedScope)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] cursor-pointer"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] text-xs sm:text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] cursor-pointer whitespace-nowrap"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Ôn lại lần nữa</span>
             </button>
             <button
               type="button"
               onClick={() => setSelectedScope(null)}
-              className="px-5 py-2.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-sm font-medium hover:bg-[#183a2f] cursor-pointer"
+              className="flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs sm:text-sm font-medium hover:bg-[#183a2f] cursor-pointer whitespace-nowrap"
             >
               Về trang Ôn tập
             </button>

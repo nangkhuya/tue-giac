@@ -464,7 +464,7 @@ export function LibraryView({
             </div>
           )}
 
-          <div className="p-6 sm:p-10 space-y-6">
+          <div className="p-4 sm:p-10 space-y-5 sm:space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {safeLock ? (
                 <button
@@ -518,7 +518,7 @@ export function LibraryView({
               </h2>
             </header>
 
-            <div className="space-y-4 font-serif text-[17px] leading-[1.88] text-[#2b2926] dark:text-[#dbd6ce]">
+            <div className="space-y-3 font-serif text-[16.5px] sm:text-[17px] leading-[1.82] text-[#2b2926] dark:text-[#dbd6ce]">
               {activeStory.paragraphs.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}

@@ -1553,7 +1553,7 @@ export default function App() {
           className={
             isSplitHome
               ? "flex-1 w-full min-w-0"
-              : "flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-10"
+              : "flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-8 lg:px-10"
           }
         >
         {activeLesson ? (
@@ -1709,10 +1709,6 @@ export default function App() {
 
         {!hideChrome && (
           <Footer
-            themeMode={progress.themeMode}
-            fontSize={progress.fontSize}
-            onCycleTheme={handleCycleTheme}
-            onToggleFontSize={handleToggleFontSize}
             onOpenComfort={() => setShowComfort(true)}
             onOpenSearch={() => setShowSearch(true)}
             onNavigate={handleNavigate}

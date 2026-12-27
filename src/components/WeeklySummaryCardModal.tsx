@@ -247,14 +247,14 @@ export function WeeklySummaryCardModal({
           <canvas ref={canvasRef} className="w-full h-full block" />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1 sm:gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
             {(["ivory", "sepia", "forest"] as CardTheme[]).map((k) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => setTheme(k)}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   theme === k
                     ? "border-[#1f4a3c] bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
                     : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] dark:text-[#a8a49c]"
@@ -268,10 +268,11 @@ export function WeeklySummaryCardModal({
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Tải ảnh PNG</span>
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Tải PNG</span>
+            <span className="hidden sm:inline">Tải ảnh PNG</span>
           </button>
         </div>
       </div>

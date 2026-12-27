@@ -216,7 +216,7 @@ export function FlashcardsView({
               type="button"
               onClick={() => setFlipped((f) => !f)}
               aria-label={flipped ? "Xem mặt trước thẻ" : "Lật xem giải nghĩa"}
-              className="w-full min-h-[290px] sm:min-h-[320px] p-8 sm:p-10 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#b8b1a4] dark:hover:border-[#424943] transition-colors flex flex-col justify-between text-left cursor-pointer"
+              className="w-full min-h-[260px] sm:min-h-[320px] p-5 sm:p-10 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] hover:border-[#b8b1a4] dark:hover:border-[#424943] transition-colors flex flex-col justify-between text-left cursor-pointer"
             >
               <div className="w-full flex items-center justify-between text-xs text-[#5c5952] dark:text-[#9c9890] pr-8">
                 <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e]">
@@ -249,14 +249,19 @@ export function FlashcardsView({
                 </div>
               )}
 
-              <div className="w-full flex items-center justify-between text-xs text-[#868178]">
-                <span>
-                  {masteredIds.includes(currentCard.id)
-                    ? "Đã đánh dấu nhớ rõ"
-                    : "Chạm thẻ hoặc nhấn Space để lật"}
+              <div className="w-full flex items-center justify-between gap-2 text-xs text-[#868178]">
+                <span className="truncate">
+                  {masteredIds.includes(currentCard.id) ? (
+                    "Đã nhớ rõ"
+                  ) : (
+                    <>
+                      <span className="sm:hidden">Chạm để lật</span>
+                      <span className="hidden sm:inline">Chạm thẻ hoặc nhấn Space để lật</span>
+                    </>
+                  )}
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[#1f4a3c] dark:text-[#89bda8] font-medium">
-                  <RefreshCw className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1.5 text-[#1f4a3c] dark:text-[#89bda8] font-medium whitespace-nowrap shrink-0">
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                   {flipped ? "Mặt trước" : "Xem giải nghĩa"}
                 </span>
               </div>
@@ -275,22 +280,26 @@ export function FlashcardsView({
           </div>
 
           {/* Gentle Recall Actions */}
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex items-center justify-center gap-2.5 sm:gap-4">
             <button
               type="button"
               onClick={() => handleMark(false)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs sm:text-sm font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <RotateCcw className="w-4 h-4" />
-              <span>Cần xem lại (←)</span>
+              <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>
+                Cần xem lại<span className="hidden sm:inline"> (←)</span>
+              </span>
             </button>
             <button
               type="button"
               onClick={() => handleMark(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-sm font-medium transition-colors cursor-pointer"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Check className="w-4 h-4" />
-              <span>Đã nhớ rõ (→)</span>
+              <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>
+                Đã nhớ rõ<span className="hidden sm:inline"> (→)</span>
+              </span>
             </button>
           </div>
           <p className="text-center text-[11px] text-[#868178] hidden sm:block">

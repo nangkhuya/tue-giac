@@ -109,7 +109,7 @@ export function RichText({ content, className = "" }: RichTextProps) {
 
     flushList(index);
     blocks.push(
-      <p key={index} className="leading-relaxed my-2.5">
+      <p key={index} className="leading-relaxed my-2">
         {renderInline(line)}
       </p>
     );
