@@ -260,4 +260,76 @@ export const PALI_COMPARISON_NOTES: Record<string, PaliNote[]> = {
       nuance: "Kiên trì bền bỉ mà vẫn thư giãn, khác với sự gồng ép nóng vội.",
     },
   ],
+  "sn-12-1": [
+    {
+      term: "Imasmiṃ sati idaṃ hoti",
+      plainVi: "Điều này có, điều kia có",
+      nuance: "Cấu trúc ngữ pháp cực ngắn tóm gọn bản chất tương thuộc: hiện tượng nảy sinh theo điều kiện chứ không độc lập.",
+    },
+    {
+      term: "Nirodhā",
+      plainVi: "Khi lắng dịu / chấm dứt",
+      nuance: "Không mang nghĩa tiêu diệt thô bạo; khi điều kiện không còn được nuôi nữa, phản ứng căng thẳng tự lắng xuống.",
+    },
+  ],
+  "sn-12-23": [
+    {
+      term: "Upanisa",
+      plainVi: "Điểm tựa / điều kiện hỗ trợ đi lên",
+      nuance: "Chỉ mối liên hệ nuôi dưỡng tích cực, giúp một phẩm chất lành làm nền cho phẩm chất lành tiếp theo.",
+    },
+    {
+      term: "Pāmojja",
+      plainVi: "Niềm hân hoan nhẹ nhàng",
+      nuance: "Niềm vui trong sáng nảy ra khi ta thấy mình đang sống ngay thẳng và học được điều hữu ích.",
+    },
+  ],
+  "sn-22-59": [
+    {
+      term: "Anattā",
+      plainVi: "Vô ngã (không có cái tôi cố định độc lập)",
+      nuance: "Tiếp đầu ngữ an- phủ định attā (tự ngã bất biến), mời ta nhìn thân–tâm như dòng thay đổi linh hoạt.",
+    },
+    {
+      term: "Etaṃ mama",
+      plainVi: "Cái này là của tôi",
+      nuance: "Ba cách bám víu quen thuộc được kinh nêu: 'của tôi' (sở hữu), 'là tôi' (đồng nhất), 'tự ngã của tôi' (cố định).",
+    },
+  ],
+  "sn-22-95": [
+    {
+      term: "Bubbuḷūpama",
+      plainVi: "Ví như bong bóng mưa",
+      nuance: "Gợi tả cảm giác (vedanā) sinh lên tròn xoe rồi vỡ tan nhanh chóng khi tiếp xúc vừa đổi.",
+    },
+    {
+      term: "Kadalūpama",
+      plainVi: "Ví như thân cây chuối",
+      nuance: "Bóc hết lớp bẹ này tới lớp bẹ khác của ý niệm và thói quen, ta thấy không có lõi cứng bất biến nào ở giữa.",
+    },
+  ],
+  "an-6-63": [
+    {
+      term: "Cetanā",
+      plainVi: "Tác ý / ý định có chủ ý",
+      nuance: "Từ gốc động từ chỉ sự hướng tâm và chọn lựa; đây mới là hạt nhân tạo nên sức nặng của hành động.",
+    },
+    {
+      term: "Kamma",
+      plainVi: "Hành động có chủ ý",
+      nuance: "Trong tiếng Pāli, kamma đơn giản nghĩa là 'việc làm' (đi liền với ý định), không phải định mệnh huyền bí.",
+    },
+  ],
+  "mn-135": [
+    {
+      term: "Kammassakā",
+      plainVi: "Chủ nhân của hành động mình",
+      nuance: "Nhấn mạnh tính tự chủ: ta luôn có quyền lựa chọn hướng gieo trồng mới ở ngay giây phút hiện tại.",
+    },
+    {
+      term: "Kammadāyādā",
+      plainVi: "Người thừa hưởng quả từ hành động mình",
+      nuance: "Ẩn dụ về gia tài: thói quen và cách ứng xử ta nuôi hôm nay chính là môi trường sống ta sẽ ở ngày mai.",
+    },
+  ],
 };

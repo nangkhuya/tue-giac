@@ -19,6 +19,8 @@ export const DEFAULT_READING_PREFS: ReadingPreferences = {
   lineHeight: "relaxed",
   maxWidth: "medium",
   autoSepiaEvening: false,
+  accentColor: "forest",
+  autoSystemDark: false,
 };
 
 export const DEFAULT_PROGRESS: UserProgress = {
@@ -142,6 +144,11 @@ export function loadProgress(): UserProgress {
           ? rp.maxWidth
           : "medium",
       autoSepiaEvening: Boolean(rp?.autoSepiaEvening),
+      accentColor:
+        rp?.accentColor === "bronze" || rp?.accentColor === "ink"
+          ? rp.accentColor
+          : "forest",
+      autoSystemDark: Boolean(rp?.autoSystemDark),
     };
 
     const lr = parsed.lastReading as Partial<ReadingResume> | null | undefined;

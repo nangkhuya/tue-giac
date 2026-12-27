@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  AlignCenter,
   ArrowLeft,
   ArrowRight,
   Bookmark,
   Check,
+  ChevronDown,
   Clock,
   Columns2,
   Copy,
   Highlighter,
   Image as ImageIcon,
+  List,
   Loader2,
   Maximize2,
   MessageSquarePlus,
@@ -23,6 +26,7 @@ import { getLessonAcademicMeta } from "../data/academicSources";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { PALI_COMPARISON_NOTES } from "../data/paliNotes";
 import { SUTTA_LESSONS } from "../data/suttas";
+import { TRANSLATION_COMPARISONS } from "../data/translationComparisons";
 import {
   GlossaryTerm,
   LessonMarginNote,
@@ -156,7 +160,12 @@ export function SuttaReader({
   const [editingParaKey, setEditingParaKey] = useState<string | null>(null);
   const [paraDraft, setParaDraft] = useState("");
   const [quickSummaryOpen, setQuickSummaryOpen] = useState(false);
+  const [tocOpen, setTocOpen] = useState(false);
   const [parallelView, setParallelView] = useState(false);
+  const [verseMode, setVerseMode] = useState(false);
+  const [vnCompareMode, setVnCompareMode] = useState<
+    "off" | "traditional" | "compare"
+  >("off");
   const [showQuoteCard, setShowQuoteCard] = useState(false);
 
   // Vietnamese Audio Reading
@@ -190,6 +199,9 @@ export function SuttaReader({
     setEditingParaKey(null);
     setParaDraft("");
     setQuickSummaryOpen(false);
+    setTocOpen(false);
+    setVerseMode(false);
+    setVnCompareMode("off");
     setParallelView(
       Boolean(
         lesson.excerptPali &&
@@ -434,6 +446,24 @@ export function SuttaReader({
   };
 
   const academicMeta = getLessonAcademicMeta(lesson);
+  const vnComparison = TRANSLATION_COMPARISONS[lesson.id];
+
+  const jumpToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTocOpen(false);
+    }
+  };
+
+  const tocItems = [
+    { id: "sec-summary", label: "Tóm tắt cốt lõi" },
+    { id: "sec-excerpt", label: "Trích yếu & đối chiếu" },
+    { id: "sec-lecture", label: "Bài giảng dễ hiểu" },
+    { id: "sec-misconceptions", label: "Hiểu sai thường gặp" },
+    { id: "sec-practice", label: "Thực tập hôm nay" },
+    { id: "sec-sources", label: "Nguồn dẫn học thuật" },
+  ];
 
   const handleCopyCitation = async () => {
     try {
@@ -715,18 +745,57 @@ export function SuttaReader({
             </div>
           </header>
 
-          {/* 0. Optional 1-minute quick card */}
+          {/* 0. Optional 1-minute quick card + collapsible mini Table of Contents */}
           <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={() => setQuickSummaryOpen((o) => !o)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
-            >
-              <Zap className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
-              <span>
-                {quickSummaryOpen ? "Ẩn thẻ tóm tắt 1 phút" : "Xem nhanh trong 1 phút"}
-              </span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setQuickSummaryOpen((o) => !o)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+              >
+                <Zap className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
+                <span>
+                  {quickSummaryOpen ? "Ẩn thẻ tóm tắt 1 phút" : "Xem nhanh trong 1 phút"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                aria-expanded={tocOpen}
+                onClick={() => setTocOpen((o) => !o)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>Mục lục bài</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    tocOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+            </div>
+
+            {tocOpen && (
+              <nav
+                aria-label="Mục lục bài học"
+                className="p-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] grid grid-cols-2 sm:grid-cols-3 gap-2"
+              >
+                {tocItems.map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => jumpToSection(item.id)}
+                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-xs text-[#2b2926] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] cursor-pointer"
+                  >
+                    <span className="font-mono text-[11px] text-[#8a6a33] dark:text-[#c9a96e] tabular-nums">
+                      0{idx + 1}
+                    </span>
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                ))}
+              </nav>
+            )}
+
             {quickSummaryOpen && (
               <div className="p-5 rounded-xl bg-[#f8f3e3] dark:bg-[#272318] border border-[#e0d3b2] dark:border-[#493f2a] space-y-2.5 text-sm">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8a6a33] dark:text-[#c9a96e] no-justify">
@@ -792,7 +861,10 @@ export function SuttaReader({
           )}
 
           {/* 1. Concise Summary */}
-          <section className="p-5 sm:p-7 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-2.5">
+          <section
+            id="sec-summary"
+            className="scroll-mt-24 p-5 sm:p-7 rounded-xl bg-[#f2efe9] dark:bg-[#1f2320] space-y-2.5"
+          >
             <h2 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">
               Tóm tắt cốt lõi
             </h2>
@@ -801,9 +873,10 @@ export function SuttaReader({
             </p>
           </section>
 
-          {/* 2. Scriptural Excerpt with Highlight, Parallel View & Quote Card */}
+          {/* 2. Scriptural Excerpt with Highlight, Parallel View, Verse Mode & 2-Translation Comparison */}
           <section
-            className={`py-5 sm:py-6 px-4 -mx-1 sm:-mx-4 rounded-xl border-y border-[#e4dfd6] dark:border-[#2a2f2b] space-y-4 transition-colors ${
+            id="sec-excerpt"
+            className={`scroll-mt-24 py-5 sm:py-6 px-4 -mx-1 sm:-mx-4 rounded-xl border-y border-[#e4dfd6] dark:border-[#2a2f2b] space-y-4 transition-colors ${
               lessonNote.highlights.includes("excerpt")
                 ? "bg-[#f8f3e3] dark:bg-[#272318]"
                 : ""
@@ -814,10 +887,34 @@ export function SuttaReader({
                 {lesson.excerptLabel}
               </p>
               <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVerseMode((v) => !v);
+                    if (!verseMode) {
+                      setParallelView(false);
+                      setVnCompareMode("off");
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer ${
+                    verseMode
+                      ? "text-[#1f4a3c] dark:text-[#89bda8] underline underline-offset-4"
+                      : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
+                  }`}
+                >
+                  <AlignCenter className="w-3.5 h-3.5" />
+                  <span>{verseMode ? "Đang xem câu kệ" : "Câu kệ"}</span>
+                </button>
                 {(lesson.excerptPali || PALI_COMPARISON_NOTES[lesson.id]?.length) && (
                   <button
                     type="button"
-                    onClick={() => setParallelView((p) => !p)}
+                    onClick={() => {
+                      setParallelView((p) => !p);
+                      if (!parallelView) {
+                        setVerseMode(false);
+                        setVnCompareMode("off");
+                      }
+                    }}
                     className={`inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer ${
                       parallelView
                         ? "text-[#1f4a3c] dark:text-[#89bda8] underline underline-offset-4"
@@ -825,7 +922,7 @@ export function SuttaReader({
                     }`}
                   >
                     <Columns2 className="w-3.5 h-3.5" />
-                    <span>{parallelView ? "Đang xem song song" : "Xem song song"}</span>
+                    <span>{parallelView ? "Song song Pāli" : "Song song"}</span>
                   </button>
                 )}
                 <button
@@ -853,7 +950,111 @@ export function SuttaReader({
               </div>
             </div>
 
-            {parallelView ? (
+            {vnComparison && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-[#868178] mr-1">Bản dịch Việt:</span>
+                {(
+                  [
+                    ["off", "Giản dị"],
+                    ["traditional", "Truyền thống"],
+                    ["compare", "Đối chiếu 2 bản"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setVnCompareMode(id);
+                      if (id !== "off") {
+                        setParallelView(false);
+                        setVerseMode(false);
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-md border font-medium transition-colors cursor-pointer ${
+                      vnCompareMode === id
+                        ? "border-[#1f4a3c] bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                        : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#5c5952] dark:text-[#a8a49c]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {vnCompareMode === "compare" && vnComparison ? (
+              <div className="space-y-3 pt-1">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="p-4 rounded-xl bg-[#faf8f4] dark:bg-[#161816] border border-[#e4dfd6] dark:border-[#2a2f2b] space-y-2">
+                    <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                      {vnComparison.plainLabel}
+                    </p>
+                    <blockquote className={`${fontFamClass} text-[16px] leading-[1.82] text-[#1e1d1a] dark:text-[#f0ece4]`}>
+                      “{vnComparison.plainVi}”
+                    </blockquote>
+                  </div>
+                  <div className="p-4 rounded-xl bg-[#faf8f4] dark:bg-[#161816] border border-[#e4dfd6] dark:border-[#2a2f2b] space-y-2">
+                    <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                      {vnComparison.traditionalLabel}
+                    </p>
+                    <blockquote className={`${fontFamClass} italic text-[16px] leading-[1.82] text-[#2b2926] dark:text-[#dbd6ce]`}>
+                      “{vnComparison.traditionalVi}”
+                    </blockquote>
+                  </div>
+                </div>
+                <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#a8a49c] italic">
+                  Ghi chú đối chiếu: {vnComparison.comparisonNote}
+                </p>
+              </div>
+            ) : vnCompareMode === "traditional" && vnComparison ? (
+              <div className="space-y-2.5 pt-1">
+                <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8a6a33] dark:text-[#c9a96e] no-justify">
+                  {vnComparison.traditionalLabel}
+                </p>
+                <blockquote
+                  className={`${fontFamClass} italic text-[#1e1d1a] dark:text-[#f0ece4] ${maxWidthClass} whitespace-pre-line ${
+                    fontSize === "large"
+                      ? `text-[20px] ${leadingClass}`
+                      : `text-[18px] ${leadingClass}`
+                  }`}
+                >
+                  “{vnComparison.traditionalVi}”
+                </blockquote>
+                <p className="text-xs text-[#5c5952] dark:text-[#a8a49c] italic">
+                  {vnComparison.comparisonNote}
+                </p>
+              </div>
+            ) : verseMode ? (
+              <div className="py-8 px-4 sm:px-8 text-center space-y-4 rounded-xl bg-[#faf8f4]/80 dark:bg-[#1d1f1d]/70">
+                <p
+                  aria-hidden="true"
+                  className="text-lg text-[#8a6a33] dark:text-[#c9a96e] opacity-85"
+                  style={{ fontFamily: "var(--font-ornament)" }}
+                >
+                  ༄༅
+                </p>
+                <blockquote
+                  className={`${fontFamClass} text-center mx-auto max-w-[46ch] italic text-[#1e1d1a] dark:text-[#f0ece4] whitespace-pre-line ${
+                    fontSize === "large"
+                      ? "text-[22px] leading-[2.15]"
+                      : "text-[20px] leading-[2.05]"
+                  }`}
+                  style={{ textAlign: "center" }}
+                >
+                  {lesson.excerptVi
+                    .replace(/([;.]\s+)/g, "$1\n")
+                    .trim()}
+                </blockquote>
+                {lesson.excerptPali && (
+                  <p
+                    className="text-xs sm:text-[13px] font-serif italic text-[#8a6a33] dark:text-[#c9a96e] max-w-[50ch] mx-auto leading-relaxed pt-2"
+                    style={{ textAlign: "center" }}
+                  >
+                    {lesson.excerptPali}
+                  </p>
+                )}
+              </div>
+            ) : parallelView ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
                 <div className="space-y-2 pr-0 md:pr-4 md:border-r border-[#e4dfd6] dark:border-[#2a2f2b]">
                   <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#1f4a3c] dark:text-[#89bda8] no-justify">
@@ -956,7 +1157,7 @@ export function SuttaReader({
           )}
 
           {/* 3. Teacher Explanation with Inline Highlights & Margin Notes */}
-          <section className="space-y-4">
+          <section id="sec-lecture" className="scroll-mt-24 space-y-4">
             <h2 className="font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               Giải thích ý nghĩa & Bài giảng dễ hiểu
             </h2>
@@ -1073,7 +1274,10 @@ export function SuttaReader({
           </section>
 
           {/* 4. Misconceptions vs Right Practice */}
-          <section className="space-y-5 pt-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b]">
+          <section
+            id="sec-misconceptions"
+            className="scroll-mt-24 space-y-5 pt-4 border-t border-[#e4dfd6] dark:border-[#2a2f2b]"
+          >
             <h2 className="font-serif text-2xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
               Hiểu sai thường gặp & Cách nhìn đúng
             </h2>
@@ -1109,7 +1313,10 @@ export function SuttaReader({
           </section>
 
           {/* 5. Daily Practice Exercise */}
-          <section className="p-6 sm:p-8 rounded-xl border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-[#f4f7f5] dark:bg-[#1a221e] space-y-5">
+          <section
+            id="sec-practice"
+            className="scroll-mt-24 p-6 sm:p-8 rounded-xl border border-[#1f4a3c]/25 dark:border-[#78ad98]/30 bg-[#f4f7f5] dark:bg-[#1a221e] space-y-5"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs tracking-[0.12em] uppercase font-semibold text-[#1f4a3c] dark:text-[#89bda8]">
                 Bài thực tập hôm nay
@@ -1182,7 +1389,10 @@ export function SuttaReader({
           </section>
 
           {/* 6. Academic Sources, Scholarly Consensus % & Citation */}
-          <section className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f6f3ed]/75 dark:bg-[#222522] space-y-4">
+          <section
+            id="sec-sources"
+            className="scroll-mt-24 p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2e322e] bg-[#f6f3ed]/75 dark:bg-[#222522] space-y-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2 className="text-xs tracking-[0.12em] uppercase font-semibold text-[#8a6a33] dark:text-[#c9a96e]">

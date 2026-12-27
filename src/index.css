@@ -268,6 +268,53 @@ main h2.font-serif:not(.tabular-nums):not(.no-ornament)::before,
   }
 }
 
+/* Optional calm accent palette overrides (Xanh rừng / Đồng trầm / Mực đen) */
+html[data-accent="bronze"] .bg-\[\#1f4a3c\] {
+  background-color: #7d5c28 !important;
+}
+html[data-accent="bronze"] .hover\:bg-\[\#183a2f\]:hover {
+  background-color: #66491e !important;
+}
+html[data-accent="bronze"] .text-\[\#1f4a3c\] {
+  color: #7d5c28 !important;
+}
+html[data-accent="bronze"] .border-\[\#1f4a3c\] {
+  border-color: #7d5c28 !important;
+}
+html[data-accent="bronze"].dark .dark\:bg-\[\#2f6b57\],
+html[data-accent="bronze"].dark .dark\:bg-\[\#1f4a3c\] {
+  background-color: #8f6b33 !important;
+}
+html[data-accent="bronze"].dark .dark\:text-\[\#89bda8\] {
+  color: #d4b47c !important;
+}
+html[data-accent="bronze"].dark .dark\:border-\[\#89bda8\] {
+  border-color: #d4b47c !important;
+}
+
+html[data-accent="ink"] .bg-\[\#1f4a3c\] {
+  background-color: #2f2d29 !important;
+}
+html[data-accent="ink"] .hover\:bg-\[\#183a2f\]:hover {
+  background-color: #1f1d1a !important;
+}
+html[data-accent="ink"] .text-\[\#1f4a3c\] {
+  color: #2f2d29 !important;
+}
+html[data-accent="ink"] .border-\[\#1f4a3c\] {
+  border-color: #2f2d29 !important;
+}
+html[data-accent="ink"].dark .dark\:bg-\[\#2f6b57\],
+html[data-accent="ink"].dark .dark\:bg-\[\#1f4a3c\] {
+  background-color: #46433e !important;
+}
+html[data-accent="ink"].dark .dark\:text-\[\#89bda8\] {
+  color: #d6d1c7 !important;
+}
+html[data-accent="ink"].dark .dark\:border-\[\#89bda8\] {
+  border-color: #b4b0a8 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

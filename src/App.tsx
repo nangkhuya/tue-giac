@@ -70,6 +70,7 @@ export default function App() {
   const [showQuickCalm, setShowQuickCalm] = useState(false);
   const [showBell, setShowBell] = useState(false);
   const [showComfort, setShowComfort] = useState(false);
+  const [hideBottomNav, setHideBottomNav] = useState(false);
   const [podcastQueue, setPodcastQueue] = useState<{
     playlist: SuttaLesson[];
     startIndex: number;
@@ -96,12 +97,49 @@ export default function App() {
     saveProgress(progress);
   }, [progress]);
 
-  // Apply light / sepia / dark theme class cleanly (with optional evening auto-sepia 18:30–06:00)
+  // Apply accent color token safely on root html element
   useEffect(() => {
+    const accent = progress.readingPrefs?.accentColor || "forest";
+    document.documentElement.dataset.accent = accent;
+  }, [progress.readingPrefs?.accentColor]);
+
+  // Auto-hide mobile BottomNav when scrolling down inside a lesson
+  useEffect(() => {
+    if (!activeLesson) {
+      setHideBottomNav(false);
+      return;
+    }
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 60) {
+        setHideBottomNav(false);
+      } else if (y - lastY > 14) {
+        setHideBottomNav(true);
+      } else if (lastY - y > 10) {
+        setHideBottomNav(false);
+      }
+      lastY = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [activeLesson]);
+
+  // Apply light / sepia / dark theme class cleanly (supports OS dark mode & evening auto-sepia 18:30–06:00)
+  useEffect(() => {
+    const mediaQuery =
+      typeof window !== "undefined" && window.matchMedia
+        ? window.matchMedia("(prefers-color-scheme: dark)")
+        : null;
+
     const applyTheme = () => {
       const root = document.documentElement;
       root.classList.remove("dark", "sepia");
 
+      if (progress.readingPrefs?.autoSystemDark && mediaQuery?.matches) {
+        root.classList.add("dark");
+        return;
+      }
       if (progress.themeMode === "dark") {
         root.classList.add("dark");
         return;
@@ -121,12 +159,25 @@ export default function App() {
     };
 
     applyTheme();
-    if (!progress.readingPrefs?.autoSepiaEvening || progress.themeMode !== "light") {
-      return;
+    const onMediaChange = () => applyTheme();
+    if (progress.readingPrefs?.autoSystemDark && mediaQuery) {
+      mediaQuery.addEventListener("change", onMediaChange);
     }
-    const timer = window.setInterval(applyTheme, 60_000);
-    return () => window.clearInterval(timer);
-  }, [progress.themeMode, progress.readingPrefs?.autoSepiaEvening]);
+
+    const timer =
+      progress.readingPrefs?.autoSepiaEvening && progress.themeMode === "light"
+        ? window.setInterval(applyTheme, 60_000)
+        : undefined;
+
+    return () => {
+      if (mediaQuery) mediaQuery.removeEventListener("change", onMediaChange);
+      if (timer) window.clearInterval(timer);
+    };
+  }, [
+    progress.themeMode,
+    progress.readingPrefs?.autoSepiaEvening,
+    progress.readingPrefs?.autoSystemDark,
+  ]);
 
   // Global quick search shortcut (Cmd/Ctrl + K)
   useEffect(() => {
@@ -278,6 +329,8 @@ export default function App() {
                   typeof d.autoSepiaEvening === "boolean"
                     ? d.autoSepiaEvening
                     : prev.readingPrefs.autoSepiaEvening,
+                accentColor: prev.readingPrefs.accentColor || "forest",
+                autoSystemDark: Boolean(prev.readingPrefs.autoSystemDark),
               },
             }));
             setSyncStatus("synced");
@@ -1278,6 +1331,15 @@ export default function App() {
               ? incoming.readingPrefs.maxWidth
               : "medium",
           autoSepiaEvening: Boolean(incoming.readingPrefs.autoSepiaEvening),
+          accentColor:
+            incoming.readingPrefs.accentColor === "bronze" ||
+            incoming.readingPrefs.accentColor === "ink"
+              ? incoming.readingPrefs.accentColor
+              : prev.readingPrefs.accentColor || "forest",
+          autoSystemDark:
+            typeof incoming.readingPrefs.autoSystemDark === "boolean"
+              ? incoming.readingPrefs.autoSystemDark
+              : Boolean(prev.readingPrefs.autoSystemDark),
         }
       : prev.readingPrefs;
 
@@ -1538,7 +1600,11 @@ export default function App() {
       )}
 
       {!hideChrome && (
-        <BottomNav activeTab={activeTab} onNavigate={handleNavigate} />
+        <BottomNav
+          activeTab={activeTab}
+          hidden={Boolean(activeLesson && hideBottomNav)}
+          onNavigate={handleNavigate}
+        />
       )}
 
       <OfflineIndicator />

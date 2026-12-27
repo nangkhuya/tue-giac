@@ -9,6 +9,7 @@ import { ActiveTab } from "../types/dharma";
 
 interface BottomNavProps {
   activeTab: ActiveTab;
+  hidden?: boolean;
   onNavigate: (tab: ActiveTab) => void;
 }
 
@@ -24,11 +25,18 @@ const ITEMS: {
   { id: "journal", label: "Sổ tay", Icon: NotebookPen },
 ];
 
-export function BottomNav({ activeTab, onNavigate }: BottomNavProps) {
+export function BottomNav({
+  activeTab,
+  hidden = false,
+  onNavigate,
+}: BottomNavProps) {
   return (
     <nav
       aria-label="Điều hướng nhanh"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/95 dark:bg-[#161816]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      aria-hidden={hidden}
+      className={`md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/95 dark:bg-[#161816]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ${
+        hidden ? "translate-y-full pointer-events-none" : "translate-y-0"
+      }`}
     >
       <div className="grid grid-cols-5 h-16">
         {ITEMS.map(({ id, label, Icon }) => {

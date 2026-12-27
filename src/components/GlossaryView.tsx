@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Bookmark, Search, X } from "lucide-react";
+import { ArrowRight, Bookmark, RotateCcw, Search, X } from "lucide-react";
 import { GLOSSARY_TERMS } from "../data/glossary";
 import { SUTTA_LESSONS } from "../data/suttas";
 import { SuttaLesson } from "../types/dharma";
@@ -19,11 +19,29 @@ export function GlossaryView({
   const [category, setCategory] = useState<string>("all");
   const [onlySaved, setOnlySaved] = useState(false);
   const [onlyPali, setOnlyPali] = useState(false);
+  const [viewMode, setViewMode] = useState<"dictionary" | "pali-deck">(
+    "dictionary"
+  );
+  const [revealedIds, setRevealedIds] = useState<string[]>([]);
 
   const categories = useMemo(
     () => Array.from(new Set(GLOSSARY_TERMS.map((t) => t.category))),
     []
   );
+
+  const savedPaliTerms = useMemo(
+    () =>
+      GLOSSARY_TERMS.filter(
+        (term) => savedTermIds.includes(term.id) && Boolean(term.pali)
+      ),
+    [savedTermIds]
+  );
+
+  const toggleReveal = (id: string) => {
+    setRevealedIds((cur) =>
+      cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
+    );
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -45,12 +63,136 @@ export function GlossaryView({
 
   return (
     <div className="space-y-10 pb-16 pt-8">
-      <div className="space-y-3 max-w-[66ch]">
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-          Từ điển Phật học nhỏ
-        </h1>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1 max-w-[66ch]">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+            Từ điển Phật học ({GLOSSARY_TERMS.length} từ)
+          </h1>
+        </div>
+
+        <div className="inline-flex items-center p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setViewMode("dictionary")}
+            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              viewMode === "dictionary"
+                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                : "text-[#5c5952] dark:text-[#a8a49c]"
+            }`}
+          >
+            Tra cứu
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("pali-deck")}
+            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              viewMode === "pali-deck"
+                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                : "text-[#5c5952] dark:text-[#a8a49c]"
+            }`}
+          >
+            Từ Pāli đã lưu ({savedPaliTerms.length})
+          </button>
+        </div>
       </div>
 
+      {viewMode === "pali-deck" ? (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-[#5c5952] dark:text-[#a8a49c]">
+              Chạm từng thẻ để nhớ lại nghĩa tiếng Việt thật nhẹ nhàng, không chấm điểm.
+            </p>
+            {revealedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setRevealedIds([])}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Úp lại toàn bộ thẻ</span>
+              </button>
+            )}
+          </div>
+
+          {savedPaliTerms.length === 0 ? (
+            <div className="py-16 text-center space-y-3 border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl">
+              <p className="font-serif text-lg text-[#1e1d1a] dark:text-[#ece8e1]">
+                Bạn chưa lưu từ Pāli nào
+              </p>
+              <p className="text-sm text-[#5c5952] dark:text-[#a8a49c]">
+                Bấm biểu tượng dấu trang ở bất kỳ thuật ngữ nào để gom vào danh sách ôn nhẹ.
+              </p>
+              <button
+                type="button"
+                onClick={() => setViewMode("dictionary")}
+                className="px-4 py-2 text-xs font-medium rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] cursor-pointer"
+              >
+                Mở từ điển
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {savedPaliTerms.map((term) => {
+                const open = revealedIds.includes(term.id);
+                return (
+                  <div
+                    key={term.id}
+                    className={`p-5 rounded-xl border transition-colors flex flex-col justify-between gap-4 min-h-[170px] ${
+                      open
+                        ? "border-[#1f4a3c]/40 bg-[#f4f7f5] dark:bg-[#1a221e]"
+                        : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c]"
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-serif italic text-xl font-semibold text-[#1f4a3c] dark:text-[#89bda8]">
+                          {term.pali}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onToggleSaveTerm(term.id)}
+                          aria-label="Bỏ lưu từ này"
+                          className="p-1 text-[#8a6a33] dark:text-[#c9a96e] cursor-pointer"
+                        >
+                          <Bookmark className="w-4 h-4" fill="currentColor" />
+                        </button>
+                      </div>
+                      {term.hanViet && (
+                        <p className="text-[11px] text-[#868178] no-justify">
+                          Hán: {term.hanViet}
+                        </p>
+                      )}
+                      {open ? (
+                        <div className="pt-2 border-t border-[#1f4a3c]/15 space-y-1.5">
+                          <p className="font-serif font-semibold text-base text-[#1e1d1a] dark:text-[#ece8e1]">
+                            {term.termVi}
+                          </p>
+                          <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#b4b0a8]">
+                            {term.shortDef}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-[#868178] pt-3 italic">
+                          Thử nhớ nghĩa tiếng Việt trong vài giây...
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleReveal(term.id)}
+                      className="self-start text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer"
+                    >
+                      {open ? "Ẩn nghĩa để tự ôn" : "Hiện nghĩa tiếng Việt"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
       {/* Controls */}
       <div className="space-y-4">
         <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between">
@@ -246,6 +388,8 @@ export function GlossaryView({
             );
           })}
         </div>
+      )}
+        </>
       )}
     </div>
   );

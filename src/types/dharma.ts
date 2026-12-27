@@ -190,12 +190,15 @@ export interface MoodLog {
 export type ReadingFont = "serif" | "sans";
 export type ReadingLeading = "snug" | "relaxed" | "spacious";
 export type ReadingWidth = "narrow" | "medium" | "wide";
+export type AccentColor = "forest" | "bronze" | "ink";
 
 export interface ReadingPreferences {
   fontFamily: ReadingFont;
   lineHeight: ReadingLeading;
   maxWidth: ReadingWidth;
   autoSepiaEvening: boolean;
+  accentColor?: AccentColor;
+  autoSystemDark?: boolean;
 }
 
 export interface ReadingResume {

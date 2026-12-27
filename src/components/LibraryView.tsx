@@ -7,6 +7,8 @@ import {
   Clock,
   Headphones,
   Heart,
+  LayoutGrid,
+  List,
   Loader2,
   Lock,
   Pause,
@@ -16,6 +18,7 @@ import {
   Unlock,
   X,
 } from "lucide-react";
+import { MICRO_PRACTICES } from "../data/microPractices";
 import { FAMILY_STORIES } from "../data/stories";
 import { STUDY_LEVELS, SUTTA_LESSONS, SUTTA_THEMES } from "../data/suttas";
 import {
@@ -80,7 +83,10 @@ export function LibraryView({
   onToggleFavoritePodcast,
   onSaveFamilyNote,
 }: LibraryViewProps) {
-  const [section, setSection] = useState<"suttas" | "stories">("suttas");
+  const [section, setSection] = useState<"suttas" | "stories" | "practices">(
+    "suttas"
+  );
+  const [suttaViewMode, setSuttaViewMode] = useState<"grid" | "list">("grid");
   const [query, setQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<StudyLevel | "all">("all");
   const [themeFilter, setThemeFilter] = useState<ThemeId | "all">(initialTheme);
@@ -286,11 +292,18 @@ export function LibraryView({
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
             {section === "suttas"
               ? `Thư viện kinh điển (${SUTTA_LESSONS.length} bài)`
-              : "Chuyện kể cho mọi lứa tuổi (8+)"}
+              : section === "stories"
+              ? "Chuyện kể cho mọi lứa tuổi (8+)"
+              : "Thực tập ngắn 3 phút mỗi ngày"}
           </h1>
           {section === "stories" && (
             <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
               Những câu chuyện nhẹ nhàng dễ đọc cùng trẻ nhỏ và gia đình (biên soạn theo tinh thần ngụ ngôn Phật giáo, phân biệt rõ với lời kinh gốc).
+            </p>
+          )}
+          {section === "practices" && (
+            <p className="text-[15px] leading-relaxed text-[#5c5952] dark:text-[#a8a49c]">
+              Những khoảng nghỉ nhỏ ngay trong lúc đi bộ, ăn cơm, uống nước hay lắng nghe người thân.
             </p>
           )}
         </div>
@@ -302,7 +315,7 @@ export function LibraryView({
               setSection("suttas");
               setActiveStory(null);
             }}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
               section === "suttas"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
@@ -313,13 +326,27 @@ export function LibraryView({
           <button
             type="button"
             onClick={() => setSection("stories")}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
               section === "stories"
                 ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
                 : "text-[#5c5952] dark:text-[#a8a49c]"
             }`}
           >
             Chuyện kể ({FAMILY_STORIES.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSection("practices");
+              setActiveStory(null);
+            }}
+            className={`px-3 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              section === "practices"
+                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                : "text-[#5c5952] dark:text-[#a8a49c]"
+            }`}
+          >
+            Thực tập 3p
           </button>
         </div>
       </div>
@@ -624,6 +651,39 @@ export function LibraryView({
                   </button>
 
                   <div
+                    role="group"
+                    aria-label="Kiểu hiển thị thư viện"
+                    className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSuttaViewMode("grid")}
+                      aria-label="Xem dạng thẻ"
+                      aria-pressed={suttaViewMode === "grid"}
+                      className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                        suttaViewMode === "grid"
+                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                          : "text-[#5c5952] dark:text-[#a8a49c]"
+                      }`}
+                    >
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSuttaViewMode("list")}
+                      aria-label="Xem dạng danh sách gọn"
+                      aria-pressed={suttaViewMode === "list"}
+                      className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                        suttaViewMode === "list"
+                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                          : "text-[#5c5952] dark:text-[#a8a49c]"
+                      }`}
+                    >
+                      <List className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div
                     role="tablist"
                     aria-label="Lọc theo bậc học"
                     className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622]"
@@ -721,7 +781,64 @@ export function LibraryView({
             )}
           </div>
 
-          {section === "stories" ? (
+          {section === "practices" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {MICRO_PRACTICES.map((item) => {
+                const related = item.relatedSuttaId
+                  ? SUTTA_LESSONS.find((s) => s.id === item.relatedSuttaId)
+                  : undefined;
+                return (
+                  <article
+                    key={item.id}
+                    className="p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] flex flex-col justify-between gap-5"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#8a6a33] dark:text-[#c9a96e]">
+                          {item.whenLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
+                          <Clock className="w-3.5 h-3.5" />
+                          {item.duration}
+                        </span>
+                      </div>
+                      <h2 className="font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                        {item.title}
+                      </h2>
+                      <p className="text-sm leading-relaxed text-[#5c5952] dark:text-[#b4b0a8]">
+                        {item.essence}
+                      </p>
+                      <ol className="space-y-2 text-sm leading-relaxed text-[#2b2926] dark:text-[#d6d1c7] pt-1">
+                        {item.steps.map((step, i) => (
+                          <li key={i} className="flex items-start gap-2.5">
+                            <span className="font-mono text-xs text-[#1f4a3c] dark:text-[#89bda8] mt-1 shrink-0 tabular-nums">
+                              {i + 1}.
+                            </span>
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                    <div className="pt-3 border-t border-[#e4dfd6]/80 dark:border-[#2a2f2b] space-y-2.5">
+                      <p className="text-xs italic text-[#1f4a3c] dark:text-[#89bda8]">
+                        “{item.gentleCue}”
+                      </p>
+                      {related && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenLesson(related)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
+                        >
+                          <BookOpen className="w-3.5 h-3.5" />
+                          <span>Đọc thêm {related.refCode} →</span>
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : section === "stories" ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredStories.map((story) => (
                 <button
@@ -787,6 +904,74 @@ export function LibraryView({
               >
                 Xem lại toàn bộ bài kinh
               </button>
+            </div>
+          ) : suttaViewMode === "list" ? (
+            <div className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] divide-y divide-[#e4dfd6] dark:divide-[#2a2f2b]">
+              {filtered.map((lesson, idx) => {
+                const done = completedIds.includes(lesson.id);
+                return (
+                  <div
+                    key={lesson.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 sm:px-5 py-3.5 hover:bg-[#f2efe9]/50 dark:hover:bg-[#232724]/50 transition-colors"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onOpenLesson(lesson)}
+                      className="min-w-0 flex-1 text-left flex flex-wrap sm:flex-nowrap items-baseline gap-x-3 gap-y-0.5 cursor-pointer"
+                    >
+                      <span className="font-mono text-xs text-[#8a6a33] dark:text-[#c9a96e] shrink-0 w-20">
+                        {lesson.refCode}
+                      </span>
+                      <span className="font-serif text-[15px] font-medium text-[#1e1d1a] dark:text-[#ece8e1] truncate">
+                        {lesson.title}
+                      </span>
+                      <span className="text-xs text-[#868178] shrink-0 hidden md:inline">
+                        {lesson.themeName}
+                      </span>
+                    </button>
+                    <div className="flex items-center gap-2.5 shrink-0 text-xs">
+                      <span className="text-[#5c5952] dark:text-[#9c9890] tabular-nums">
+                        {lesson.durationMinutes}p
+                      </span>
+                      {done && (
+                        <Check
+                          className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]"
+                          aria-label="Đã học"
+                        />
+                      )}
+                      {onToggleFavoritePodcast && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleFavoritePodcast(lesson.id)}
+                          aria-label="Yêu thích nghe"
+                          className={`p-1 rounded cursor-pointer ${
+                            favoritePodcastIds.includes(lesson.id)
+                              ? "text-[#9c4c38] dark:text-[#d88f7a]"
+                              : "text-[#868178] hover:text-[#9c4c38]"
+                          }`}
+                        >
+                          <Heart
+                            className="w-3.5 h-3.5"
+                            fill={
+                              favoritePodcastIds.includes(lesson.id)
+                                ? "currentColor"
+                                : "none"
+                            }
+                          />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onStartPodcast(filtered, idx)}
+                        aria-label={`Nghe bài ${lesson.title}`}
+                        className="p-1 text-[#5c5952] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
+                      >
+                        <Headphones className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

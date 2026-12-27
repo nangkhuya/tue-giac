@@ -126,4 +126,65 @@ export const FAMILY_STORIES: FamilyStory[] = [
       "Sáng mai thức dậy, mỗi người trong nhà mình muốn thử gieo một điều lành bé xíu nào?",
     relatedSuttaId: "dhp-183",
   },
+  {
+    id: "bamboo-and-wind",
+    title: "Cây tre cong trước cơn gió lớn",
+    ageHint: "8+ tuổi · Mềm dẻo trước thay đổi",
+    themeName: "Vô thường & Linh hoạt",
+    sourceNote:
+      "Truyện ngụ ngôn biên soạn mới gợi nhắc sự mềm mại, thuận theo điều kiện (vô thường & tùy duyên).",
+    readMinutes: 3,
+    imageUrl: "/src/assets/images/story_bamboo_wind_1798364299110.jpg",
+    paragraphs: [
+      "Mùa thu năm ấy có trận gió mạnh thổi ngang qua ngọn đồi sau làng. Một cây cổ thụ cứng cáp đứng kiêu hãnh không chịu cúi xuống dù chỉ một chút.",
+      "Cạnh bên nó, cả bụi tre mảnh mai nghiêng mình rạp xuống sát lối đá mỗi khi cơn gió quét qua. Hai chú chim sẻ nhỏ nép yên giữa nhánh tre mà vẫn nghe gió hát.",
+      "Sáng hôm sau trời quang mây tạnh, gió đã đi xa. Cây cổ thụ vì gồng mình quá căng nên bị gãy mất mấy cành lớn, còn bụi tre lại bật thẳng dậy, lá xanh rung rinh trong nắng sớm.",
+      "Người bố đi dạo ngang qua xoa đầu con gái: “Khi mọi thứ quanh mình đổi khác, mềm mại chịu nương một chút không phải là yếu đuối đâu con. Nó giúp mình giữ được sự bình yên bên trong.”",
+    ],
+    lesson:
+      "Sự linh hoạt trước đổi thay giúp lòng ta vững hơn là cố gồng cứng chống lại mọi chuyện.",
+    familyPrompt:
+      "Khi kế hoạch trong ngày bị thay đổi bất ngờ, cả nhà mình có thể 'nghiêng nhẹ như nhánh tre' bằng cách nào?",
+    relatedSuttaId: "sn-22-59",
+  },
+  {
+    id: "lantern-by-the-stream",
+    title: "Chiếc đèn lồng bên bờ suối tối",
+    ageHint: "8+ tuổi · Sẻ chia không ồn ào",
+    themeName: "Từ bi & Sẻ chia",
+    sourceNote:
+      "Truyện ngắn biên soạn mới minh họa tinh thần tự lợi và lợi tha dịu dàng trong Tăng Chi Bộ (AN 4.95).",
+    readMinutes: 3,
+    imageUrl: "/src/assets/images/story_lantern_stream_1798364299561.jpg",
+    paragraphs: [
+      "Chiều muộn ở xóm núi, trời sập tối rất nhanh. Cô bé An ra sân thấy một cây cầu gỗ nhỏ bắc qua con suối đá trơn trượt nên hơi lo cho các bác đi chợ về muộn.",
+      "Không có đèn đường lớn, An bèn lấy chiếc đèn giấy nhỏ của nhà mình đặt lên tảng đá phẳng bên mép suối. Ánh đèn vàng ấm không rọi xa khắp núi, nhưng soi rõ từng bậc gỗ qua cầu.",
+      "Tối đó, hai ba người đi ngang qua nhìn thấy ánh sáng liền chậm bước qua suối an toàn, ai cũng mỉm cười nhẹ nhõm. Thấy ánh đèn trong nhà mình vẫn hắt ra sân, An hiểu ra rằng không cần làm mặt trời mới soi sáng được cho người khác.",
+    ],
+    lesson:
+      "Một ánh sáng nhỏ đặt đúng chỗ và đúng lúc đã đủ giúp cả đoạn đường tối trở nên ấm áp và an toàn.",
+    familyPrompt:
+      "Mình có thể đặt một 'chiếc đèn nhỏ' giúp ích ai đó quanh nhà hoặc ở trường ngày mai không?",
+    relatedSuttaId: "an-4-95",
+  },
+  {
+    id: "two-clay-bowls",
+    title: "Hai chiếc bát đất bên khung cửa sớm",
+    ageHint: "9+ tuổi · Hiểu sự tương thuộc",
+    themeName: "Duyên khởi & Biết ơn",
+    sourceNote:
+      "Truyện kể gia đình biên soạn mới minh họa tinh thần Duyên khởi (SN 12.1): mọi vật đều nương nhau mà có.",
+    readMinutes: 3,
+    imageUrl: "/src/assets/images/story_clay_bowl_1798364299713.jpg",
+    paragraphs: [
+      "Buổi sáng, mẹ đặt hai chiếc bát gốm nâu mộc lên bàn gỗ cạnh ô cửa sổ nhìn ra núi mờ sương, rồi đố cậu em út: “Đố con trong chiếc bát cơm này có mặt những ai?”",
+      "Cậu bé suy nghĩ một lúc rồi đếm trên đầu ngón tay: “Có đất sét, có nước suối, có lửa nung, có đôi tay bác thợ gốm, có hạt gạo từ ruộng bác nông dân, có ánh nắng và cả giọt mưa nữa ạ!”",
+      "Mẹ cười hiền: “Đúng rồi đấy. Một chiếc bát bình thường thế thôi nhưng phải cả trăm thứ cùng góp mặt mới có được. Nhờ nhớ vậy mà khi cầm bát cơm hay lời khen, mình bớt coi mọi thứ là hiển nhiên.”",
+    ],
+    lesson:
+      "Không có gì đứng một mình. Biết nhìn thấy bao bàn tay góp sức trong một món đồ giản dị làm lòng mình tự nhiên đầy biết ơn.",
+    familyPrompt:
+      "Nhìn một món đồ quen thuộc trên bàn ăn hôm nay, cả nhà mình cùng kể xem có những gì đã góp sức tạo ra nó?",
+    relatedSuttaId: "sn-12-1",
+  },
 ];

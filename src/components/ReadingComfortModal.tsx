@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import {
+  AccentColor,
   ReadingFont,
   ReadingLeading,
   ReadingPreferences,
@@ -173,23 +174,79 @@ export function ReadingComfortModal({
             </div>
           </div>
 
-          {/* Auto Evening Sepia Toggle */}
-          <label className="flex items-start justify-between gap-4 pt-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b] cursor-pointer">
-            <span className="space-y-0.5">
-              <span className="block text-xs font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                Tự chuyển nền giấy ấm buổi tối
+          {/* Accent Color */}
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c] no-justify">
+              Màu nhấn giao diện
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["forest", "Xanh rừng", "#1f4a3c"],
+                  ["bronze", "Đồng trầm", "#7d5c28"],
+                  ["ink", "Mực đen", "#2f2d29"],
+                ] as [AccentColor, string, string][]
+              ).map(([id, label, swatch]) => {
+                const active = (prefs.accentColor || "forest") === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setField("accentColor", id)}
+                    className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "border-[#1f4a3c] bg-[#f4f7f5] text-[#1f4a3c] dark:border-[#89bda8] dark:bg-[#1a221e] dark:text-[#89bda8]"
+                        : "border-[#e4dfd6] dark:border-[#2a2f2b] text-[#1e1d1a] dark:text-[#ece8e1]"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-3 h-3 rounded-full shrink-0 border border-black/15"
+                      style={{ backgroundColor: swatch }}
+                    />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Auto Evening Sepia & OS Dark Mode Toggles */}
+          <div className="space-y-3 pt-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b]">
+            <label className="flex items-start justify-between gap-4 cursor-pointer">
+              <span className="space-y-0.5">
+                <span className="block text-xs font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                  Tự theo chế độ tối của thiết bị
+                </span>
+                <span className="block text-[11px] text-[#5c5952] dark:text-[#9c9890]">
+                  Tự đổi nền sáng/tối khi Laptop hoặc iPad đổi giao diện hệ thống.
+                </span>
               </span>
-              <span className="block text-[11px] text-[#5c5952] dark:text-[#9c9890]">
-                Tự bật tông sepia dịu mắt từ 18:30 đến 06:00 theo giờ máy.
+              <input
+                type="checkbox"
+                checked={Boolean(prefs.autoSystemDark)}
+                onChange={(e) => setField("autoSystemDark", e.target.checked)}
+                className="mt-1 h-4 w-4 accent-[#1f4a3c] shrink-0"
+              />
+            </label>
+
+            <label className="flex items-start justify-between gap-4 cursor-pointer">
+              <span className="space-y-0.5">
+                <span className="block text-xs font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                  Tự chuyển nền giấy ấm buổi tối
+                </span>
+                <span className="block text-[11px] text-[#5c5952] dark:text-[#9c9890]">
+                  Tự bật tông sepia dịu mắt từ 18:30 đến 06:00 theo giờ máy.
+                </span>
               </span>
-            </span>
-            <input
-              type="checkbox"
-              checked={prefs.autoSepiaEvening}
-              onChange={(e) => setField("autoSepiaEvening", e.target.checked)}
-              className="mt-1 h-4 w-4 accent-[#1f4a3c] shrink-0"
-            />
-          </label>
+              <input
+                type="checkbox"
+                checked={prefs.autoSepiaEvening}
+                onChange={(e) => setField("autoSepiaEvening", e.target.checked)}
+                className="mt-1 h-4 w-4 accent-[#1f4a3c] shrink-0"
+              />
+            </label>
+          </div>
         </div>
 
         <div className="flex justify-end">

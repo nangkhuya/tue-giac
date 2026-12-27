@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Bell,
   Check,
   ChevronDown,
   Cloud,
@@ -36,6 +37,7 @@ import { PrintableBookletModal } from "./PrintableBookletModal";
 import { QuoteCardModal } from "./QuoteCardModal";
 import { RichText } from "./RichText";
 import { StudyGroupsView } from "./StudyGroupsView";
+import { WeeklySummaryCardModal } from "./WeeklySummaryCardModal";
 
 interface JournalViewProps {
   progress: UserProgress;
@@ -104,6 +106,7 @@ export function JournalView({
 
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [showLetter, setShowLetter] = useState(false);
+  const [showWeeklyCard, setShowWeeklyCard] = useState(false);
   const [showPrint, setShowPrint] = useState(false);
   const [showFreeWrite, setShowFreeWrite] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -154,6 +157,21 @@ export function JournalView({
       lessonsLogged: recent.filter((e) => e.type === "lesson").length,
     };
   }, [progress.journalEntries, summaryWindow]);
+
+  // Meditation bell session history derived from journal entries (no duplicated storage)
+  const bellHistory = useMemo(() => {
+    const sessions = progress.journalEntries.filter(
+      (e) => e.id.startsWith("bell-") || e.tag === "Ngồi yên"
+    );
+    const totalMinutes = sessions.reduce((sum, e) => {
+      const m = e.title.match(/(\d+)\s*phút/);
+      return sum + (m ? Number(m[1]) : 5);
+    }, 0);
+    return {
+      sessions,
+      totalMinutes,
+    };
+  }, [progress.journalEntries]);
 
   const availableTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -348,6 +366,18 @@ export function JournalView({
                   role="menu"
                   className="absolute right-0 mt-2 w-52 rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] shadow-lg py-1.5 z-30"
                 >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      setShowWeeklyCard(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-xs text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                    <span>Thẻ tóm tắt tuần (PNG)</span>
+                  </button>
                   <button
                     type="button"
                     role="menuitem"
@@ -633,6 +663,37 @@ export function JournalView({
               </div>
             </section>
           </div>
+
+          {/* Meditation Bell Session History (compact non-guilt overview) */}
+          {bellHistory.sessions.length > 0 && (
+            <section className="p-5 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5]/80 dark:bg-[#1a221e] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>Lịch sử ngồi yên cùng chuông</span>
+                </p>
+                <span className="text-xs font-mono tabular-nums text-[#5c5952] dark:text-[#a8a49c]">
+                  {bellHistory.sessions.length} phiên · {bellHistory.totalMinutes} phút tổng cộng
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {bellHistory.sessions.slice(0, 6).map((s) => (
+                  <span
+                    key={s.id}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#1b1f1c] border border-[#dce6df] dark:border-[#2c3a32] text-xs text-[#1e1d1a] dark:text-[#ece8e1]"
+                  >
+                    <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
+                      {s.title.match(/(\d+\s*phút)/)?.[1] || "Ngồi yên"}
+                    </span>
+                    <span aria-hidden="true" className="text-[#868178]">·</span>
+                    <span className="text-[#5c5952] dark:text-[#a8a49c] tabular-nums">
+                      {formatViTime(s.date)}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Systematic summary of learned knowledge */}
           <section className="space-y-4">
@@ -1012,6 +1073,13 @@ export function JournalView({
             )}
           </section>
         </div>
+      )}
+
+      {showWeeklyCard && (
+        <WeeklySummaryCardModal
+          progress={progress}
+          onClose={() => setShowWeeklyCard(false)}
+        />
       )}
 
       {showLetter && (
