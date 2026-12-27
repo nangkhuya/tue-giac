@@ -652,6 +652,39 @@ html[data-accent="ink"].dark .dark\:border-\[\#89bda8\] {
   border-color: #b4b0a8 !important;
 }
 
+/* Flipboard-style 3D magazine page flip */
+@keyframes flipboardPageNext {
+  0% {
+    opacity: 0.45;
+    transform: perspective(1600px) rotateY(14deg) translateX(18px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translateX(0) scale(1);
+  }
+}
+
+@keyframes flipboardPagePrev {
+  0% {
+    opacity: 0.45;
+    transform: perspective(1600px) rotateY(-14deg) translateX(-18px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translateX(0) scale(1);
+  }
+}
+
+.flipboard-page-next {
+  transform-origin: left center;
+  animation: flipboardPageNext 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.flipboard-page-prev {
+  transform-origin: right center;
+  animation: flipboardPagePrev 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

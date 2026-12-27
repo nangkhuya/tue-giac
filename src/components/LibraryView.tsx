@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookmarkPlus,
   BookOpen,
+  BookOpenText,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -31,6 +32,7 @@ import {
   ThemeId,
   TraditionFilter,
 } from "../types/dharma";
+import { FlipboardSuttaDeck } from "./FlipboardSuttaDeck";
 import { SafeImage } from "./SafeImage";
 import {
   isBrowserSpeechSupported,
@@ -253,7 +255,11 @@ export function LibraryView({
   const [section, setSection] = useState<"suttas" | "stories" | "practices">(
     "suttas"
   );
-  const [suttaViewMode, setSuttaViewMode] = useState<"grid" | "list">("grid");
+  const [suttaViewMode, setSuttaViewMode] = useState<
+    "grid" | "list" | "flipboard"
+  >("grid");
+  const [viewMenuOpen, setViewMenuOpen] = useState(false);
+  const viewMenuRef = useRef<HTMLDivElement | null>(null);
   const query = externalQuery;
   const [levelFilter, setLevelFilter] = useState<StudyLevel | "all">("all");
   const [themeFilter, setThemeFilter] = useState<ThemeId | "all">(initialTheme);
@@ -322,6 +328,27 @@ export function LibraryView({
       storyAudioRef.current.playbackRate = storyRate;
     }
   }, [storyRate]);
+
+  useEffect(() => {
+    if (!viewMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        viewMenuRef.current &&
+        !viewMenuRef.current.contains(e.target as Node)
+      ) {
+        setViewMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setViewMenuOpen(false);
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [viewMenuOpen]);
 
   const handleCloseStory = () => {
     stopStoryAudio();
@@ -955,29 +982,88 @@ export function LibraryView({
                       <Headphones className="w-4 h-4" />
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSuttaViewMode((m) => (m === "grid" ? "list" : "grid"))
-                      }
-                      title={
-                        suttaViewMode === "grid"
-                          ? "Chuyển sang dạng danh sách gọn"
-                          : "Chuyển sang dạng thẻ"
-                      }
-                      aria-label={
-                        suttaViewMode === "grid"
-                          ? "Đang xem dạng thẻ, bấm để chuyển sang danh sách"
-                          : "Đang xem dạng danh sách, bấm để chuyển sang dạng thẻ"
-                      }
-                      className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/50 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
-                    >
-                      {suttaViewMode === "grid" ? (
-                        <LayoutGrid className="w-4 h-4" />
-                      ) : (
-                        <List className="w-4 h-4" />
+                    <div ref={viewMenuRef} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setViewMenuOpen((o) => !o)}
+                        aria-haspopup="menu"
+                        aria-expanded={viewMenuOpen}
+                        title={
+                          suttaViewMode === "grid"
+                            ? "Kiểu xem: Dạng thẻ"
+                            : suttaViewMode === "list"
+                            ? "Kiểu xem: Danh sách gọn"
+                            : "Kiểu xem: Tạp chí lật (Flipboard)"
+                        }
+                        aria-label="Chọn kiểu hiển thị bài kinh"
+                        className={`h-9 w-9 inline-flex items-center justify-center rounded-lg border bg-white dark:bg-[#1b1f1c] transition-colors cursor-pointer ${
+                          viewMenuOpen
+                            ? "border-[#8b2635] dark:border-[#e07b87] text-[#8b2635] dark:text-[#e07b87]"
+                            : "border-[#e4dfd6] dark:border-[#343934] text-[#1e1d1a] dark:text-[#ece8e1] hover:border-[#1f4a3c]/50 hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
+                        }`}
+                      >
+                        {suttaViewMode === "grid" ? (
+                          <LayoutGrid className="w-4 h-4" />
+                        ) : suttaViewMode === "list" ? (
+                          <List className="w-4 h-4" />
+                        ) : (
+                          <BookOpenText className="w-4 h-4" />
+                        )}
+                      </button>
+
+                      {viewMenuOpen && (
+                        <div
+                          role="menu"
+                          aria-label="Kiểu hiển thị thư viện"
+                          className="absolute right-0 mt-2 w-52 rounded-xl border border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#1b1f1c] shadow-lg p-1.5 z-40 space-y-0.5"
+                        >
+                          {(
+                            [
+                              {
+                                id: "grid" as const,
+                                label: "Dạng thẻ",
+                                Icon: LayoutGrid,
+                              },
+                              {
+                                id: "list" as const,
+                                label: "Danh sách gọn",
+                                Icon: List,
+                              },
+                              {
+                                id: "flipboard" as const,
+                                label: "Tạp chí lật (Flipboard)",
+                                Icon: BookOpenText,
+                              },
+                            ] as const
+                          ).map(({ id, label, Icon }) => {
+                            const active = suttaViewMode === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={active}
+                                onClick={() => {
+                                  setSuttaViewMode(id);
+                                  setViewMenuOpen(false);
+                                }}
+                                className={`w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-xs font-medium transition-colors cursor-pointer text-left ${
+                                  active
+                                    ? "bg-white dark:bg-[#232724] text-[#8b2635] dark:text-[#e07b87] shadow-sm"
+                                    : "text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+                                }`}
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">{label}</span>
+                                </span>
+                                {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                              </button>
+                            );
+                          })}
+                        </div>
                       )}
-                    </button>
+                    </div>
                   </div>
                 </div>
 
@@ -1288,6 +1374,16 @@ export function LibraryView({
                 </div>
               )}
             </div>
+          ) : suttaViewMode === "flipboard" ? (
+            <FlipboardSuttaDeck
+              lessons={filtered}
+              completedIds={completedIds}
+              favoritePodcastIds={favoritePodcastIds}
+              resetKey={`flip-${query}-${levelFilter}-${traditionFilter}-${canonFilter}-${themeFilter}`}
+              onOpenLesson={onOpenLesson}
+              onStartPodcast={onStartPodcast}
+              onToggleFavoritePodcast={onToggleFavoritePodcast}
+            />
           ) : (
             <HorizontalCardSlider
               itemCount={filtered.length}
