@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowUpDown,
   Bell,
@@ -19,6 +20,7 @@ import {
   Printer,
   Quote,
   Search,
+  SlidersHorizontal,
   Trash2,
   Upload,
   X,
@@ -293,6 +295,46 @@ export function JournalView({
       return sum + hCount + nCount;
     }, 0);
   }, [progress.lessonNotes]);
+
+  const [mobileEntryFilterOpen, setMobileEntryFilterOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileEntryFilterOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileEntryFilterOpen]);
+
+  const entryTypeCounts = useMemo(() => {
+    const counts: Record<"all" | NonNullable<JournalEntry["type"]>, number> = {
+      all: progress.journalEntries.length,
+      quote: 0,
+      reflection: 0,
+      lesson: 0,
+      quick: 0,
+      guide: 0,
+    };
+    for (const e of progress.journalEntries) {
+      if (e.type && e.type in counts) {
+        counts[e.type as NonNullable<JournalEntry["type"]>] += 1;
+      }
+    }
+    return counts;
+  }, [progress.journalEntries]);
+
+  const mobileEntryFilterCount =
+    (filterType !== "all" ? 1 : 0) + (tagFilter !== "all" ? 1 : 0);
+
+  const entryFilterLabels: Record<string, string> = {
+    all: "Tất cả",
+    quote: "Trích dẫn",
+    reflection: "Tự ghi",
+    lesson: "Bài kinh",
+    quick: "5 phút",
+    guide: "Học 1:1",
+  };
 
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1356,7 +1398,62 @@ export function JournalView({
               />
             ) : (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                {/* Mobile smart single-row filter bar */}
+                <div className="flex sm:hidden items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setMobileEntryFilterOpen(true)}
+                      className="text-xs text-[#5c5952] dark:text-[#a8a49c] tabular-nums truncate cursor-pointer text-left"
+                    >
+                      <span className="font-medium text-[#1e1d1a] dark:text-[#ece8e1]">
+                        {entryFilterLabels[filterType] || "Tất cả"}
+                      </span>
+                      <span>
+                        {tagFilter !== "all" ? ` · ${tagFilter}` : ""} ({filteredEntries.length})
+                      </span>
+                    </button>
+                    {(filterType !== "all" ||
+                      tagFilter !== "all" ||
+                      searchQuery.trim() !== "") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilterType("all");
+                          setTagFilter("all");
+                          setLocalQuery("");
+                          onClearExternalQuery?.();
+                        }}
+                        className="text-[11px] font-medium text-[#8a6a33] dark:text-[#c9a96e] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Xóa lọc
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-expanded={mobileEntryFilterOpen}
+                    onClick={() => setMobileEntryFilterOpen(true)}
+                    className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      mobileEntryFilterCount > 0
+                        ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                        : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                    <span>Lọc</span>
+                    {mobileEntryFilterCount > 0 && (
+                      <span className="font-mono text-[11px] tabular-nums opacity-90">
+                        ({mobileEntryFilterCount})
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {/* Desktop / tablet filter strip */}
+                <div className="hidden sm:flex flex-row items-center justify-between gap-2.5">
                   <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] max-w-full overflow-x-auto no-scrollbar self-start">
                     {(
                       [
@@ -1386,7 +1483,7 @@ export function JournalView({
                     ))}
                   </div>
 
-                  <div className="flex flex-wrap items-start gap-2.5 w-full sm:w-auto shrink-0">
+                  <div className="flex flex-wrap items-start gap-2.5 w-auto shrink-0">
                     {availableTags.length > 0 && (
                       <SearchableSelect
                         ariaLabel={
@@ -1404,7 +1501,7 @@ export function JournalView({
                             : "Tất cả chủ đề"
                         }
                         activeTone={tagFilter !== "all" ? "forest" : "neutral"}
-                        className="flex-1 sm:flex-none sm:w-52 min-w-[160px] max-w-full sm:max-w-[240px]"
+                        className="w-52 max-w-[240px]"
                         options={[
                           {
                             value: "all",
@@ -1440,6 +1537,159 @@ export function JournalView({
                     )}
                   </div>
                 </div>
+
+                {mobileEntryFilterOpen &&
+                  typeof document !== "undefined" &&
+                  createPortal(
+                    <div
+                      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/45 backdrop-blur-[1.5px] sm:hidden"
+                      onClick={() => setMobileEntryFilterOpen(false)}
+                    >
+                      <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Lọc ghi chép Sổ tay"
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full max-h-[82vh] flex flex-col rounded-t-2xl border-t border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#191c1a] shadow-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="mx-auto mt-2.5 mb-1 w-10 h-1 rounded-full bg-[#d8d1c5] dark:bg-[#3a403b] shrink-0"
+                        />
+                        <div className="px-4 py-2.5 border-b border-[#e4dfd6]/80 dark:border-[#262c27] flex items-center justify-between gap-2 shrink-0">
+                          <div className="min-w-0">
+                            <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                              Lọc ghi chép
+                            </p>
+                            <p className="text-[11px] text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+                              Đang khớp {filteredEntries.length} / {progress.journalEntries.length} mục
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setMobileEntryFilterOpen(false)}
+                            aria-label="Đóng bộ lọc"
+                            className="p-1.5 rounded-lg text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="p-4 space-y-4 overflow-y-auto overscroll-contain">
+                          <div className="space-y-1.5">
+                            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                              Loại ghi chép
+                            </p>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {(
+                                [
+                                  ["all", "Tất cả"],
+                                  ["quote", "Trích dẫn"],
+                                  ["reflection", "Tự ghi"],
+                                  ["lesson", "Bài kinh"],
+                                  ["quick", "5 phút"],
+                                  ["guide", "Học 1:1"],
+                                ] as const
+                              ).map(([val, label]) => {
+                                const active = filterType === val;
+                                const count = entryTypeCounts[val] ?? 0;
+                                return (
+                                  <button
+                                    key={val}
+                                    type="button"
+                                    onClick={() => {
+                                      setFilterType(val);
+                                      setTagFilter("all");
+                                    }}
+                                    className={`h-10 px-3 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                      active
+                                        ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                                        : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
+                                    }`}
+                                  >
+                                    <span className="truncate">{label}</span>
+                                    <span
+                                      className={`font-mono text-[11px] tabular-nums ${
+                                        active
+                                          ? "opacity-90"
+                                          : "text-[#868178]"
+                                      }`}
+                                    >
+                                      {count}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {availableTags.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                                {filterType === "quote"
+                                  ? "Bộ sưu tập"
+                                  : "Chủ đề"}
+                              </p>
+                              <SearchableSelect
+                                ariaLabel={
+                                  filterType === "quote"
+                                    ? "Lọc theo bộ sưu tập"
+                                    : "Lọc theo chủ đề"
+                                }
+                                value={tagFilter}
+                                onChange={setTagFilter}
+                                clearValue="all"
+                                placeholder={
+                                  filterType === "quote"
+                                    ? "Tất cả bộ sưu tập"
+                                    : "Tất cả chủ đề"
+                                }
+                                activeTone={
+                                  tagFilter !== "all" ? "forest" : "neutral"
+                                }
+                                options={[
+                                  {
+                                    value: "all",
+                                    label:
+                                      filterType === "quote"
+                                        ? "Tất cả bộ sưu tập"
+                                        : "Tất cả chủ đề",
+                                  },
+                                  ...availableTags.map(([t, count]) => ({
+                                    value: t,
+                                    label: t,
+                                    badge: `(${count})`,
+                                  })),
+                                ]}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="px-4 pt-3 border-t border-[#e4dfd6]/80 dark:border-[#262c27] flex items-center justify-between gap-3 shrink-0">
+                          <button
+                            type="button"
+                            disabled={filterType === "all" && tagFilter === "all"}
+                            onClick={() => {
+                              setFilterType("all");
+                              setTagFilter("all");
+                            }}
+                            className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+                          >
+                            Xóa bộ lọc
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMobileEntryFilterOpen(false)}
+                            className="px-4 py-2 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+                          >
+                            Xem {filteredEntries.length} ghi chép
+                          </button>
+                        </div>
+                      </div>
+                    </div>,
+                    document.body
+                  )}
 
                 {filteredEntries.length === 0 ? (
                   <div className="py-12 px-4 text-center border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl text-sm text-[#5c5952] dark:text-[#a8a49c]">
