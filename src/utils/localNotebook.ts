@@ -1426,12 +1426,8 @@ function answerLocalQuestion(
         lines.push(
           `Nguồn đang chọn có đề cập chủ đề này nhưng **chưa có danh sách đầy đủ ${qa.requestedCount} mục**. Dưới đây là phần sát nhất có trong nguồn:`
         );
-      } else {
-        lines.push(
-          lines.length > 0
-            ? "\n### Các đoạn liên quan trực tiếp"
-            : "### Trích đoạn sát trọng tâm từ nguồn đang chọn"
-        );
+      } else if (lines.length > 0) {
+        lines.push("\n### Các đoạn liên quan trực tiếp");
       }
 
       // Show only focused top matches (up to 3) with generous clip limit so sentences are never truncated mid-list
