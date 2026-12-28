@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowRight,
   BookmarkPlus,
@@ -13,6 +14,7 @@ import {
   LayoutGrid,
   List,
   Lock,
+  SlidersHorizontal,
   Unlock,
   X,
 } from "lucide-react";
@@ -298,6 +300,23 @@ export function LibraryView({
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [viewMenuOpen]);
+
+  const [mobileFilterSheetOpen, setMobileFilterSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileFilterSheetOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileFilterSheetOpen]);
+
+  const activeFilterCount =
+    (levelFilter !== "all" ? 1 : 0) +
+    (traditionFilter !== "all" ? 1 : 0) +
+    (canonFilter !== "all" ? 1 : 0) +
+    (themeFilter !== "all" ? 1 : 0);
 
   const handleCloseStory = () => {
     setFamilyNote("");
@@ -631,7 +650,8 @@ export function LibraryView({
             {section === "suttas" && (
               <div className="space-y-2.5 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-2">
-                  <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-2 items-start">
+                  {/* Desktop / tablet filter grid */}
+                  <div className="hidden sm:grid flex-1 min-w-0 sm:grid-cols-2 md:grid-cols-4 gap-2 items-start">
                     <SearchableSelect
                       ariaLabel="Lọc theo bậc học"
                       value={levelFilter}
@@ -731,11 +751,37 @@ export function LibraryView({
                     />
                   </div>
 
+                  {/* Mobile compact bar + rounded Filter pill + favorites + view mode */}
                   <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                    <span className="sm:hidden text-xs text-[#6a665f] dark:text-[#9c9890] tabular-nums">
-                      Đang hiện {filtered.length} / {SUTTA_LESSONS.length} bài
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMobileFilterSheetOpen(true)}
+                      className="sm:hidden text-xs text-[#6a665f] dark:text-[#9c9890] tabular-nums truncate cursor-pointer text-left"
+                    >
+                      {activeFilterCount > 0
+                        ? `Đang lọc · ${filtered.length} bài`
+                        : `${filtered.length} / ${SUTTA_LESSONS.length} bài`}
+                    </button>
                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-expanded={mobileFilterSheetOpen}
+                        onClick={() => setMobileFilterSheetOpen(true)}
+                        className={`sm:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                          activeFilterCount > 0
+                            ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                            : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
+                        }`}
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>Lọc</span>
+                        {activeFilterCount > 0 && (
+                          <span className="font-mono text-[11px] tabular-nums opacity-90">
+                            ({activeFilterCount})
+                          </span>
+                        )}
+                      </button>
                     {favoritePodcastIds.length > 0 && (
                       <button
                         type="button"
@@ -889,6 +935,189 @@ export function LibraryView({
                     </button>
                   </div>
                 )}
+
+                {mobileFilterSheetOpen &&
+                  typeof document !== "undefined" &&
+                  createPortal(
+                    <div
+                      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/45 backdrop-blur-[1.5px] sm:hidden"
+                      onClick={() => setMobileFilterSheetOpen(false)}
+                    >
+                      <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Bộ lọc bài kinh"
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full max-h-[82vh] flex flex-col rounded-t-2xl border-t border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#191c1a] shadow-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="mx-auto mt-2.5 mb-1 w-10 h-1 rounded-full bg-[#d8d1c5] dark:bg-[#3a403b] shrink-0"
+                        />
+                        <div className="px-4 py-2.5 border-b border-[#e4dfd6]/80 dark:border-[#262c27] flex items-center justify-between gap-2 shrink-0">
+                          <div className="min-w-0">
+                            <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                              Bộ lọc bài kinh
+                            </p>
+                            <p className="text-[11px] text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+                              Đang khớp {filtered.length} / {SUTTA_LESSONS.length} bài
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setMobileFilterSheetOpen(false)}
+                            aria-label="Đóng bộ lọc"
+                            className="p-1.5 rounded-lg text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="p-4 space-y-3.5 overflow-y-auto overscroll-contain">
+                          <div className="space-y-1.5">
+                            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                              Bậc học
+                            </p>
+                            <SearchableSelect
+                              ariaLabel="Lọc theo bậc học"
+                              value={levelFilter}
+                              onChange={(val) => setLevelFilter(val as StudyLevel | "all")}
+                              clearValue="all"
+                              placeholder="Tất cả bậc học"
+                              activeTone={levelFilter !== "all" ? "forest" : "neutral"}
+                              options={[
+                                { value: "all", label: "Tất cả bậc học" },
+                                ...STUDY_LEVELS.map((lvl) => ({
+                                  value: lvl.id,
+                                  label: `Bậc: ${lvl.title}`,
+                                })),
+                              ]}
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                              Dòng văn bản
+                            </p>
+                            <SearchableSelect
+                              ariaLabel="Lọc theo dòng văn bản"
+                              value={traditionFilter}
+                              onChange={(val) => setTraditionFilter(val as TraditionFilter)}
+                              clearValue="all"
+                              placeholder="Tất cả dòng văn bản"
+                              activeTone={traditionFilter !== "all" ? "gold" : "neutral"}
+                              options={TRADITION_OPTIONS.map((tr) => ({
+                                value: tr.id,
+                                label: tr.label,
+                              }))}
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                              Kinh điển
+                            </p>
+                            <SearchableSelect
+                              ariaLabel="Lọc theo kinh điển"
+                              value={canonFilter}
+                              onChange={(val) => setCanonFilter(val as CanonFilter)}
+                              clearValue="all"
+                              placeholder={`Kinh điển (${canonCounts.all})`}
+                              activeTone={canonFilter !== "all" ? "gold" : "neutral"}
+                              options={[
+                                { value: "all", label: `Kinh điển (${canonCounts.all})` },
+                                {
+                                  value: "dn",
+                                  label: `Trường Bộ · DN (${canonCounts.dn})`,
+                                  group: "Tam tạng Pāli (Nikāya)",
+                                },
+                                {
+                                  value: "mn",
+                                  label: `Trung Bộ · MN (${canonCounts.mn})`,
+                                  group: "Tam tạng Pāli (Nikāya)",
+                                },
+                                {
+                                  value: "sn",
+                                  label: `Tương Ưng Bộ · SN (${canonCounts.sn})`,
+                                  group: "Tam tạng Pāli (Nikāya)",
+                                },
+                                {
+                                  value: "an",
+                                  label: `Tăng Chi Bộ · AN (${canonCounts.an})`,
+                                  group: "Tam tạng Pāli (Nikāya)",
+                                },
+                                {
+                                  value: "kn",
+                                  label: `Tiểu Bộ · Dhp / Snp (${canonCounts.kn})`,
+                                  group: "Tam tạng Pāli (Nikāya)",
+                                },
+                                {
+                                  value: "agama",
+                                  label: `Đối chiếu A-hàm · Āgama (${canonCounts.agama})`,
+                                  group: "A-hàm & Hán tạng",
+                                },
+                                {
+                                  value: "taisho",
+                                  label: `Hán tạng · Taishō (${canonCounts.taisho})`,
+                                  group: "A-hàm & Hán tạng",
+                                },
+                                {
+                                  value: "vietnam",
+                                  label: `Di sản & Sử liệu VN (${canonCounts.vietnam})`,
+                                  group: "Việt Nam",
+                                },
+                              ]}
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                              Chủ đề
+                            </p>
+                            <SearchableSelect
+                              ariaLabel="Lọc theo chủ đề"
+                              value={themeFilter}
+                              onChange={(val) => setThemeFilter(val as ThemeId | "all")}
+                              clearValue="all"
+                              placeholder="Tất cả chủ đề"
+                              activeTone={themeFilter !== "all" ? "forest" : "neutral"}
+                              options={[
+                                { value: "all", label: "Tất cả chủ đề" },
+                                ...SUTTA_THEMES.map((theme) => ({
+                                  value: theme.id,
+                                  label: theme.name,
+                                })),
+                              ]}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="px-4 pt-3 border-t border-[#e4dfd6]/80 dark:border-[#262c27] flex items-center justify-between gap-3 shrink-0">
+                          <button
+                            type="button"
+                            disabled={activeFilterCount === 0}
+                            onClick={() => {
+                              setLevelFilter("all");
+                              setTraditionFilter("all");
+                              setCanonFilter("all");
+                              setThemeFilter("all");
+                            }}
+                            className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+                          >
+                            Xóa bộ lọc
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMobileFilterSheetOpen(false)}
+                            className="px-4 py-2 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+                          >
+                            Xem {filtered.length} bài
+                          </button>
+                        </div>
+                      </div>
+                    </div>,
+                    document.body
+                  )}
               </div>
             )}
           </div>
