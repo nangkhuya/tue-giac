@@ -71,30 +71,35 @@ const MAX_SOURCES = 12;
 const QUICK_ACTIONS: {
   id: Exclude<LocalNotebookAction, "ask">;
   label: string;
+  shortLabel: string;
   promptLabel: string;
   icon: typeof Sparkles;
 }[] = [
   {
     id: "summary",
     label: "Tóm tắt ý chính",
+    shortLabel: "Tóm tắt",
     promptLabel: "Tóm tắt các ý chính từ nguồn đang chọn",
     icon: Sparkles,
   },
   {
     id: "guide",
     label: "Hướng dẫn học",
+    shortLabel: "Hướng dẫn",
     promptLabel: "Tạo hướng dẫn học từ nguồn đang chọn",
     icon: BookOpen,
   },
   {
     id: "practice",
     label: "Gợi ý thực tập",
+    shortLabel: "Thực tập",
     promptLabel: "Rút ra các gợi ý thực tập hằng ngày",
     icon: ListChecks,
   },
   {
     id: "connections",
     label: "Kết nối ý",
+    shortLabel: "Kết nối",
     promptLabel: "Tìm điểm liên kết giữa các nguồn đang chọn",
     icon: GitCompareArrows,
   },
@@ -753,25 +758,49 @@ export function GeminiNotebookPanel({
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:gap-4 items-start">
       {/* Left pane: Sources */}
-      <aside className="lg:col-span-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] p-3.5">
-        <button
-          type="button"
-          onClick={() => setMobileSourcesOpen((v) => !v)}
-          className="lg:hidden w-full flex items-center justify-between gap-2 text-left text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
-            <span>Nguồn tham khảo ({activeSources.length} đang chọn)</span>
-          </span>
-          {mobileSourcesOpen ? (
-            <ChevronUp className="w-4 h-4 text-[#868178]" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-[#868178]" />
+      <aside
+        className={`lg:col-span-4 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] ${
+          mobileSourcesOpen ? "p-3.5" : "px-3 py-2 lg:p-3.5"
+        }`}
+      >
+        <div className="lg:hidden flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileSourcesOpen((v) => !v)}
+            className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] cursor-pointer py-0.5"
+          >
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <FileText className="w-3.5 h-3.5 shrink-0 text-[#1f4a3c] dark:text-[#89bda8]" />
+              <span className="shrink-0">
+                Nguồn ({activeSources.length})
+              </span>
+              {!mobileSourcesOpen && activeSources.length > 0 && (
+                <span className="truncate text-[11px] font-normal text-[#6a665f] dark:text-[#9c9890]">
+                  · {activeSources[0].title}
+                  {activeSources.length > 1
+                    ? ` +${activeSources.length - 1}`
+                    : ""}
+                </span>
+              )}
+            </span>
+            {mobileSourcesOpen ? (
+              <ChevronUp className="w-3.5 h-3.5 shrink-0 text-[#868178]" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5 shrink-0 text-[#868178]" />
+            )}
+          </button>
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setMessages([])}
+              className="shrink-0 pl-2 border-l border-[#e4dfd6] dark:border-[#2a2f2b] text-[11px] text-[#868178] hover:text-[#8b2635] dark:hover:text-[#e07b87] whitespace-nowrap cursor-pointer"
+            >
+              Xóa
+            </button>
           )}
-        </button>
-
+        </div>
         <div
           className={`${mobileSourcesOpen ? "block mt-3" : "hidden"} lg:block`}
         >
@@ -780,29 +809,33 @@ export function GeminiNotebookPanel({
       </aside>
 
       {/* Right pane: Local Source-Grounded Studio & Q&A */}
-      <div className="lg:col-span-8 flex flex-col gap-3 min-w-0">
-        {/* Quick synthesis bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {QUICK_ACTIONS.map(({ id, label, icon: Icon }) => (
+      <div className="lg:col-span-8 flex flex-col gap-2.5 lg:gap-3 min-w-0">
+        {/* Quick synthesis bar — single compact row on mobile, inline toolbar on desktop */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="w-full sm:w-auto grid grid-cols-4 sm:inline-flex items-stretch sm:items-center rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] divide-x divide-[#e4dfd6]/80 dark:divide-[#2a2f2b]/80 overflow-hidden">
+            {QUICK_ACTIONS.map(({ id, label, shortLabel, promptLabel, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
                 disabled={activeSources.length === 0}
                 onClick={() => runLocalAction(id, label)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4] dark:bg-[#161816] hover:border-[#1f4a3c]/50 dark:hover:border-[#89bda8]/50 text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] disabled:opacity-50 transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                title={promptLabel}
+                aria-label={promptLabel}
+                className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] disabled:opacity-45 transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap min-w-0"
               >
-                <Icon className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
-                <span>{label}</span>
+                <Icon className="w-3.5 h-3.5 shrink-0 text-[#8a6a33] dark:text-[#c9a96e]" />
+                <span className="sm:hidden leading-tight truncate max-w-full">
+                  {shortLabel}
+                </span>
+                <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
           </div>
-
           {messages.length > 0 && (
             <button
               type="button"
               onClick={() => setMessages([])}
-              className="text-[11px] text-[#868178] hover:text-[#8b2635] dark:hover:text-[#e07b87] whitespace-nowrap cursor-pointer"
+              className="hidden lg:inline-flex text-[11px] text-[#868178] hover:text-[#8b2635] dark:hover:text-[#e07b87] whitespace-nowrap cursor-pointer shrink-0"
             >
               Xóa hội thoại
             </button>
