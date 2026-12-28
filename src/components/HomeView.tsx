@@ -813,79 +813,85 @@ export function HomeView({
                   </div>
 
                   {/* Compact quick paths & themes shelf */}
-                  <div className="pt-4 border-t border-[#ede8df] dark:border-[#262b27] space-y-3">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-                      <span className="text-[#6a665f] dark:text-[#9c9890]">
-                        Lộ trình nhanh:
+                  <div className="pt-3.5 border-t border-[#ede8df] dark:border-[#262b27] space-y-2.5">
+                    <div className="space-y-1.5">
+                      <span className="block text-[11px] font-medium text-[#6a665f] dark:text-[#9c9890]">
+                        Lộ trình nhanh
                       </span>
-                      {FOCUS_PATHS.map((fp) => {
-                        const firstLesson =
-                          fp.lessonIds
-                            .map((id) => SUTTA_LESSONS.find((l) => l.id === id))
-                            .find(
-                              (l): l is SuttaLesson =>
-                                Boolean(l) &&
-                                !progress.completedSuttaIds.includes(l!.id)
-                            ) ||
-                          SUTTA_LESSONS.find((l) => l.id === fp.lessonIds[0]);
-                        const active = Boolean(
-                          selectedLesson &&
-                            fp.lessonIds.includes(selectedLesson.id)
-                        );
-                        return (
-                          <button
-                            key={fp.id}
-                            type="button"
-                            onClick={() => {
-                              if (firstLesson) setSelectedId(firstLesson.id);
-                            }}
-                            className={`cursor-pointer transition-colors underline-offset-4 ${
-                              active
-                                ? "font-medium text-[#1f4a3c] dark:text-[#89bda8] underline"
-                                : "text-[#4a4741] dark:text-[#b4b0a8] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:underline"
-                            }`}
-                          >
-                            {fp.title}
-                          </button>
-                        );
-                      })}
+                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap -mx-1 px-1 pb-0.5">
+                        {FOCUS_PATHS.map((fp) => {
+                          const firstLesson =
+                            fp.lessonIds
+                              .map((id) => SUTTA_LESSONS.find((l) => l.id === id))
+                              .find(
+                                (l): l is SuttaLesson =>
+                                  Boolean(l) &&
+                                  !progress.completedSuttaIds.includes(l!.id)
+                              ) ||
+                            SUTTA_LESSONS.find((l) => l.id === fp.lessonIds[0]);
+                          const active = Boolean(
+                            selectedLesson &&
+                              fp.lessonIds.includes(selectedLesson.id)
+                          );
+                          return (
+                            <button
+                              key={fp.id}
+                              type="button"
+                              onClick={() => {
+                                if (firstLesson) setSelectedId(firstLesson.id);
+                              }}
+                              className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-md border text-xs transition-colors cursor-pointer ${
+                                active
+                                  ? "border-[#1f4a3c]/40 bg-[#f4f7f5] dark:border-[#89bda8]/40 dark:bg-[#1a221e] font-medium text-[#1f4a3c] dark:text-[#89bda8]"
+                                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/70 dark:bg-[#1c1f1c]/70 text-[#4a4741] dark:text-[#b4b0a8] hover:border-[#1f4a3c]/40 hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
+                              }`}
+                            >
+                              {fp.title}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-                      <span className="text-[#6a665f] dark:text-[#9c9890]">
-                        Chủ đề:
-                      </span>
-                      {featuredThemes.map((t) => (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-medium text-[#6a665f] dark:text-[#9c9890]">
+                          Chủ đề
+                        </span>
                         <button
-                          key={t.id}
                           type="button"
-                          onClick={() => onOpenTheme(t.id)}
-                          className="text-[#4a4741] dark:text-[#b4b0a8] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
+                          onClick={() => onNavigate("library")}
+                          className="font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
                         >
-                          {t.name}
+                          Xem tất cả →
                         </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => onNavigate("library")}
-                        className="font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 cursor-pointer"
-                      >
-                        Xem tất cả →
-                      </button>
+                      </div>
+                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap -mx-1 px-1 pb-0.5">
+                        {featuredThemes.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => onOpenTheme(t.id)}
+                            className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-md border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/70 dark:bg-[#1c1f1c]/70 text-xs text-[#4a4741] dark:text-[#b4b0a8] hover:border-[#1f4a3c]/40 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
+                          >
+                            {t.name}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Sticky Clipboard-style action bar at bottom of preview pane */}
-              <div className="shrink-0 px-4 sm:px-8 lg:px-10 py-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/90 dark:bg-[#161816]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-                <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="shrink-0 px-3 sm:px-8 lg:px-10 py-2.5 sm:py-3 border-t border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/90 dark:bg-[#161816]/90 flex items-center justify-between gap-1.5 sm:gap-3">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-1 sm:flex-none min-w-0">
                   <button
                     type="button"
                     onClick={() => onOpenLesson(selectedLesson)}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 h-9 px-3 sm:px-4 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer min-w-0"
                   >
-                    <span>
+                    <span className="truncate">
                       {progress.completedSuttaIds.includes(selectedLesson.id) ? (
                         <>
                           <span className="sm:hidden">Đọc lại bài</span>
@@ -904,46 +910,63 @@ export function HomeView({
                   <button
                     type="button"
                     onClick={() => void handleCopyExcerpt(selectedLesson)}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#ded8ce] dark:border-[#303631] bg-white dark:bg-[#1c1f1c] text-xs font-medium text-[#2b2926] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors whitespace-nowrap cursor-pointer"
+                    aria-label={
+                      copiedId === selectedLesson.id
+                        ? "Đã sao chép"
+                        : "Sao chép trích dẫn"
+                    }
+                    title={
+                      copiedId === selectedLesson.id
+                        ? "Đã sao chép"
+                        : "Sao chép trích dẫn"
+                    }
+                    className="shrink-0 inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:px-3 rounded-lg border border-[#ded8ce] dark:border-[#303631] bg-white dark:bg-[#1c1f1c] text-xs font-medium text-[#2b2926] dark:text-[#d6d1c7] hover:border-[#1f4a3c] transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {copiedId === selectedLesson.id ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
-                        <span>Đã sao chép</span>
+                        <span className="hidden sm:inline">Đã sao chép</span>
                       </>
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5 shrink-0" />
-                        <span className="sm:hidden">Sao chép</span>
                         <span className="hidden sm:inline">Sao chép trích dẫn</span>
                       </>
                     )}
                   </button>
                 </div>
 
-                <div className="flex items-center gap-3 text-xs">
+                <div className="flex items-center gap-1 sm:gap-3 text-xs shrink-0">
                   <button
                     type="button"
                     disabled={quickDoneIds.includes(selectedLesson.id)}
                     onClick={() => handleQuickPractice(selectedLesson)}
-                    className={`inline-flex items-center gap-1.5 font-medium whitespace-nowrap transition-colors ${
+                    className={`inline-flex items-center gap-1 h-9 px-2 sm:px-0 rounded-lg sm:rounded-none border border-[#ded8ce]/80 dark:border-[#303631]/80 sm:border-0 bg-white/70 dark:bg-[#1c1f1c]/70 sm:bg-transparent font-medium whitespace-nowrap transition-colors ${
                       quickDoneIds.includes(selectedLesson.id)
                         ? "text-[#1f4a3c] dark:text-[#89bda8] cursor-default"
                         : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] cursor-pointer"
                     }`}
                   >
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-3.5 h-3.5 shrink-0" />
                     <span>
-                      {quickDoneIds.includes(selectedLesson.id)
-                        ? "Đã lưu thực tập"
-                        : "Xong 5 phút"}
+                      {quickDoneIds.includes(selectedLesson.id) ? (
+                        <>
+                          <span className="sm:hidden">Đã lưu</span>
+                          <span className="hidden sm:inline">Đã lưu thực tập</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="sm:hidden">5 phút</span>
+                          <span className="hidden sm:inline">Xong 5 phút</span>
+                        </>
+                      )}
                     </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onNavigate("guide")}
-                    className="text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center h-9 px-2 sm:px-0 rounded-lg sm:rounded-none text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] font-medium whitespace-nowrap cursor-pointer"
                   >
                     Hỏi 1:1
                   </button>
