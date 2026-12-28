@@ -13,8 +13,8 @@ import {
   Heart,
   LayoutGrid,
   List,
+  ListFilter,
   Lock,
-  SlidersHorizontal,
   Unlock,
   X,
 } from "lucide-react";
@@ -487,7 +487,7 @@ export function LibraryView({
                       : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
                   }`}
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <ListFilter className="w-3.5 h-3.5" />
                   <span>Lọc</span>
                   {activeFilterCount > 0 && (
                     <span className="font-mono text-[11px] tabular-nums opacity-90">

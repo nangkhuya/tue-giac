@@ -858,28 +858,23 @@ export function GeminiNotebookPanel({
                       : "border-[#e4dfd6] dark:border-[#2a2f2b]"
                   }`}
                 >
-                  {msg.action === "ask" && msg.relevance && (
+                  {msg.action === "ask" &&
+                    (msg.relevance === "partial" || msg.relevance === "none") && (
                     <div
                       className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
-                        msg.relevance === "direct"
-                          ? "text-[#1f4a3c] dark:text-[#89bda8]"
-                          : msg.relevance === "partial"
+                        msg.relevance === "partial"
                           ? "text-[#8a6a33] dark:text-[#c9a96e]"
                           : "text-[#9c4c38] dark:text-[#e39b86]"
                       }`}
                     >
-                      {msg.relevance === "direct" ? (
-                        <Check className="w-3.5 h-3.5 shrink-0" />
-                      ) : msg.relevance === "partial" ? (
+                      {msg.relevance === "partial" ? (
                         <CircleHelp className="w-3.5 h-3.5 shrink-0" />
                       ) : (
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       )}
                       <span>
                         {msg.relevanceNote ||
-                          (msg.relevance === "direct"
-                            ? "Liên quan trực tiếp"
-                            : msg.relevance === "partial"
+                          (msg.relevance === "partial"
                             ? "Khớp một phần trong nguồn đang chọn"
                             : "Không có trong nguồn đang chọn")}
                       </span>

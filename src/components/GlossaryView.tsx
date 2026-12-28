@@ -6,8 +6,8 @@ import {
   Bookmark,
   Check,
   ChevronDown,
+  ListFilter,
   Pencil,
-  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
@@ -229,7 +229,7 @@ export function GlossaryView({
                 : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
             }`}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+            <ListFilter className="w-3.5 h-3.5 shrink-0" />
             <span>Lọc</span>
             {mobileFilterCount > 0 && (
               <span className="font-mono text-[11px] tabular-nums opacity-90">
