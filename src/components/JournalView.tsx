@@ -577,11 +577,12 @@ export function JournalView({
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={toolsOpen}
+                aria-label="Công cụ"
+                title="Công cụ"
                 onClick={() => setToolsOpen((o) => !o)}
-                className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 h-[34px] px-2.5 rounded-lg border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] text-xs font-medium text-[#1e1d1a] dark:text-[#d6d1c7] hover:bg-[#f2efe9] dark:hover:bg-[#2b2f2b] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5 text-[#8a6a33] dark:text-[#c9a96e]" />
-                <span>Công cụ</span>
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
 
