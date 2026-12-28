@@ -751,65 +751,52 @@ export function JournalView({
             ref={composerCardRef}
             className="p-4 sm:p-6 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] space-y-4 scroll-mt-20"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-[#e4dfd6]/80 dark:border-[#2a2f2b] pb-3.5">
-              <div className="flex items-center justify-between gap-2 sm:hidden">
-                <h2 className="font-serif text-lg font-semibold text-[#1e1d1a] dark:text-[#ece8e1] truncate">
+            <div className="space-y-3 border-b border-[#e4dfd6]/80 dark:border-[#2a2f2b] pb-3.5">
+              <div className="flex items-center justify-between gap-3 min-w-0">
+                <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1] truncate">
                   Ghi chép hôm nay
                 </h2>
                 <button
                   type="button"
                   onClick={() => setShowFreeWrite(true)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#1f4a3c]/35 dark:border-[#89bda8]/40 bg-[#f4f7f5] dark:bg-[#1a221e] text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#1f4a3c]/35 dark:border-[#89bda8]/40 bg-[#f4f7f5] dark:bg-[#1a221e] text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Feather className="w-3.5 h-3.5 shrink-0" />
-                  <span>Viết tự do</span>
+                  <span className="sm:hidden">Viết tự do</span>
+                  <span className="hidden sm:inline">Viết tự do 5 phút</span>
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 min-w-0">
-                <h2 className="hidden sm:block font-serif text-xl font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
-                  Ghi chép hôm nay
-                </h2>
-                <div
-                  role="tablist"
-                  aria-label="Chọn hình thức ghi chép hôm nay"
-                  className="grid grid-cols-5 sm:inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] w-full sm:w-auto"
-                >
-                  {(
-                    [
-                      ["mood", "Cảm xúc"],
-                      ["gratitude", "Biết ơn"],
-                      ["reflection", "Điều học"],
-                      ["quote", "Trích dẫn"],
-                      ["notebook", "Tra cứu"],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      role="tab"
-                      aria-selected={composerTab === id}
-                      onClick={() => setComposerTab(id)}
-                      className={`px-1 sm:px-3 py-1.5 text-[11px] sm:text-xs tracking-[-0.01em] sm:tracking-normal font-medium rounded-md transition-colors whitespace-nowrap text-center cursor-pointer ${
-                        composerTab === id
-                          ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                          : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowFreeWrite(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1f4a3c]/35 dark:border-[#89bda8]/40 bg-[#f4f7f5] dark:bg-[#1a221e] text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:bg-[#1f4a3c]/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              <div
+                role="tablist"
+                aria-label="Chọn hình thức ghi chép hôm nay"
+                className="grid grid-cols-5 sm:inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] w-full sm:w-auto max-w-full overflow-x-auto no-scrollbar"
               >
-                <Feather className="w-3.5 h-3.5 shrink-0" />
-                <span>Viết tự do 5 phút</span>
-              </button>
+                {(
+                  [
+                    ["mood", "Cảm xúc"],
+                    ["gratitude", "Biết ơn"],
+                    ["reflection", "Điều học"],
+                    ["quote", "Trích dẫn"],
+                    ["notebook", "Tra cứu"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={composerTab === id}
+                    onClick={() => setComposerTab(id)}
+                    className={`px-1 sm:px-3 py-1.5 text-[11px] sm:text-xs tracking-[-0.01em] sm:tracking-normal font-medium rounded-md transition-colors whitespace-nowrap text-center cursor-pointer ${
+                      composerTab === id
+                        ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
+                        : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {composerTab === "mood" ? (
