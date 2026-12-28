@@ -30,12 +30,16 @@ interface GlossaryViewProps {
 type GlossarySort = "oldest" | "newest" | "az" | "za";
 type LangPairMode = "all" | "pali" | "sanskrit" | "han" | "en";
 
-const LANG_PAIR_OPTIONS: { value: LangPairMode; label: string }[] = [
-  { value: "all", label: "Đa ngữ (tất cả)" },
-  { value: "pali", label: "Pāli – Việt" },
-  { value: "sanskrit", label: "Phạn – Việt" },
-  { value: "han", label: "Hán – Việt" },
-  { value: "en", label: "Anh – Việt" },
+const LANG_PAIR_OPTIONS: {
+  value: LangPairMode;
+  label: string;
+  shortLabel: string;
+}[] = [
+  { value: "all", label: "Đa ngữ", shortLabel: "Tất cả" },
+  { value: "pali", label: "Pāli – Việt", shortLabel: "Pāli" },
+  { value: "sanskrit", label: "Phạn – Việt", shortLabel: "Phạn" },
+  { value: "han", label: "Hán – Việt", shortLabel: "Hán" },
+  { value: "en", label: "Anh – Việt", shortLabel: "Anh" },
 ];
 
 const GLOSSARY_ORDER_MAP = new Map<string, number>(
@@ -239,67 +243,68 @@ export function GlossaryView({
           </button>
         </div>
 
-        {/* Desktop / tablet controls */}
-        <div className="hidden sm:flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-start gap-2 w-auto">
-            <SearchableSelect
-              ariaLabel="Lọc theo nhóm thuật ngữ"
-              value={category}
-              onChange={setCategory}
-              clearValue="all"
-              placeholder="Tất cả nhóm"
-              activeTone={category !== "all" ? "forest" : "neutral"}
-              className="w-52"
-              options={[
-                { value: "all", label: "Tất cả nhóm" },
-                ...categories.map((cat) => ({ value: cat, label: cat })),
-              ]}
-            />
+        {/* Desktop / tablet controls — single compact aligned row */}
+        <div className="hidden sm:flex items-center gap-1.5 w-full min-w-0">
+          <SearchableSelect
+            ariaLabel="Lọc theo nhóm thuật ngữ"
+            size="xs"
+            value={category}
+            onChange={setCategory}
+            clearValue="all"
+            placeholder="Tất cả nhóm"
+            activeTone={category !== "all" ? "forest" : "neutral"}
+            className="flex-1 min-w-[120px] max-w-[200px]"
+            options={[
+              { value: "all", label: "Tất cả nhóm" },
+              ...categories.map((cat) => ({ value: cat, label: cat })),
+            ]}
+          />
 
-            <SearchableSelect
-              ariaLabel="Sắp xếp danh sách từ vựng"
-              value={sortBy}
-              onChange={(val) => setSortBy(val as GlossarySort)}
-              searchable={false}
-              showClear={false}
-              leftIcon={<ArrowUpDown className="w-3.5 h-3.5" />}
-              activeTone={sortBy !== "oldest" ? "gold" : "neutral"}
-              className="w-40"
-              options={[
-                { value: "oldest", label: "Cũ nhất trước" },
-                { value: "newest", label: "Mới nhất trước" },
-                { value: "az", label: "A → Z" },
-                { value: "za", label: "Z → A" },
-              ]}
-            />
+          <SearchableSelect
+            ariaLabel="Sắp xếp danh sách từ vựng"
+            size="xs"
+            value={sortBy}
+            onChange={(val) => setSortBy(val as GlossarySort)}
+            searchable={false}
+            showClear={false}
+            leftIcon={<ArrowUpDown className="w-3 h-3" />}
+            activeTone={sortBy !== "oldest" ? "gold" : "neutral"}
+            className="w-[132px] shrink-0"
+            options={[
+              { value: "oldest", label: "Cũ nhất trước" },
+              { value: "newest", label: "Mới nhất trước" },
+              { value: "az", label: "A → Z" },
+              { value: "za", label: "Z → A" },
+            ]}
+          />
 
-            <SearchableSelect
-              ariaLabel="Chọn cặp ngôn ngữ hiển thị"
-              value={langPair}
-              onChange={(val) => setLangPair(val as LangPairMode)}
-              searchable={false}
-              showClear={false}
-              activeTone={langPair !== "all" ? "forest" : "neutral"}
-              className="w-40"
-              options={LANG_PAIR_OPTIONS}
-            />
+          <SearchableSelect
+            ariaLabel="Chọn cặp ngôn ngữ hiển thị"
+            size="xs"
+            value={langPair}
+            onChange={(val) => setLangPair(val as LangPairMode)}
+            searchable={false}
+            showClear={false}
+            activeTone={langPair !== "all" ? "forest" : "neutral"}
+            className="w-[116px] shrink-0"
+            options={LANG_PAIR_OPTIONS}
+          />
 
-            <button
-              type="button"
-              onClick={() => setOnlySaved((prev) => !prev)}
-              className={`inline-flex items-center justify-center gap-1.5 h-[40px] px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                onlySaved
-                  ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
-                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
-              }`}
-            >
-              <Bookmark
-                className="w-3.5 h-3.5 shrink-0"
-                fill={onlySaved ? "currentColor" : "none"}
-              />
-              <span className="tabular-nums truncate">Đã lưu ({totalSavedCount})</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setOnlySaved((prev) => !prev)}
+            className={`inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              onlySaved
+                ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
+                : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
+            }`}
+          >
+            <Bookmark
+              className="w-3.5 h-3.5 shrink-0"
+              fill={onlySaved ? "currentColor" : "none"}
+            />
+            <span className="tabular-nums">Đã lưu ({totalSavedCount})</span>
+          </button>
         </div>
 
         {(category !== "all" || langPair !== "all" || onlySaved || query.trim() !== "") && (
@@ -398,7 +403,7 @@ export function GlossaryView({
                     <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
                       Cặp ngôn ngữ
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="grid grid-cols-5 rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] divide-x divide-[#e4dfd6] dark:divide-[#343934] overflow-hidden">
                       {LANG_PAIR_OPTIONS.map((opt) => {
                         const active = langPair === opt.value;
                         return (
@@ -406,13 +411,15 @@ export function GlossaryView({
                             key={opt.value}
                             type="button"
                             onClick={() => setLangPair(opt.value)}
-                            className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-colors cursor-pointer ${
+                            aria-label={opt.value === "all" ? "Tất cả ngôn ngữ" : opt.label}
+                            title={opt.label}
+                            className={`h-9 px-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap truncate ${
                               active
-                                ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
-                                : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
+                                ? "bg-[#1f4a3c] text-[#faf8f4] dark:bg-[#2f6b57]"
+                                : "text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
                             }`}
                           >
-                            {opt.value === "all" ? "Tất cả" : opt.label}
+                            {opt.shortLabel}
                           </button>
                         );
                       })}
