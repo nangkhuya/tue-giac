@@ -28,12 +28,16 @@ export interface LocalNotebookSource {
   customContent?: string;
 }
 
+export type LocalRelevance = "direct" | "partial" | "none";
+
 export interface LocalNotebookResult {
   answer: string;
   followUps: string[];
   citationsUsed: string[];
   action: LocalNotebookAction;
   suggestedLessonIds?: string[];
+  relevance?: LocalRelevance;
+  relevanceNote?: string;
 }
 
 interface TextSegment {
@@ -87,6 +91,72 @@ export function normalizeVi(input: string): string {
     .trim();
 }
 
+const VI_DIACRITIC_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+// Accent-preserving stopwords strictly for Vietnamese questions & segments.
+// Keeps semantically crucial words such as "chớ", "đừng", "ý", "tâm", "khổ", "lạc", "thiện", "ác".
+const VI_STOPWORDS_EXACT = new Set([
+  "là", "của", "và", "các", "một", "trong", "cho", "với", "khi", "đã", "không",
+  "này", "đó", "như", "nhưng", "người", "tôi", "mình", "bạn", "được", "thì",
+  "mà", "cũng", "rất", "hay", "hoặc", "nhiều", "hơn", "làm", "để", "nếu", "vì",
+  "từ", "đến", "trên", "dưới", "ra", "vào", "lại", "có", "sẽ", "đang", "rồi",
+  "đều", "chỉ", "những", "về", "thế", "nào", "gì", "sao", "ở", "tại", "bằng",
+  "sau", "trước", "nên", "cần", "còn", "mọi", "tuy", "chẳng", "bị", "theo",
+  "ấy", "kia", "đây", "việc", "điều", "cách", "chính", "cả", "tự", "luôn",
+  "quá", "lắm", "vậy", "nữa", "chưa", "khác", "riêng", "từng", "mỗi", "lúc",
+  "nơi", "nhất", "phải", "ta", "chúng", "họ", "nó", "câu", "bài", "phần",
+  "mục", "ngoài", "giữa", "biết", "thấy", "nghĩ", "nói", "đủ", "nha", "nhé",
+  "em", "anh", "chị", "con", "ơi", "à", "ừ", "dạ", "hãy", "về", "bởi", "nào",
+  "nó", "đây", "đấy", "rằng", "được", "mang", "lại", "như", "thật", "sự",
+]);
+
+const QUERY_META_PHRASES = [
+  "liệt kê",
+  "kể tên",
+  "kể ra",
+  "nêu ra",
+  "cho biết",
+  "cho tôi biết",
+  "cho mình biết",
+  "tóm tắt",
+  "giải thích",
+  "nghĩa là gì",
+  "là gì",
+  "như thế nào",
+  "thế nào",
+  "ra sao",
+  "có những",
+  "gồm những",
+  "trong nguồn",
+  "nguồn đang chọn",
+  "bài kinh này",
+  "ở trên",
+  "giúp tôi",
+  "giúp mình",
+];
+
+function hasViDiacritics(input: string): boolean {
+  return VI_DIACRITIC_RE.test(input);
+}
+
+function cleanExactText(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize("NFC")
+    .replace(/[“”"'`.,!?;:()\[\]{}…—–•*/\\|<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tokenizeViExact(input: string): string[] {
+  const cleaned = cleanExactText(input);
+  if (!cleaned) return [];
+  return cleaned
+    .split(" ")
+    .filter((tok) => tok.length >= 1 && !VI_STOPWORDS_EXACT.has(tok) && (tok.length >= 2 || tok === "ý" || tok === "ỷ"));
+}
+
 function tokenizeVi(norm: string): string[] {
   if (!norm) return [];
   return norm
@@ -100,6 +170,18 @@ function buildBigrams(tokens: string[]): Set<string> {
     set.add(`${tokens[i]} ${tokens[i + 1]}`);
   }
   return set;
+}
+
+function buildWordSet(text: string): Set<string> {
+  const cleaned = cleanExactText(text);
+  if (!cleaned) return new Set();
+  return new Set(cleaned.split(" ").filter(Boolean));
+}
+
+function containsExactWholePhrase(paddedExactText: string, phrase: string): boolean {
+  const cleaned = cleanExactText(phrase);
+  if (!cleaned || cleaned.length < 2) return false;
+  return paddedExactText.includes(` ${cleaned} `);
 }
 
 function splitSentences(text: string): string[] {
@@ -775,6 +857,335 @@ function buildConnections(
   };
 }
 
+interface QueryAnalysis {
+  raw: string;
+  exactClean: string;
+  qNorm: string;
+  isAccentless: boolean;
+  asksList: boolean;
+  asksDefinition: boolean;
+  asksPractice: boolean;
+  asksMisconception: boolean;
+  asksConnection: boolean;
+  requestedCount: number | null;
+  coreTokens: string[];
+  coreBigrams: string[];
+  corePhrase: string;
+  allExactWords: string[];
+  allNormTokens: string[];
+}
+
+function analyzeQuery(question: string): QueryAnalysis {
+  const raw = question.trim();
+  const qLower = raw.toLowerCase().normalize("NFC");
+  const qNorm = normalizeVi(raw);
+  const isAccentless = !hasViDiacritics(qLower);
+
+  const asksList =
+    /liệt kê|liet ke|kể tên|ke ten|kể ra|ke ra|nêu ra|neu ra|các điều|cac dieu|những điều|nhung dieu|các bước|cac buoc|gồm những|gom nhung/.test(
+      qLower
+    );
+  const asksDefinition =
+    /là gì|la gi|nghĩa là|nghia la|giải thích|giai thich|khái niệm|khai niem|định nghĩa|dinh nghia/.test(
+      qLower
+    );
+  const asksPractice =
+    /thực tập|thuc tap|làm sao|lam sao|áp dụng|ap dung|bước nhỏ|buoc nho|cách nào|cach nao|nên làm|nen lam/.test(
+      qLower
+    );
+  const asksMisconception =
+    /hiểu nhầm|hieu nham|sai lầm|sai lam|tránh|tranh|lưu ý|luu y|nhầm lẫn|nham lan/.test(
+      qLower
+    );
+  const asksConnection =
+    /liên kết|lien ket|điểm chung|diem chung|giống nhau|giong nhau|kết nối|ket noi|đối chiếu|doi chieu/.test(
+      qLower
+    );
+
+  // Extract requested list count (e.g. "10 điều", "5 giới", "3 bước")
+  let requestedCount: number | null = null;
+  const countMatch = qLower.match(
+    /(?:liệt kê|liet ke|kể|ke|nêu|neu|tìm|tim)?\s*(\d{1,2})\s*(?:điều|dieu|mục|muc|bước|buoc|điểm|diem|cách|cach|tiêu chí|tieu chi|nguyên tắc|nguyen tac|giới|gioi|pháp|phap)/
+  );
+  if (countMatch) {
+    const n = Number(countMatch[1]);
+    if (n >= 2 && n <= 30) requestedCount = n;
+  }
+
+  // Strip meta request phrases before extracting core content tokens
+  let strippedExact = cleanExactText(qLower);
+  for (const phrase of QUERY_META_PHRASES) {
+    const cleaned = cleanExactText(phrase);
+    if (cleaned) {
+      strippedExact = ` ${strippedExact} `.split(` ${cleaned} `).join(" ").trim();
+    }
+  }
+  if (requestedCount !== null) {
+    strippedExact = ` ${strippedExact} `
+      .replace(new RegExp(`\\s${requestedCount}\\s`, "g"), " ")
+      .trim();
+  }
+  // Remove leftover generic request verbs/nouns that shouldn't dilute coverage
+  const extraMetaExact = new Set([
+    "liệt", "kê", "liet", "ke", "nêu", "neu", "tìm", "tim", "xem", "xin",
+    "điều", "dieu", "mục", "muc", "tiêu", "tieu", "chí", "chi",
+    "bước", "buoc", "điểm", "diem", "nguyên", "nguyen", "tắc", "tac",
+    "trích", "trich", "đoạn", "doan", "lời", "loi", "giảng", "giang",
+  ]);
+
+  const rawExactWords = strippedExact.split(" ").filter(Boolean);
+  const exactCoreTokens = Array.from(
+    new Set(
+      rawExactWords.filter(
+        (w) =>
+          !VI_STOPWORDS_EXACT.has(w) &&
+          !extraMetaExact.has(w) &&
+          !/^\d+$/.test(w) &&
+          (w.length >= 2 || w === "ý" || w === "ỷ")
+      )
+    )
+  );
+
+  // Preserve sequential order (not deduplicated) for accurate Vietnamese bigrams & phrase matching
+  const orderedExact = rawExactWords.filter(
+    (w) =>
+      !VI_STOPWORDS_EXACT.has(w) &&
+      !extraMetaExact.has(w) &&
+      !/^\d+$/.test(w) &&
+      (w.length >= 2 || w === "ý" || w === "ỷ")
+  );
+
+  const orderedNorm = tokenizeVi(normalizeVi(strippedExact)).filter(
+    (w) => !extraMetaExact.has(w) && !/^\d+$/.test(w)
+  );
+  const normCoreTokens = Array.from(new Set(orderedNorm));
+
+  const coreTokens = isAccentless ? normCoreTokens : exactCoreTokens;
+  const orderedForBigrams = isAccentless ? orderedNorm : orderedExact;
+  const coreBigrams: string[] = [];
+  for (let i = 0; i < orderedForBigrams.length - 1; i++) {
+    const bg = `${orderedForBigrams[i]} ${orderedForBigrams[i + 1]}`;
+    if (!coreBigrams.includes(bg)) coreBigrams.push(bg);
+  }
+  const corePhrase = orderedForBigrams.length >= 2 ? orderedForBigrams.join(" ") : "";
+
+  return {
+    raw,
+    exactClean: cleanExactText(qLower),
+    qNorm,
+    isAccentless,
+    asksList,
+    asksDefinition,
+    asksPractice,
+    asksMisconception,
+    asksConnection,
+    requestedCount,
+    coreTokens,
+    coreBigrams,
+    corePhrase,
+    allExactWords: rawExactWords,
+    allNormTokens: tokenizeVi(qNorm),
+  };
+}
+
+interface ExtractedListItem {
+  text: string;
+  sourceTag: string;
+}
+
+/**
+ * Extracts explicit enumerated clauses from matched source segments without inventing any item
+ * outside the selected source text (e.g. "chớ vội tin vì X, chớ tin vì Y, chớ tin vì Z..." or
+ * "chỉ vì A, B, C, D hay E").
+ */
+function extractSourceEnumeratedItems(
+  segments: TextSegment[],
+  qa: QueryAnalysis
+): ExtractedListItem[] {
+  const items: ExtractedListItem[] = [];
+  const seenKeys: { norm: string; tokens: Set<string> }[] = [];
+
+  const isDuplicateItem = (norm: string, tokens: Set<string>): boolean => {
+    for (const prev of seenKeys) {
+      if (prev.norm === norm) return true;
+      if (prev.norm.includes(norm) || norm.includes(prev.norm)) return true;
+      // Treat clauses sharing >= 2 tokens or all tokens of the shorter clause as same item
+      const smaller = Math.min(prev.tokens.size, tokens.size);
+      if (smaller > 0) {
+        let overlap = 0;
+        tokens.forEach((t) => {
+          if (prev.tokens.has(t)) overlap++;
+        });
+        if (overlap === smaller) return true;
+        // Handle "kinh sach" vs "sach vo" style overlap when both reference books/scripture
+        if (
+          (prev.norm.includes("kinh sach") || prev.norm.includes("sach vo")) &&
+          (norm.includes("kinh sach") || norm.includes("sach vo"))
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const pushItem = (raw: string, sourceTag: string) => {
+    const cleaned = raw
+      .replace(/^[\s,.;:–—-]+/, "")
+      .replace(/[\s,.;:…–—-]+$/, "")
+      .replace(/^(và|hay|hoặc|cũng như|chỉ)\s+/i, "")
+      .trim();
+    if (cleaned.length < 4 || cleaned.length > 140) return;
+    const norm = normalizeVi(cleaned).replace(/^(vi|theo|do|boi|duoc|ghi|trong)\s+/g, "").trim();
+    if (!norm) return;
+    const tokens = new Set(
+      norm
+        .split(" ")
+        .filter((t) => t.length >= 2 && !new Set(["vi", "theo", "do", "boi", "duoc", "ghi", "trong", "cac", "nhung"]).has(t))
+    );
+    if (isDuplicateItem(norm, tokens)) return;
+    seenKeys.push({ norm, tokens });
+    items.push({ text: cleaned, sourceTag });
+  };
+
+  // Pass 1: explicit clause/inline enumerations (most precise)
+  for (const seg of segments) {
+    const text = seg.text;
+    const lower = text.toLowerCase();
+
+    // Pattern 1: repeated "chớ (vội) tin vì ..." / "đừng (vội) tin vì ..."
+    if (/(chớ|đừng)\s+(vội\s+)?tin\s+vì/.test(lower)) {
+      const beforeEllipsis = text.split(/\.{2,}|…|\s+[—–-]\s+/)[0] || text;
+      const parts = beforeEllipsis.split(/,\s*(?=(?:chớ|đừng)\s+(?:vội\s+)?tin\b)/i);
+      if (parts.length >= 2) {
+        parts.forEach((p) => {
+          const m = p.match(/(?:chớ|đừng)\s+(?:vội\s+)?tin\s+(vì\s+.+)$/i);
+          if (m && m[1]) pushItem(m[1], seg.sourceTag);
+        });
+        continue;
+      }
+    }
+
+    // Pattern 2: "không nên vội tin chỉ vì A, B, C hay D"
+    const onlyBecauseMatch = text.match(
+      /(?:chỉ\s+vì|gồm|bao\s+gồm)\s+([^.—–\n]{15,240})/i
+    );
+    if (onlyBecauseMatch && onlyBecauseMatch[1]) {
+      const rawList = onlyBecauseMatch[1];
+      const parts = rawList.split(/,\s*|\s+hay\s+|\s+hoặc\s+|\s+và\s+/i);
+      if (parts.length >= 2) {
+        parts.forEach((p) => pushItem(p, seg.sourceTag));
+        continue;
+      }
+    }
+
+    // Pattern 3: inline numbered items "(1) ... (2) ... (3) ..."
+    const numbered = Array.from(
+      text.matchAll(/\(\d+\)\s*([^()]{6,180})/g)
+    );
+    if (numbered.length >= 2) {
+      numbered.forEach((m) => {
+        if (m[1]) pushItem(m[1], seg.sourceTag);
+      });
+    }
+  }
+
+  // Pass 2: fallback to structured takeaway / practice-step lines ONLY when Pass 1 found nothing
+  if (items.length === 0 && qa.asksList) {
+    for (const seg of segments) {
+      const isStructuredSection =
+        seg.sectionLabel === "Ý rút ra" ||
+        seg.sectionLabel.startsWith("Thực tập");
+      if (!isStructuredSection) continue;
+      const hasCore =
+        qa.coreTokens.length === 0 ||
+        qa.coreTokens.some((t) =>
+          qa.isAccentless
+            ? ` ${seg.normText} `.includes(` ${t} `)
+            : ` ${cleanExactText(seg.text)} `.includes(` ${t} `)
+        );
+      if (hasCore) pushItem(seg.text, seg.sourceTag);
+    }
+  }
+
+  return items;
+}
+
+function scoreTextStrict(
+  rawText: string,
+  normText: string,
+  qa: QueryAnalysis
+): {
+  score: number;
+  matchedCoreCount: number;
+  matchedBigrams: number;
+  phraseMatch: boolean;
+  coverage: number;
+  isRelevant: boolean;
+} {
+  const exactClean = cleanExactText(rawText);
+  const paddedExact = ` ${exactClean} `;
+  const paddedNorm = ` ${normText} `;
+  const exactWordSet = buildWordSet(rawText);
+  const normWordSet = new Set(normText.split(" ").filter(Boolean));
+
+  const targetPadded = qa.isAccentless ? paddedNorm : paddedExact;
+  const targetSet = qa.isAccentless ? normWordSet : exactWordSet;
+
+  // Full cleaned phrase match
+  const phraseMatch =
+    qa.corePhrase.length >= 4 && targetPadded.includes(` ${qa.corePhrase} `);
+
+  // Sequential bigram matches (key for Vietnamese compounds like "chớ vội", "vội tin", "chánh niệm")
+  let matchedBigrams = 0;
+  for (const bg of qa.coreBigrams) {
+    if (targetPadded.includes(` ${bg} `)) {
+      matchedBigrams++;
+    }
+  }
+
+  // Core token matches (strict accent-preserving unless query itself had no accents)
+  let matchedCoreCount = 0;
+  for (const tok of qa.coreTokens) {
+    if (targetSet.has(tok)) {
+      matchedCoreCount++;
+    }
+  }
+
+  const totalCore = qa.coreTokens.length;
+  const coverage = totalCore > 0 ? matchedCoreCount / totalCore : 0;
+
+  let score = 0;
+  if (phraseMatch) score += 12;
+  score += matchedBigrams * 5.5;
+  score += matchedCoreCount * 2.2;
+
+  // Hard relevance gate — eliminates mechanical false positives (e.g. "với" vs "vội", "tin nhắn" vs "chớ vội tin")
+  let isRelevant = false;
+  if (totalCore === 0) {
+    isRelevant = false;
+  } else if (totalCore === 1) {
+    isRelevant = matchedCoreCount === 1;
+  } else if (totalCore === 2) {
+    isRelevant = phraseMatch || matchedBigrams >= 1 || matchedCoreCount === 2;
+  } else {
+    // 3+ core content tokens: require phrase/bigram match OR strong >= 60% coverage
+    isRelevant =
+      phraseMatch ||
+      (matchedBigrams >= 1 && matchedCoreCount >= 2) ||
+      coverage >= 0.6;
+  }
+
+  return {
+    score,
+    matchedCoreCount,
+    matchedBigrams,
+    phraseMatch,
+    coverage,
+    isRelevant,
+  };
+}
+
 function answerLocalQuestion(
   question: string,
   sources: LocalNotebookSource[],
@@ -782,159 +1193,135 @@ function answerLocalQuestion(
   matchedTerms: MatchedTermInfo[]
 ): LocalNotebookResult {
   const citations = new Set<string>();
-  const qLower = question.toLowerCase().trim();
-  const qNorm = normalizeVi(question);
-  const qTokens = tokenizeVi(qNorm);
-  const qTokenSet = new Set(qTokens);
-  const qBigrams = buildBigrams(qTokens);
+  const qa = analyzeQuery(question);
 
-  const asksDefinition = /la gi|nghia la|giai thich|khai niem|dinh nghia/.test(qNorm);
-  const asksPractice = /thuc tap|lam sao|ap dung|buoc nho|cach nao|nen lam/.test(qNorm);
-  const asksMisconception = /hieu nham|sai lam|tranh|luu y|nham lan/.test(qNorm);
-  const asksConnection = /lien ket|diem chung|giong nhau|ket noi|doi chieu/.test(qNorm);
-
-  if (asksConnection && sources.length >= 2 && qTokens.length <= 5) {
+  if (qa.asksConnection && sources.length >= 2 && qa.coreTokens.length <= 4) {
     return buildConnections(sources, matchedTerms);
   }
 
-  // Check if question asks specifically about a glossary term present in selected sources
+  // Strict glossary term match inside selected sources
   const matchedQueryTerms = matchedTerms.filter((m) => {
-    const labelNorm = normalizeVi(cleanTermLabel(m.term.termVi));
-    const paliNorm = m.term.pali ? normalizeVi(m.term.pali) : "";
+    const labelClean = cleanExactText(cleanTermLabel(m.term.termVi));
+    const paliClean = m.term.pali ? cleanExactText(m.term.pali) : "";
+    const paddedQ = qa.isAccentless ? ` ${qa.qNorm} ` : ` ${qa.exactClean} `;
+    if (qa.isAccentless) {
+      const labelNorm = normalizeVi(cleanTermLabel(m.term.termVi));
+      const paliNorm = m.term.pali ? normalizeVi(m.term.pali) : "";
+      return (
+        (labelNorm.length >= 3 && paddedQ.includes(` ${labelNorm} `)) ||
+        (paliNorm.length >= 3 && paddedQ.includes(` ${paliNorm} `))
+      );
+    }
     return (
-      (labelNorm.length >= 3 && ` ${qNorm} `.includes(` ${labelNorm} `)) ||
-      (paliNorm.length >= 3 && ` ${qNorm} `.includes(` ${paliNorm} `))
+      (labelClean.length >= 3 && paddedQ.includes(` ${labelClean} `)) ||
+      (paliClean.length >= 3 && paddedQ.includes(` ${paliClean} `))
     );
   });
 
-  // Score every segment in selected sources
+  // Score every segment with strict Vietnamese diacritic-aware matching
   const scoredSegments = segments
     .map((seg) => {
-      let score = 0;
-      const paddedSeg = ` ${seg.normText} `;
+      const strict = scoreTextStrict(seg.text, seg.normText, qa);
+      let bonus = 0;
 
-      if (qNorm.length >= 6 && paddedSeg.includes(` ${qNorm} `)) {
-        score += 10;
+      // Boost matching source title ONLY when segment itself already has relevance
+      if (strict.isRelevant) {
+        const titleStrict = scoreTextStrict(
+          seg.sourceTitle,
+          normalizeVi(seg.sourceTitle),
+          qa
+        );
+        if (titleStrict.matchedCoreCount > 0) bonus += 1.2;
+        if (qa.asksPractice && seg.isPracticeHint) bonus += 3.0;
+        if (qa.asksMisconception && seg.isMisconception) bonus += 3.5;
+        if (qa.asksDefinition && seg.isTakeaway) bonus += 1.6;
+        // For list/quote questions, prioritize primary scripture excerpts & takeaways over generic summaries
+        if (qa.asksList) {
+          const isExcerpt =
+            !["Tóm tắt", "Giải thích", "Ghi chép"].includes(seg.sectionLabel);
+          if (isExcerpt) bonus += 2.2;
+          if (seg.sectionLabel === "Tóm tắt") bonus -= 1.0;
+          if (/(chớ|đừng)\s+(vội\s+)?tin\s+vì|chỉ\s+vì|bao\s+gồm|\(\d+\)/i.test(seg.text)) {
+            bonus += 4.5;
+          }
+        }
+      } else if (
+        qa.coreTokens.length === 0 &&
+        ((qa.asksPractice && seg.isPracticeHint) ||
+          (qa.asksMisconception && seg.isMisconception))
+      ) {
+        bonus = 3.0;
       }
 
-      qBigrams.forEach((bg) => {
-        if (seg.bigrams.has(bg)) score += 3.5;
-      });
+      const isIntentOnlyHit =
+        qa.coreTokens.length === 0 &&
+        ((qa.asksPractice && seg.isPracticeHint) ||
+          (qa.asksMisconception && seg.isMisconception));
 
-      let matchedCount = 0;
-      qTokenSet.forEach((tok) => {
-        if (seg.tokenSet.has(tok)) {
-          score += 1.6;
-          matchedCount++;
-        }
-      });
-
-      // Exact accented word bonus
-      qLower
-        .split(/\s+/)
-        .filter((w) => w.length >= 3)
-        .forEach((w) => {
-          const clean = w.replace(/[?,.;:!"“”()]/g, "");
-          if (clean.length >= 3 && seg.lowerText.includes(clean)) {
-            score += 0.9;
-          }
-        });
-
-      if (asksPractice && seg.isPracticeHint) score += 2.2;
-      if (asksMisconception && seg.isMisconception) score += 3.0;
-      if (asksDefinition && seg.isTakeaway) score += 1.5;
-
-      // Boost if title itself matches query token
-      const titleNorm = normalizeVi(seg.sourceTitle);
-      if (qTokens.some((t) => titleNorm.includes(t))) score += 0.8;
-
-      return { seg, score, matchedCount };
+      return {
+        seg,
+        ...strict,
+        totalScore: strict.score + bonus,
+        accepted: strict.isRelevant || isIntentOnlyHit,
+      };
     })
-    .filter((item) => {
-      if (asksPractice && qTokens.length <= 2) return item.seg.isPracticeHint;
-      if (asksMisconception && qTokens.length <= 2) return item.seg.isMisconception;
-      return item.score >= 2.2 || (item.matchedCount >= 1 && qTokenSet.size === 1);
-    })
-    .sort((a, b) => b.score - a.score);
+    .filter((item) => item.accepted)
+    .sort((a, b) => b.totalScore - a.totalScore);
 
   const lines: string[] = [];
+  let relevance: LocalRelevance = "none";
+  let relevanceNote = "";
 
-  if (matchedQueryTerms.length > 0 && (asksDefinition || qTokens.length <= 3)) {
-    const top = matchedQueryTerms[0];
-    top.sourceTags.forEach((t) => citations.add(t));
-    const tagsStr = top.sourceTags.map((t) => `[${t}]`).join(" ");
-    lines.push(
-      `### ${cleanTermLabel(top.term.termVi)}${top.term.pali ? ` *(${top.term.pali})*` : ""}`
-    );
-    lines.push(`${top.term.plainExplanation} ${tagsStr}`);
-    if (top.term.commonMisconception) {
-      lines.push(`\n*Lưu ý:* ${top.term.commonMisconception}`);
-    }
-  }
+  // Check if source title alone matches strongly (for short topic queries)
+  const titleMatchedSources = sources.filter((src) => {
+    const tStrict = scoreTextStrict(src.title, normalizeVi(src.title), qa);
+    return tStrict.isRelevant;
+  });
 
-  // Deduplicate top excerpts
-  const picked: TextSegment[] = [];
+  // Deduplicate top relevant excerpts
+  const picked: (typeof scoredSegments)[number][] = [];
   for (const item of scoredSegments) {
-    if (picked.length >= 5) break;
-    const isDup = picked.some((p) => p.normText === item.seg.normText);
-    if (!isDup) picked.push(item.seg);
+    if (picked.length >= 4) break;
+    const isDup = picked.some((p) => p.seg.normText === item.seg.normText);
+    if (!isDup) picked.push(item);
   }
 
-  if (picked.length > 0) {
+  // Fallback for no direct match in selected sources — DO NOT return unrelated mechanical text!
+  if (picked.length === 0 && matchedQueryTerms.length === 0 && titleMatchedSources.length === 0) {
+    const topicLabel =
+      qa.corePhrase || qa.coreTokens.join(" ") || question.trim();
     lines.push(
-      lines.length > 0
-        ? "\n### Các đoạn liên quan trong nguồn đang chọn"
-        : "### Trích đoạn khớp trực tiếp từ nguồn đang chọn"
-    );
-    picked.forEach((seg) => {
-      citations.add(seg.sourceTag);
-      lines.push(
-        `- **${seg.sectionLabel}:** ${clip(seg.text, 240)} [${seg.sourceTag}]`
-      );
-    });
-  }
-
-  if (lines.length === 0) {
-    lines.push(
-      "Trong các nguồn đang chọn chưa thấy đoạn nào khớp trực tiếp với câu hỏi này."
+      `Không tìm thấy thông tin liên quan trực tiếp đến **“${clip(topicLabel, 80)}”** trong các nguồn đang chọn.`
     );
     if (matchedTerms.length > 0) {
       lines.push(
-        `\n**Chủ đề có sẵn trong nguồn hiện tại:** ${matchedTerms
+        `\n**Nội dung có trong nguồn hiện tại:** ${matchedTerms
           .slice(0, 5)
           .map((m) => cleanTermLabel(m.term.termVi))
           .join(", ")}.`
       );
     }
 
-    // Search OTHER lessons across the whole local library
+    // Strictly search OTHER lessons in the local library so the user can add the right source in 1 click
     const unselectedLessons = SUTTA_LESSONS.filter(
       (l) => !sources.some((s) => s.lesson?.id === l.id)
     );
     const libraryMatches = unselectedLessons
       .map((l) => {
-        const lNorm = normalizeVi(
-          `${l.title} ${l.summary} ${l.keyTakeaways.join(" ")} ${l.excerptVi}`
-        );
-        let score = 0;
-        if (qNorm.length >= 5 && lNorm.includes(qNorm)) score += 6;
-        qBigrams.forEach((bg) => {
-          if (lNorm.includes(bg)) score += 2.5;
-        });
-        qTokenSet.forEach((tok) => {
-          if (` ${lNorm} `.includes(` ${tok} `)) score += 1;
-        });
-        return { lesson: l, score };
+        const lText = `${l.title} ${l.summary} ${l.excerptVi} ${l.keyTakeaways.join(" ")} ${l.teacherExplanation.join(" ")}`;
+        const strict = scoreTextStrict(lText, normalizeVi(lText), qa);
+        const titleBonus = scoreTextStrict(l.title, normalizeVi(l.title), qa).isRelevant ? 6 : 0;
+        return { lesson: l, ...strict, total: strict.score + titleBonus };
       })
-      .filter((x) => x.score >= 2.2)
-      .sort((a, b) => b.score - a.score)
+      .filter((x) => x.isRelevant)
+      .sort((a, b) => b.total - a.total)
       .slice(0, 2);
 
     if (libraryMatches.length > 0) {
-      lines.push("\n**Tìm thấy ở bài kinh khác trong app (bạn có thể thêm vào nguồn):**");
+      lines.push("\n**Tìm thấy nguồn phù hợp trong thư viện (chạm để thêm):**");
       libraryMatches.forEach((m) => {
         lines.push(
-          `- **${m.lesson.title}** *(${m.lesson.refCode})*: ${clip(m.lesson.summary, 140)}`
+          `- **${m.lesson.title}** *(${m.lesson.refCode})*: ${clip(m.lesson.summary, 150)}`
         );
       });
       return {
@@ -943,6 +1330,8 @@ function answerLocalQuestion(
         citationsUsed: [],
         action: "ask",
         suggestedLessonIds: libraryMatches.map((m) => m.lesson.id),
+        relevance: "none",
+        relevanceNote: "Không có trong nguồn đang chọn · đã gợi ý bài phù hợp",
       };
     }
 
@@ -951,7 +1340,121 @@ function answerLocalQuestion(
       followUps: buildFollowUps(sources, matchedTerms, "ask"),
       citationsUsed: [],
       action: "ask",
+      relevance: "none",
+      relevanceNote: "Không có thông tin liên quan trong nguồn đang chọn",
     };
+  }
+
+  // Build focused, honest answer from matched content
+  const topSegments = picked.map((p) => p.seg);
+
+  // If user asked for a list / enumeration, extract exact items first instead of dumping generic summary
+  const listItems = qa.asksList
+    ? extractSourceEnumeratedItems(
+        topSegments.length > 0 ? topSegments : segments,
+        qa
+      )
+    : [];
+
+  if (qa.asksList && listItems.length > 0) {
+    const isPartialCount =
+      qa.requestedCount !== null && listItems.length < qa.requestedCount;
+
+    if (isPartialCount) {
+      relevance = "partial";
+      relevanceNote = `Chỉ tìm thấy ${listItems.length}/${qa.requestedCount} mục trong bản tóm lược`;
+      lines.push(
+        `Nguồn đang chọn có đề cập trực tiếp nhưng là **bản tóm lược** — chỉ nêu **${listItems.length}/${qa.requestedCount} mục**, chưa liệt kê đủ ${qa.requestedCount} điều nguyên bản:`
+      );
+    } else {
+      relevance = "direct";
+      relevanceNote = `Khớp trực tiếp (${listItems.length} mục từ nguồn đang chọn)`;
+      lines.push(`### Các mục tìm thấy trong nguồn đang chọn (${listItems.length})`);
+    }
+
+    listItems.forEach((item, idx) => {
+      citations.add(item.sourceTag);
+      lines.push(`${idx + 1}. ${item.text} [${item.sourceTag}]`);
+    });
+
+    // Attach the single best full excerpt (NOT generic summary if an actual scripture quote matched)
+    const primaryQuote =
+      topSegments.find((s) => s.sectionLabel !== "Tóm tắt") || topSegments[0];
+    if (primaryQuote) {
+      citations.add(primaryQuote.sourceTag);
+      lines.push(
+        `\n**${primaryQuote.sectionLabel}:** ${clip(primaryQuote.text, 520)} [${primaryQuote.sourceTag}]`
+      );
+    }
+  } else {
+    // Definition / glossary term highlight
+    if (matchedQueryTerms.length > 0 && (qa.asksDefinition || qa.coreTokens.length <= 3)) {
+      const top = matchedQueryTerms[0];
+      top.sourceTags.forEach((t) => citations.add(t));
+      const tagsStr = top.sourceTags.map((t) => `[${t}]`).join(" ");
+      lines.push(
+        `### ${cleanTermLabel(top.term.termVi)}${top.term.pali ? ` *(${top.term.pali})*` : ""}`
+      );
+      lines.push(`${top.term.plainExplanation} ${tagsStr}`);
+      if (top.term.commonMisconception) {
+        lines.push(`\n*Lưu ý:* ${top.term.commonMisconception}`);
+      }
+      relevance = "direct";
+      relevanceNote = "Khớp thuật ngữ trong nguồn đang chọn";
+    }
+
+    if (picked.length > 0) {
+      const best = picked[0];
+      const hasStrongHit =
+        best.phraseMatch || best.matchedBigrams >= 1 || best.coverage >= 0.75;
+      const isPartialList =
+        qa.asksList && qa.requestedCount !== null;
+
+      if (relevance === "none") {
+        if (isPartialList) {
+          relevance = "partial";
+          relevanceNote = `Nguồn chỉ có đoạn liên quan, chưa đủ danh sách ${qa.requestedCount} mục`;
+        } else {
+          relevance = hasStrongHit ? "direct" : "partial";
+          relevanceNote = hasStrongHit
+            ? "Khớp trực tiếp với câu hỏi"
+            : "Liên quan một phần trong nguồn đang chọn";
+        }
+      }
+
+      if (isPartialList) {
+        lines.push(
+          `Nguồn đang chọn có đề cập chủ đề này nhưng **chưa có danh sách đầy đủ ${qa.requestedCount} mục**. Dưới đây là phần sát nhất có trong nguồn:`
+        );
+      } else {
+        lines.push(
+          lines.length > 0
+            ? "\n### Các đoạn liên quan trực tiếp"
+            : "### Trích đoạn sát trọng tâm từ nguồn đang chọn"
+        );
+      }
+
+      // Show only focused top matches (up to 3) with generous clip limit so sentences are never truncated mid-list
+      picked.slice(0, 3).forEach((item, idx) => {
+        citations.add(item.seg.sourceTag);
+        lines.push(
+          `- **${item.seg.sectionLabel}:** ${clip(item.seg.text, idx === 0 ? 520 : 340)} [${item.seg.sourceTag}]`
+        );
+      });
+    } else if (titleMatchedSources.length > 0 && lines.length === 0) {
+      const src = titleMatchedSources[0];
+      citations.add(src.tag);
+      relevance = "partial";
+      relevanceNote = "Khớp tiêu đề nguồn, chưa có đoạn liệt kê chi tiết";
+      lines.push(
+        `Nguồn **${src.title}** [${src.tag}] đúng chủ đề nhưng chưa có đoạn chi tiết trả lời trực tiếp cho câu hỏi này.`
+      );
+      if (src.lesson?.excerptVi) {
+        lines.push(
+          `\n- **${src.lesson.excerptLabel || "Đoạn kinh"}:** ${clip(src.lesson.excerptVi, 480)} [${src.tag}]`
+        );
+      }
+    }
   }
 
   return {
@@ -959,6 +1462,8 @@ function answerLocalQuestion(
     followUps: buildFollowUps(sources, matchedTerms, "ask"),
     citationsUsed: sortCitations(citations),
     action: "ask",
+    relevance,
+    relevanceNote,
   };
 }
 

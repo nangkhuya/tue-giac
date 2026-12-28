@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   BookOpen,
   BookmarkPlus,
   Check,
   ChevronDown,
   ChevronUp,
+  CircleHelp,
   FileText,
   GitCompareArrows,
   ListChecks,
@@ -21,6 +23,7 @@ import { JournalEntry, LessonMarginNote, SuttaLesson } from "../types/dharma";
 import {
   LocalNotebookAction,
   LocalNotebookSource,
+  LocalRelevance,
   LocalSourceKind,
   runLocalNotebook,
 } from "../utils/localNotebook";
@@ -41,6 +44,8 @@ interface NotebookMessage {
   citationsUsed?: string[];
   followUps?: string[];
   suggestedLessonIds?: string[];
+  relevance?: LocalRelevance;
+  relevanceNote?: string;
   sourceSnapshot?: {
     tag: string;
     title: string;
@@ -392,6 +397,8 @@ export function GeminiNotebookPanel({
       citationsUsed: result.citationsUsed,
       followUps: result.followUps,
       suggestedLessonIds: result.suggestedLessonIds,
+      relevance: result.relevance,
+      relevanceNote: result.relevanceNote,
       sourceSnapshot: snapshot,
     };
 
@@ -843,8 +850,42 @@ export function GeminiNotebookPanel({
               return (
                 <div
                   key={msg.id}
-                  className="rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] p-3.5 space-y-3"
+                  className={`rounded-xl border bg-white dark:bg-[#1b1f1c] p-3.5 space-y-3 ${
+                    msg.relevance === "none"
+                      ? "border-[#9c4c38]/35 dark:border-[#d88f7a]/35"
+                      : msg.relevance === "partial"
+                      ? "border-[#8a6a33]/35 dark:border-[#c9a96e]/35"
+                      : "border-[#e4dfd6] dark:border-[#2a2f2b]"
+                  }`}
                 >
+                  {msg.action === "ask" && msg.relevance && (
+                    <div
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
+                        msg.relevance === "direct"
+                          ? "text-[#1f4a3c] dark:text-[#89bda8]"
+                          : msg.relevance === "partial"
+                          ? "text-[#8a6a33] dark:text-[#c9a96e]"
+                          : "text-[#9c4c38] dark:text-[#e39b86]"
+                      }`}
+                    >
+                      {msg.relevance === "direct" ? (
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                      ) : msg.relevance === "partial" ? (
+                        <CircleHelp className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>
+                        {msg.relevanceNote ||
+                          (msg.relevance === "direct"
+                            ? "Liên quan trực tiếp"
+                            : msg.relevance === "partial"
+                            ? "Khớp một phần trong nguồn đang chọn"
+                            : "Không có trong nguồn đang chọn")}
+                      </span>
+                    </div>
+                  )}
+
                   <RichText
                     content={msg.content}
                     className="text-xs sm:text-[13.5px] text-[#1e1d1a] dark:text-[#e4e0d8]"
