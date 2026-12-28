@@ -502,30 +502,37 @@ export function JournalView({
 
   return (
     <div className="space-y-5 pt-5 sm:pt-7 pb-24 sm:pb-20">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-        <div className="flex items-baseline gap-x-2.5 gap-y-1 min-w-0 flex-wrap">
-          <h1 className="font-serif text-[23px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3">
+        <div className="space-y-1 min-w-0">
+          <h1 className="font-serif text-[22px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             Sổ tay học Pháp
           </h1>
-          <span className="font-mono text-xs tabular-nums text-[#868178] whitespace-nowrap">
-            {progress.journalEntries.length} trang · {marginNotesCount} ghi chú lề · {completedLessons.length}/{SUTTA_LESSONS.length} bài
-          </span>
-          <span className="text-[#d5cec2] dark:text-[#343934] shrink-0" aria-hidden="true">
-            ·
-          </span>
-          <span className="text-xs font-mono tabular-nums text-[#5c5952] dark:text-[#b4b0a8] whitespace-nowrap">
-            {todayLabel}
-          </span>
-          <span
-            title={lunarMilestone.title}
-            className={`text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
-              lunarMilestone.isToday
-                ? "font-medium text-[#8b2635] dark:text-[#e07b87]"
-                : "text-[#8a6a33] dark:text-[#c9a96e]"
-            }`}
-          >
-            {lunarMilestone.label}
-          </span>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-y-0.5 gap-x-2 text-[11.5px] sm:text-xs font-mono tabular-nums min-w-0">
+            <span className="text-[#868178] whitespace-nowrap">
+              {progress.journalEntries.length} trang · {marginNotesCount} ghi chú lề · {completedLessons.length}/{SUTTA_LESSONS.length} bài
+            </span>
+            <span
+              className="hidden sm:inline text-[#d5cec2] dark:text-[#343934] shrink-0"
+              aria-hidden="true"
+            >
+              ·
+            </span>
+            <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
+              <span className="text-[#5c5952] dark:text-[#b4b0a8]">
+                {todayLabel}
+              </span>
+              <span
+                title={lunarMilestone.title}
+                className={`shrink-0 ${
+                  lunarMilestone.isToday
+                    ? "font-medium text-[#8b2635] dark:text-[#e07b87]"
+                    : "text-[#8a6a33] dark:text-[#c9a96e]"
+                }`}
+              >
+                {lunarMilestone.label}
+              </span>
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto shrink-0">
@@ -589,8 +596,72 @@ export function JournalView({
               {toolsOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] shadow-lg py-1.5 z-30"
+                  className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto scroll-thin rounded-xl border border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#242724] shadow-lg py-1.5 z-30"
                 >
+                  <div className="px-3.5 py-2.5 space-y-2 border-b border-[#e4dfd6] dark:border-[#343934] mb-1 bg-[#f4f7f5]/70 dark:bg-[#1a221e]/70 -mt-1.5 rounded-t-xl">
+                    <div className="flex items-start gap-2 text-[11.5px] leading-snug">
+                      <Cloud className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        {userEmail ? (
+                          <>
+                            <p className="font-medium text-[#1f4a3c] dark:text-[#89bda8] no-justify">
+                              {syncStatus === "syncing"
+                                ? "Đang đồng bộ..."
+                                : syncStatus === "error"
+                                ? "Tạm gián đoạn"
+                                : "Đã đồng bộ"}
+                            </p>
+                            <p className="text-[#1e1d1a] dark:text-[#ece8e1] truncate no-justify">
+                              {userDisplayName || userEmail}
+                            </p>
+                            {userDisplayName && (
+                              <p className="text-[11px] text-[#5c5952] dark:text-[#a8a49c] truncate no-justify">
+                                {userEmail}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-[#5c5952] dark:text-[#a8a49c] no-justify">
+                            Lưu trên máy · Đồng bộ qua Google
+                          </p>
+                        )}
+                        {syncError && (
+                          <p className="text-[11px] text-[#8b4531] dark:text-[#d88f7a] mt-0.5 no-justify">
+                            {syncError}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {userEmail ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setToolsOpen(false);
+                          onSignOut();
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Đăng xuất</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setToolsOpen(false);
+                          onSignIn();
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium transition-colors cursor-pointer"
+                      >
+                        <Cloud className="w-3.5 h-3.5" />
+                        <span>Đăng nhập</span>
+                      </button>
+                    )}
+                  </div>
+
                   <button
                     type="button"
                     role="menuitem"
@@ -680,72 +751,12 @@ export function JournalView({
           onOpenLesson={onOpenLesson}
         />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3.5 sm:space-y-5">
           {importNotice && (
             <p className="text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8]">
               {importNotice}
             </p>
           )}
-
-          {/* Compact single-line Account & Cloud Sync Strip */}
-          <section className="px-3.5 sm:px-4 py-2.5 rounded-xl border border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#f4f7f5] dark:bg-[#1a221e] flex items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 flex-1 text-xs">
-              <Cloud className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8] shrink-0" />
-              {userEmail ? (
-                <>
-                  <span className="font-medium text-[#1f4a3c] dark:text-[#89bda8]">
-                    {syncStatus === "syncing"
-                      ? "Đang đồng bộ..."
-                      : syncStatus === "error"
-                      ? "Tạm gián đoạn"
-                      : "Đã đồng bộ"}
-                  </span>
-                  <span className="text-[#c5cfc8] dark:text-[#324039]" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="text-[#1e1d1a] dark:text-[#ece8e1] truncate">
-                    <strong>{userDisplayName || userEmail}</strong>
-                    {userDisplayName && (
-                      <span className="text-[#5c5952] dark:text-[#a8a49c] ml-1.5">
-                        ({userEmail})
-                      </span>
-                    )}
-                  </span>
-                </>
-              ) : (
-                <span className="text-[#5c5952] dark:text-[#a8a49c]">
-                  Lưu trên máy này · Đăng nhập Google để đồng bộ giữa các thiết bị
-                </span>
-              )}
-              {syncError && (
-                <span className="text-[#8b4531] dark:text-[#d88f7a]">
-                  · {syncError}
-                </span>
-              )}
-            </div>
-
-            <div className="shrink-0">
-              {userEmail ? (
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#d6ded8] dark:border-[#324039] bg-white dark:bg-[#161816] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] hover:bg-[#f2efe9] dark:hover:bg-[#232724] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Đăng xuất</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onSignIn}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1f4a3c] hover:bg-[#183a2f] dark:bg-[#2f6b57] dark:hover:bg-[#3a7f68] text-[#faf8f4] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Cloud className="w-3.5 h-3.5" />
-                  <span>Đăng nhập</span>
-                </button>
-              )}
-            </div>
-          </section>
 
           {/* Unified Daily Check-in & Writing Studio */}
           <section
