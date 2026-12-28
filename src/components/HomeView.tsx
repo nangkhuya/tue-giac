@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
   ChevronDown,
   Clock,
   Copy,
+  Menu,
   X,
 } from "lucide-react";
 import { FOCUS_PATHS } from "../data/focusPaths";
@@ -257,14 +259,16 @@ export function HomeView({
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
+  const [mobileGroupMenuOpen, setMobileGroupMenuOpen] = useState(false);
+
   useEffect(() => {
-    if (!activeGroup || !isMobileHome) return;
+    if ((!activeGroup && !mobileGroupMenuOpen) || !isMobileHome) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [activeGroup, isMobileHome]);
+  }, [activeGroup, mobileGroupMenuOpen, isMobileHome]);
 
   return (
     <div className="flex flex-col md:h-screen md:overflow-hidden pb-20 md:pb-0">
@@ -299,10 +303,44 @@ export function HomeView({
               </div>
             )}
 
+            {/* Mobile compact bar + rounded menu button (no horizontal clipping) */}
+            <div className="flex lg:hidden items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setMobileGroupMenuOpen(true)}
+                className="min-w-0 flex items-center gap-2 text-left cursor-pointer"
+              >
+                <span className="text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] truncate">
+                  {activeGroup
+                    ? activeGroup.label
+                    : selectedLevelMeta
+                    ? `Đang xem: ${selectedLevelMeta.title}`
+                    : "Nhóm bài học"}
+                </span>
+                <span className="font-mono text-[11px] text-[#868178] tabular-nums shrink-0">
+                  {activeGroup
+                    ? `(${activeGroup.lessons.length})`
+                    : `(${SUTTA_LESSONS.length} bài)`}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={mobileGroupMenuOpen || Boolean(activeGroup)}
+                onClick={() => setMobileGroupMenuOpen(true)}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-[#e4dfd6] dark:border-[#323833] bg-white dark:bg-[#1b1f1c] text-xs font-medium text-[#1e1d1a] dark:text-[#ece8e1] active:bg-[#f2efe9] dark:active:bg-[#232724] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Menu className="w-3.5 h-3.5 text-[#1f4a3c] dark:text-[#89bda8]" />
+                <span>Nhóm bài</span>
+              </button>
+            </div>
+
+            {/* Desktop horizontal single-row dropdown tabs */}
             <div
               role="tablist"
               aria-label="Nhóm bài học"
-              className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5"
+              className="hidden lg:flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5"
             >
               {groups.map((group) => {
                 const isOpen = activeGroupId === group.id;
@@ -478,7 +516,80 @@ export function HomeView({
               </div>
             )}
 
+            {mobileGroupMenuOpen &&
+              isMobileHome &&
+              typeof document !== "undefined" &&
+              createPortal(
+                <div
+                  className="fixed inset-0 z-[65] flex items-end justify-center bg-black/45 backdrop-blur-[1.5px]"
+                  onClick={() => setMobileGroupMenuOpen(false)}
+                >
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Chọn nhóm bài học"
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full max-h-[75vh] flex flex-col rounded-t-2xl border-t border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#191c1a] shadow-2xl pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto mt-2.5 mb-1 w-10 h-1 rounded-full bg-[#d8d1c5] dark:bg-[#3a403b] shrink-0"
+                    />
+                    <div className="px-4 py-2.5 border-b border-[#e4dfd6]/80 dark:border-[#262c27] flex items-center justify-between gap-2 shrink-0">
+                      <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                        Chọn nhóm bài học
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setMobileGroupMenuOpen(false)}
+                        aria-label="Đóng menu nhóm bài"
+                        className="p-1.5 rounded-lg text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="p-2.5 space-y-1 overflow-y-auto overscroll-contain">
+                      {groups.map((group) => {
+                        const isSelectedGroup = activeGroupId === group.id;
+                        return (
+                          <button
+                            key={`menu-${group.id}`}
+                            type="button"
+                            onClick={() => {
+                              setOpenGroupId(group.id);
+                              setMobileGroupMenuOpen(false);
+                              if (
+                                group.id === "beginner" ||
+                                group.id === "intermediate" ||
+                                group.id === "advanced"
+                              ) {
+                                onSelectLevel(group.id);
+                              }
+                            }}
+                            className={`w-full px-3.5 py-3 rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                              isSelectedGroup
+                                ? "bg-[#f4f7f5] dark:bg-[#1a221e] text-[#1f4a3c] dark:text-[#89bda8]"
+                                : "text-[#1e1d1a] dark:text-[#ece8e1] active:bg-[#f2efe9] dark:active:bg-[#232724]"
+                            }`}
+                          >
+                            <span className="text-sm font-medium">{group.label}</span>
+                            <span className="inline-flex items-center gap-2 shrink-0">
+                              <span className="font-mono text-xs tabular-nums text-[#6a665f] dark:text-[#9c9890]">
+                                {group.lessons.length} bài
+                              </span>
+                              <ArrowRight className="w-3.5 h-3.5 text-[#868178]" />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>,
+                document.body
+              )}
+
             {activeGroup &&
+              !mobileGroupMenuOpen &&
               isMobileHome &&
               typeof document !== "undefined" &&
               createPortal(
@@ -498,19 +609,32 @@ export function HomeView({
                       className="mx-auto mt-2.5 mb-1 w-10 h-1 rounded-full bg-[#d8d1c5] dark:bg-[#3a403b] shrink-0"
                     />
                     <div className="px-4 py-2.5 border-b border-[#e4dfd6]/80 dark:border-[#262c27] flex items-center justify-between gap-2 shrink-0">
-                      <div className="min-w-0">
-                        <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1] truncate">
-                          {activeGroup.label}
-                        </p>
-                        <p className="text-[11px] text-[#6a665f] dark:text-[#9c9890] tabular-nums">
-                          {activeGroup.lessons.length} bài học
-                        </p>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenGroupId(null);
+                            setMobileGroupMenuOpen(true);
+                          }}
+                          aria-label="Quay lại chọn nhóm"
+                          className="p-1.5 -ml-1 rounded-lg text-[#5c5952] dark:text-[#a8a49c] active:bg-[#f2efe9] dark:active:bg-[#232724] cursor-pointer shrink-0"
+                        >
+                          <ArrowLeft className="w-4 h-4" />
+                        </button>
+                        <div className="min-w-0">
+                          <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1] truncate">
+                            {activeGroup.label}
+                          </p>
+                          <p className="text-[11px] text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+                            {activeGroup.lessons.length} bài học
+                          </p>
+                        </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => setOpenGroupId(null)}
                         aria-label="Đóng danh sách"
-                        className="p-1.5 rounded-lg text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#5c5952] dark:text-[#a8a49c] cursor-pointer shrink-0"
                       >
                         <X className="w-4 h-4" />
                       </button>
