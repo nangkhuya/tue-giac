@@ -502,40 +502,39 @@ export function JournalView({
 
   return (
     <div className="space-y-5 pt-5 sm:pt-7 pb-24 sm:pb-20">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3">
-        <div className="space-y-1 min-w-0">
-          <h1 className="font-serif text-[22px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
-            Sổ tay học Pháp
-          </h1>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-y-0.5 gap-x-2 text-[11.5px] sm:text-xs font-mono tabular-nums min-w-0">
-            <span className="text-[#868178] whitespace-nowrap">
-              {progress.journalEntries.length} trang · {marginNotesCount} ghi chú lề · {completedLessons.length}/{SUTTA_LESSONS.length} bài
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3">
+        <h1 className="order-1 font-serif text-[22px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight min-w-0">
+          Sổ tay học Pháp
+        </h1>
+
+        <div className="order-2 sm:order-3 w-full flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-0.5 gap-x-2 text-[11.5px] sm:text-xs font-mono tabular-nums min-w-0">
+          <span className="text-[#868178] whitespace-nowrap">
+            {progress.journalEntries.length} trang · {marginNotesCount} ghi chú lề · {completedLessons.length}/{SUTTA_LESSONS.length} bài
+          </span>
+          <span
+            className="hidden sm:inline text-[#d5cec2] dark:text-[#343934] shrink-0"
+            aria-hidden="true"
+          >
+            ·
+          </span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+            <span className="text-[#5c5952] dark:text-[#b4b0a8] whitespace-nowrap">
+              {todayLabel}
             </span>
             <span
-              className="hidden sm:inline text-[#d5cec2] dark:text-[#343934] shrink-0"
-              aria-hidden="true"
+              title={lunarMilestone.title}
+              className={`shrink-0 whitespace-nowrap ${
+                lunarMilestone.isToday
+                  ? "font-medium text-[#8b2635] dark:text-[#e07b87]"
+                  : "text-[#8a6a33] dark:text-[#c9a96e]"
+              }`}
             >
-              ·
+              {lunarMilestone.label}
             </span>
-            <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
-              <span className="text-[#5c5952] dark:text-[#b4b0a8]">
-                {todayLabel}
-              </span>
-              <span
-                title={lunarMilestone.title}
-                className={`shrink-0 ${
-                  lunarMilestone.isToday
-                    ? "font-medium text-[#8b2635] dark:text-[#e07b87]"
-                    : "text-[#8a6a33] dark:text-[#c9a96e]"
-                }`}
-              >
-                {lunarMilestone.label}
-              </span>
-            </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto shrink-0">
+        <div className="order-3 sm:order-2 flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto sm:ml-auto shrink-0">
           {/* Segmented tab switcher */}
           <div
             role="tablist"
