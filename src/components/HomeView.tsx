@@ -272,7 +272,7 @@ export function HomeView({
   }, [activeGroup, mobileGroupMenuOpen, isMobileHome]);
 
   return (
-    <div className="flex flex-col md:h-screen md:overflow-hidden pb-10 md:pb-0">
+    <div className="flex flex-col md:h-[calc(100vh-2.75rem)] md:overflow-hidden pb-10 md:pb-0">
       {/* Main Clipboard Split View: Left searchable queue · Right live serene preview */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
         {/* LEFT PANE: Compact scrollable item list */}

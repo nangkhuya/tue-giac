@@ -1549,6 +1549,17 @@ export default function App() {
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
+        {!hideChrome && (
+          <header className="hidden md:flex items-center h-11 px-5 lg:px-7 border-b border-[#e4dfd6] dark:border-[#2a2f2b] bg-[#faf8f4]/95 dark:bg-[#161816]/95 backdrop-blur-sm sticky top-0 z-20 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleNavigate("home")}
+              className="font-serif text-[17px] font-semibold tracking-tight text-[#1e1d1a] dark:text-[#ece8e1] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4a3c] rounded-sm"
+            >
+              Tuệ Giác
+            </button>
+          </header>
+        )}
         <main
           className={
             isSplitHome
