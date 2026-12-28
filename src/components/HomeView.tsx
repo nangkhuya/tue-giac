@@ -51,6 +51,7 @@ export function HomeView({
   const [openGroupId, setOpenGroupId] = useState<ListFilter | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [quickDoneIds, setQuickDoneIds] = useState<string[]>([]);
+  const [shelfTab, setShelfTab] = useState<"paths" | "themes">("paths");
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const groupAreaRef = useRef<HTMLDivElement | null>(null);
   const localQuery = externalQuery;
@@ -812,72 +813,118 @@ export function HomeView({
                     </div>
                   </div>
 
-                  {/* Compact quick paths & themes shelf */}
-                  <div className="pt-3.5 border-t border-[#ede8df] dark:border-[#262b27] space-y-2.5">
-                    <div className="space-y-1.5">
-                      <span className="block text-[11px] font-medium text-[#6a665f] dark:text-[#9c9890]">
-                        Lộ trình nhanh
-                      </span>
-                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap -mx-1 px-1 pb-0.5">
-                        {FOCUS_PATHS.map((fp) => {
-                          const firstLesson =
-                            fp.lessonIds
-                              .map((id) => SUTTA_LESSONS.find((l) => l.id === id))
-                              .find(
-                                (l): l is SuttaLesson =>
-                                  Boolean(l) &&
-                                  !progress.completedSuttaIds.includes(l!.id)
-                              ) ||
-                            SUTTA_LESSONS.find((l) => l.id === fp.lessonIds[0]);
-                          const active = Boolean(
-                            selectedLesson &&
-                              fp.lessonIds.includes(selectedLesson.id)
-                          );
-                          return (
-                            <button
-                              key={fp.id}
-                              type="button"
-                              onClick={() => {
-                                if (firstLesson) setSelectedId(firstLesson.id);
-                              }}
-                              className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-md border text-xs transition-colors cursor-pointer ${
-                                active
-                                  ? "border-[#1f4a3c]/40 bg-[#f4f7f5] dark:border-[#89bda8]/40 dark:bg-[#1a221e] font-medium text-[#1f4a3c] dark:text-[#89bda8]"
-                                  : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/70 dark:bg-[#1c1f1c]/70 text-[#4a4741] dark:text-[#b4b0a8] hover:border-[#1f4a3c]/40 hover:text-[#1f4a3c] dark:hover:text-[#89bda8]"
-                              }`}
-                            >
-                              {fp.title}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="font-medium text-[#6a665f] dark:text-[#9c9890]">
-                          Chủ đề
-                        </span>
+                  {/* Quiet editorial shelf: switch between quick paths & themes with zero box clutter */}
+                  <div className="pt-3 border-t border-[#ede8df] dark:border-[#262b27] space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div
+                        role="tablist"
+                        aria-label="Khám phá nhanh"
+                        className="inline-flex items-center gap-4 text-[11.5px]"
+                      >
                         <button
                           type="button"
-                          onClick={() => onNavigate("library")}
-                          className="font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                          role="tab"
+                          aria-selected={shelfTab === "paths"}
+                          onClick={() => setShelfTab("paths")}
+                          className={`pb-0.5 border-b-[1.5px] transition-colors whitespace-nowrap cursor-pointer ${
+                            shelfTab === "paths"
+                              ? "border-[#1f4a3c] dark:border-[#89bda8] text-[#1e1d1a] dark:text-[#ece8e1] font-medium"
+                              : "border-transparent text-[#6a665f] dark:text-[#9c9890] hover:text-[#1e1d1a] dark:hover:text-[#d6d1c7]"
+                          }`}
                         >
-                          Xem tất cả →
+                          Lộ trình nhanh
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={shelfTab === "themes"}
+                          onClick={() => setShelfTab("themes")}
+                          className={`pb-0.5 border-b-[1.5px] transition-colors whitespace-nowrap cursor-pointer ${
+                            shelfTab === "themes"
+                              ? "border-[#1f4a3c] dark:border-[#89bda8] text-[#1e1d1a] dark:text-[#ece8e1] font-medium"
+                              : "border-transparent text-[#6a665f] dark:text-[#9c9890] hover:text-[#1e1d1a] dark:hover:text-[#d6d1c7]"
+                          }`}
+                        >
+                          Chủ đề
                         </button>
                       </div>
-                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap -mx-1 px-1 pb-0.5">
-                        {featuredThemes.map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => onOpenTheme(t.id)}
-                            className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-md border border-[#e4dfd6] dark:border-[#2a2f2b] bg-white/70 dark:bg-[#1c1f1c]/70 text-xs text-[#4a4741] dark:text-[#b4b0a8] hover:border-[#1f4a3c]/40 hover:text-[#1f4a3c] dark:hover:text-[#89bda8] transition-colors cursor-pointer"
-                          >
-                            {t.name}
-                          </button>
-                        ))}
-                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onNavigate("library")}
+                        className="text-[11.5px] font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                      >
+                        Xem tất cả →
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-x-2.5 gap-y-1 overflow-x-auto no-scrollbar sm:flex-wrap text-xs">
+                      {shelfTab === "paths"
+                        ? FOCUS_PATHS.map((fp, idx) => {
+                            const firstLesson =
+                              fp.lessonIds
+                                .map((id) => SUTTA_LESSONS.find((l) => l.id === id))
+                                .find(
+                                  (l): l is SuttaLesson =>
+                                    Boolean(l) &&
+                                    !progress.completedSuttaIds.includes(l!.id)
+                                ) ||
+                              SUTTA_LESSONS.find((l) => l.id === fp.lessonIds[0]);
+                            const active = Boolean(
+                              selectedLesson &&
+                                fp.lessonIds.includes(selectedLesson.id)
+                            );
+                            return (
+                              <span
+                                key={fp.id}
+                                className="inline-flex items-center gap-2.5 shrink-0"
+                              >
+                                {idx > 0 && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="text-[#cfc8bc] dark:text-[#3b423d] select-none"
+                                  >
+                                    ·
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (firstLesson) setSelectedId(firstLesson.id);
+                                  }}
+                                  className={`whitespace-nowrap cursor-pointer transition-colors underline-offset-4 ${
+                                    active
+                                      ? "font-medium text-[#1f4a3c] dark:text-[#89bda8] underline"
+                                      : "text-[#4a4741] dark:text-[#b4b0a8] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:underline"
+                                  }`}
+                                >
+                                  {fp.title}
+                                </button>
+                              </span>
+                            );
+                          })
+                        : featuredThemes.map((t, idx) => (
+                            <span
+                              key={t.id}
+                              className="inline-flex items-center gap-2.5 shrink-0"
+                            >
+                              {idx > 0 && (
+                                <span
+                                  aria-hidden="true"
+                                  className="text-[#cfc8bc] dark:text-[#3b423d] select-none"
+                                >
+                                  ·
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => onOpenTheme(t.id)}
+                                className="whitespace-nowrap text-[#4a4741] dark:text-[#b4b0a8] hover:text-[#1f4a3c] dark:hover:text-[#89bda8] hover:underline underline-offset-4 transition-colors cursor-pointer"
+                              >
+                                {t.name}
+                              </button>
+                            </span>
+                          ))}
                     </div>
                   </div>
                 </div>
