@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowRight,
   ArrowUpDown,
@@ -7,6 +8,7 @@ import {
   ChevronDown,
   Pencil,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
@@ -61,6 +63,32 @@ export function GlossaryView({
   );
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [mobileFilterSheetOpen, setMobileFilterSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileFilterSheetOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileFilterSheetOpen]);
+
+  const mobileFilterCount =
+    (category !== "all" ? 1 : 0) + (langPair !== "all" ? 1 : 0);
+
+  const cycleSort = () => {
+    const order: GlossarySort[] = ["oldest", "newest", "az", "za"];
+    const nextIdx = (order.indexOf(sortBy) + 1) % order.length;
+    setSortBy(order[nextIdx]);
+  };
+
+  const sortShortLabel: Record<GlossarySort, string> = {
+    oldest: "Cũ nhất",
+    newest: "Mới nhất",
+    az: "A → Z",
+    za: "Z → A",
+  };
 
   // Inline edit state for custom dictionary terms
   const [editingTermId, setEditingTermId] = useState<string | null>(null);
@@ -341,8 +369,66 @@ export function GlossaryView({
         <>
       {/* Controls */}
       <div className="space-y-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-start gap-2 w-full sm:w-auto">
+        {/* Mobile smart single-row toolbar */}
+        <div className="flex sm:hidden items-center justify-between gap-2">
+          <button
+            type="button"
+            aria-pressed={onlySaved}
+            onClick={() => setOnlySaved((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              onlySaved
+                ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
+                : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
+            }`}
+          >
+            <Bookmark
+              className="w-3.5 h-3.5 shrink-0"
+              fill={onlySaved ? "currentColor" : "none"}
+            />
+            <span className="tabular-nums">Đã lưu ({totalSavedCount})</span>
+          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={cycleSort}
+              aria-label={`Đổi sắp xếp (hiện tại: ${sortShortLabel[sortBy]})`}
+              title="Chạm để đổi nhanh thứ tự sắp xếp"
+              className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-full border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                sortBy !== "oldest"
+                  ? "border-[#8a6a33]/70 bg-[#f8f3e3] dark:border-[#c9a96e]/60 dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+                  : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
+              }`}
+            >
+              <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
+              <span>{sortShortLabel[sortBy]}</span>
+            </button>
+
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={mobileFilterSheetOpen}
+              onClick={() => setMobileFilterSheetOpen(true)}
+              className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                mobileFilterCount > 0
+                  ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                  : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>Lọc</span>
+              {mobileFilterCount > 0 && (
+                <span className="font-mono text-[11px] tabular-nums opacity-90">
+                  ({mobileFilterCount})
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop / tablet controls */}
+        <div className="hidden sm:flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-start gap-2 w-auto">
             <SearchableSelect
               ariaLabel="Lọc theo nhóm thuật ngữ"
               value={category}
@@ -350,7 +436,7 @@ export function GlossaryView({
               clearValue="all"
               placeholder="Tất cả nhóm"
               activeTone={category !== "all" ? "forest" : "neutral"}
-              className="w-full sm:w-52"
+              className="w-52"
               options={[
                 { value: "all", label: "Tất cả nhóm" },
                 ...categories.map((cat) => ({ value: cat, label: cat })),
@@ -365,7 +451,7 @@ export function GlossaryView({
               showClear={false}
               leftIcon={<ArrowUpDown className="w-3.5 h-3.5" />}
               activeTone={sortBy !== "oldest" ? "gold" : "neutral"}
-              className="w-full sm:w-40"
+              className="w-40"
               options={[
                 { value: "oldest", label: "Cũ nhất trước" },
                 { value: "newest", label: "Mới nhất trước" },
@@ -381,14 +467,14 @@ export function GlossaryView({
               searchable={false}
               showClear={false}
               activeTone={langPair !== "all" ? "forest" : "neutral"}
-              className="w-full sm:w-40"
+              className="w-40"
               options={LANG_PAIR_OPTIONS}
             />
 
             <button
               type="button"
               onClick={() => setOnlySaved((prev) => !prev)}
-              className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-[38px] sm:h-[40px] px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 h-[40px] px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 onlySaved
                   ? "border-[#8a6a33] bg-[#8a6a33] text-[#faf8f4] dark:border-[#c9a96e] dark:bg-[#c9a96e] dark:text-[#161816]"
                   : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8] hover:bg-[#f2efe9] dark:hover:bg-[#232724]"
@@ -439,6 +525,145 @@ export function GlossaryView({
             </button>
           </div>
         )}
+        {mobileFilterSheetOpen &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[60] flex items-end justify-center bg-black/45 backdrop-blur-[1.5px] sm:hidden"
+              onClick={() => setMobileFilterSheetOpen(false)}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Lọc và sắp xếp từ điển"
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-h-[82vh] flex flex-col rounded-t-2xl border-t border-[#e4dfd6] dark:border-[#2e342f] bg-[#faf8f4] dark:bg-[#191c1a] shadow-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              >
+                <div
+                  aria-hidden="true"
+                  className="mx-auto mt-2.5 mb-1 w-10 h-1 rounded-full bg-[#d8d1c5] dark:bg-[#3a403b] shrink-0"
+                />
+                <div className="px-4 py-2.5 border-b border-[#e4dfd6]/80 dark:border-[#262c27] flex items-center justify-between gap-2 shrink-0">
+                  <div className="min-w-0">
+                    <p className="font-serif text-base font-semibold text-[#1e1d1a] dark:text-[#ece8e1]">
+                      Lọc & sắp xếp
+                    </p>
+                    <p className="text-[11px] text-[#6a665f] dark:text-[#9c9890] tabular-nums">
+                      Đang khớp {filtered.length} / {allTerms.length} thuật ngữ
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFilterSheetOpen(false)}
+                    aria-label="Đóng bộ lọc"
+                    className="p-1.5 rounded-lg text-[#5c5952] dark:text-[#a8a49c] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-4 space-y-4 overflow-y-auto overscroll-contain">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                      Nhóm thuật ngữ
+                    </p>
+                    <SearchableSelect
+                      ariaLabel="Lọc theo nhóm thuật ngữ"
+                      value={category}
+                      onChange={setCategory}
+                      clearValue="all"
+                      placeholder="Tất cả nhóm"
+                      activeTone={category !== "all" ? "forest" : "neutral"}
+                      options={[
+                        { value: "all", label: "Tất cả nhóm" },
+                        ...categories.map((cat) => ({ value: cat, label: cat })),
+                      ]}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                      Cặp ngôn ngữ
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {LANG_PAIR_OPTIONS.map((opt) => {
+                        const active = langPair === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setLangPair(opt.value)}
+                            className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-colors cursor-pointer ${
+                              active
+                                ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                                : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
+                            }`}
+                          >
+                            {opt.value === "all" ? "Tất cả" : opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-[#5c5952] dark:text-[#a8a49c]">
+                      Sắp xếp
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { value: "oldest" as const, label: "Cũ nhất trước" },
+                          { value: "newest" as const, label: "Mới nhất trước" },
+                          { value: "az" as const, label: "A → Z" },
+                          { value: "za" as const, label: "Z → A" },
+                        ] as const
+                      ).map((opt) => {
+                        const active = sortBy === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setSortBy(opt.value)}
+                            className={`h-9 px-3 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
+                              active
+                                ? "border-[#8a6a33] bg-[#f8f3e3] dark:border-[#c9a96e] dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
+                                : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-4 pt-3 border-t border-[#e4dfd6]/80 dark:border-[#262c27] flex items-center justify-between gap-3 shrink-0">
+                  <button
+                    type="button"
+                    disabled={category === "all" && langPair === "all" && sortBy === "oldest"}
+                    onClick={() => {
+                      setCategory("all");
+                      setLangPair("all");
+                      setSortBy("oldest");
+                    }}
+                    className="text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+                  >
+                    Đặt lại
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFilterSheetOpen(false)}
+                    className="px-4 py-2 rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] text-xs font-medium cursor-pointer"
+                  >
+                    Xem {filtered.length} từ
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
       </div>
 
       {/* Collapsible Term List (collapsed by default) */}
