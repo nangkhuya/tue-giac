@@ -7,7 +7,6 @@ import {
   Check,
   ChevronDown,
   Pencil,
-  RotateCcw,
   SlidersHorizontal,
   Trash2,
   X,
@@ -58,10 +57,6 @@ export function GlossaryView({
   const [sortBy, setSortBy] = useState<GlossarySort>("oldest");
   const [onlySaved, setOnlySaved] = useState(false);
   const [langPair, setLangPair] = useState<LangPairMode>("all");
-  const [viewMode, setViewMode] = useState<"dictionary" | "pali-deck">(
-    "dictionary"
-  );
-  const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [mobileFilterSheetOpen, setMobileFilterSheetOpen] = useState(false);
 
@@ -75,20 +70,9 @@ export function GlossaryView({
   }, [mobileFilterSheetOpen]);
 
   const mobileFilterCount =
-    (category !== "all" ? 1 : 0) + (langPair !== "all" ? 1 : 0);
-
-  const cycleSort = () => {
-    const order: GlossarySort[] = ["oldest", "newest", "az", "za"];
-    const nextIdx = (order.indexOf(sortBy) + 1) % order.length;
-    setSortBy(order[nextIdx]);
-  };
-
-  const sortShortLabel: Record<GlossarySort, string> = {
-    oldest: "Cũ nhất",
-    newest: "Mới nhất",
-    az: "A → Z",
-    za: "Z → A",
-  };
+    (category !== "all" ? 1 : 0) +
+    (langPair !== "all" ? 1 : 0) +
+    (sortBy !== "oldest" ? 1 : 0);
 
   // Inline edit state for custom dictionary terms
   const [editingTermId, setEditingTermId] = useState<string | null>(null);
@@ -159,22 +143,6 @@ export function GlossaryView({
     [allTerms]
   );
 
-  const savedPaliTerms = useMemo(
-    () =>
-      allTerms.filter(
-        (term) =>
-          (Boolean(term.isCustom) || savedTermIds.includes(term.id)) &&
-          Boolean(term.pali)
-      ),
-    [allTerms, savedTermIds]
-  );
-
-  const toggleReveal = (id: string) => {
-    setRevealedIds((cur) =>
-      cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
-    );
-  };
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = allTerms.filter((term) => {
@@ -219,154 +187,16 @@ export function GlossaryView({
   return (
     <div className="space-y-5 pb-24 sm:pb-20 pt-5 sm:pt-7">
       <div className="flex items-center justify-between gap-2 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
-        <div className="flex items-baseline gap-2 min-w-0">
-          <h1 className="font-serif text-[20px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight truncate">
+        <div className="flex items-baseline gap-2.5 min-w-0">
+          <h1 className="font-serif text-[21px] sm:text-[26px] font-semibold text-[#1e1d1a] dark:text-[#ece8e1] leading-tight">
             Từ điển Phật học
           </h1>
           <span className="font-mono text-xs tabular-nums text-[#868178] shrink-0">
             {filtered.length}/{allTerms.length}
           </span>
         </div>
-
-        <div className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#f2efe9] dark:bg-[#202622] shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewMode("dictionary")}
-            className={`px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              viewMode === "dictionary"
-                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
-            }`}
-          >
-            Tra cứu
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("pali-deck")}
-            title="Ôn nhẹ các từ Pāli đã lưu theo dạng thẻ lật"
-            className={`px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              viewMode === "pali-deck"
-                ? "bg-white dark:bg-[#161816] text-[#1e1d1a] dark:text-[#ece8e1] shadow-sm"
-                : "text-[#5c5952] dark:text-[#a8a49c] hover:text-[#1e1d1a] dark:hover:text-[#ece8e1]"
-            }`}
-          >
-            <span className="sm:hidden">Pāli ({savedPaliTerms.length})</span>
-            <span className="hidden sm:inline">Thẻ Pāli ({savedPaliTerms.length})</span>
-          </button>
-        </div>
       </div>
 
-      {viewMode === "pali-deck" ? (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[#5c5952] dark:text-[#a8a49c]">
-              Chạm từng thẻ để nhớ lại nghĩa tiếng Việt thật nhẹ nhàng, không chấm điểm.
-            </p>
-            {revealedIds.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setRevealedIds([])}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4a3c] dark:text-[#89bda8] hover:underline cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Úp lại toàn bộ thẻ</span>
-              </button>
-            )}
-          </div>
-
-          {savedPaliTerms.length === 0 ? (
-            <div className="py-16 text-center space-y-3 border border-dashed border-[#d8d1c5] dark:border-[#323833] rounded-xl">
-              <p className="font-serif text-lg text-[#1e1d1a] dark:text-[#ece8e1]">
-                Bạn chưa lưu từ Pāli nào
-              </p>
-              <p className="text-sm text-[#5c5952] dark:text-[#a8a49c]">
-                Bấm biểu tượng dấu trang ở bất kỳ thuật ngữ nào để gom vào danh sách ôn nhẹ.
-              </p>
-              <button
-                type="button"
-                onClick={() => setViewMode("dictionary")}
-                className="px-4 py-2 text-xs font-medium rounded-lg bg-[#1f4a3c] dark:bg-[#2f6b57] text-[#faf8f4] cursor-pointer"
-              >
-                Mở từ điển
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {savedPaliTerms.map((term) => {
-                const open = revealedIds.includes(term.id);
-                return (
-                  <div
-                    key={term.id}
-                    className={`p-5 rounded-xl border transition-colors flex flex-col justify-between gap-4 min-h-[170px] ${
-                      open
-                        ? "border-[#1f4a3c]/40 bg-[#f4f7f5] dark:bg-[#1a221e]"
-                        : "border-[#e4dfd6] dark:border-[#2a2f2b] bg-white dark:bg-[#1b1f1c]"
-                    }`}
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-serif italic text-xl font-semibold text-[#1f4a3c] dark:text-[#89bda8]">
-                          {term.pali}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            term.isCustom
-                              ? onDeleteCustomTerm?.(term.id)
-                              : onToggleSaveTerm(term.id)
-                          }
-                          aria-label={term.isCustom ? "Xóa từ tự thêm" : "Bỏ lưu từ này"}
-                          className="p-1 text-[#8a6a33] dark:text-[#c9a96e] cursor-pointer"
-                        >
-                          {term.isCustom ? (
-                            <Trash2 className="w-4 h-4" />
-                          ) : (
-                            <Bookmark className="w-4 h-4" fill="currentColor" />
-                          )}
-                        </button>
-                      </div>
-                      {(term.sanskrit || term.hanViet || term.english) && (
-                        <p className="text-[11px] text-[#868178] no-justify">
-                          {[
-                            term.sanskrit ? `S: ${term.sanskrit}` : null,
-                            term.hanViet ? `H: ${term.hanViet}` : null,
-                            open && term.english ? `E: ${term.english}` : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      )}
-                      {open ? (
-                        <div className="pt-2 border-t border-[#1f4a3c]/15 space-y-1.5">
-                          <p className="font-serif font-semibold text-base text-[#1e1d1a] dark:text-[#ece8e1]">
-                            {term.termVi}
-                          </p>
-                          <p className="text-xs leading-relaxed text-[#5c5952] dark:text-[#b4b0a8]">
-                            {term.shortDef}
-                          </p>
-                        </div>
-                      ) : (
-                        <p className="text-xs text-[#868178] pt-3 italic">
-                          Thử nhớ nghĩa tiếng Việt trong vài giây...
-                        </p>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleReveal(term.id)}
-                      className="self-start text-xs font-medium text-[#8a6a33] dark:text-[#c9a96e] hover:underline underline-offset-4 cursor-pointer"
-                    >
-                      {open ? "Ẩn nghĩa để tự ôn" : "Hiện nghĩa tiếng Việt"}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      ) : (
-        <>
       {/* Controls */}
       <div className="space-y-3 border-b border-[#e4dfd6] dark:border-[#2a2f2b] pb-3.5">
         {/* Mobile smart single-row toolbar */}
@@ -388,42 +218,25 @@ export function GlossaryView({
             <span className="tabular-nums">Đã lưu ({totalSavedCount})</span>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={cycleSort}
-              aria-label={`Đổi sắp xếp (hiện tại: ${sortShortLabel[sortBy]})`}
-              title="Chạm để đổi nhanh thứ tự sắp xếp"
-              className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-full border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                sortBy !== "oldest"
-                  ? "border-[#8a6a33]/70 bg-[#f8f3e3] dark:border-[#c9a96e]/60 dark:bg-[#272318] text-[#8a6a33] dark:text-[#c9a96e]"
-                  : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#45423c] dark:text-[#c7c2b8]"
-              }`}
-            >
-              <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
-              <span>{sortShortLabel[sortBy]}</span>
-            </button>
-
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={mobileFilterSheetOpen}
-              onClick={() => setMobileFilterSheetOpen(true)}
-              className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                mobileFilterCount > 0
-                  ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
-                  : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-              <span>Lọc</span>
-              {mobileFilterCount > 0 && (
-                <span className="font-mono text-[11px] tabular-nums opacity-90">
-                  ({mobileFilterCount})
-                </span>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={mobileFilterSheetOpen}
+            onClick={() => setMobileFilterSheetOpen(true)}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              mobileFilterCount > 0
+                ? "border-[#1f4a3c] bg-[#1f4a3c] text-[#faf8f4] dark:border-[#2f6b57] dark:bg-[#2f6b57]"
+                : "border-[#e4dfd6] dark:border-[#343934] bg-white dark:bg-[#1b1f1c] text-[#1e1d1a] dark:text-[#ece8e1]"
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+            <span>Lọc</span>
+            {mobileFilterCount > 0 && (
+              <span className="font-mono text-[11px] tabular-nums opacity-90">
+                ({mobileFilterCount})
+              </span>
+            )}
+          </button>
         </div>
 
         {/* Desktop / tablet controls */}
@@ -1029,8 +842,6 @@ export function GlossaryView({
             </div>
           </div>
         </div>
-      )}
-        </>
       )}
     </div>
   );
